@@ -1,0 +1,97 @@
+{
+  "experiment_id": "OPT-02-NO-DISTANCE",
+  "description": "Feature ablation: location_distance_km completely removed (11 features)",
+  "duration_sec": 1.02,
+  "val_rmse": 3.6939761949401055,
+  "val_mae": 2.0981712341308594,
+  "val_r2": 0.9638023376464844,
+  "ranking": {
+    "evaluated_candidates_count": 747,
+    "candidates_with_gte_5_pairs": 455,
+    "ndcg_at_5": 0.9932843010650868,
+    "precision_at_5": 0.6055109326193664,
+    "recall_at_5": 0.9256019248533424,
+    "gte5_ndcg_at_5": 0.9892793216326915,
+    "gte5_precision_at_5": 0.6536263736263735,
+    "gte5_recall_at_5": 0.8823032760381972,
+    "ndcg_at_10": 0.9951865534301713,
+    "precision_at_10": 0.5474262127876586,
+    "recall_at_10": 0.9627899926796888,
+    "gte5_ndcg_at_10": 0.9924023601309733,
+    "gte5_precision_at_10": 0.558265306122449,
+    "gte5_recall_at_10": 0.9411342840313783
+  },
+  "subgroups": {
+    "provenance": {
+      "llm_heuristic": {
+        "count": 1450,
+        "mae": 5.385940074920654,
+        "rmse": 6.613477078741933,
+        "r2": 0.2367953062057495
+      },
+      "synthetic_pmis": {
+        "count": 3538,
+        "mae": 0.750724732875824,
+        "rmse": 1.1456087528123482,
+        "r2": 0.9966357946395874
+      }
+    },
+    "distance_bins": {
+      "0-10km": {
+        "count": 1492,
+        "mae": 5.3025221824646,
+        "rmse": 6.543238392298363
+      },
+      "10-100km": {
+        "count": 233,
+        "mae": 1.0620852708816528,
+        "rmse": 1.411213697603467
+      },
+      "100-500km": {
+        "count": 3263,
+        "mae": 0.7069715261459351,
+        "rmse": 1.0678901827640555
+      }
+    },
+    "locale": {
+      "Interstate (>50km)": {
+        "count": 3263,
+        "mae": 0.7069715261459351,
+        "rmse": 1.0678901827640555
+      },
+      "Local (<=50km)": {
+        "count": 1725,
+        "mae": 4.729755878448486,
+        "rmse": 6.107370969867003
+      }
+    }
+  },
+  "feature_importances": {
+    "skill_overlap_ratio": 0.1596444696187973,
+    "education_tier_delta": 0.08319246023893356,
+    "is_education_eligible": 0.43127891421318054,
+    "is_same_district": 0.248287171125412,
+    "is_same_state": 0.04029626399278641,
+    "is_role_family_match": 0.01693921908736229,
+    "willing_to_relocate": 0.0161619670689106,
+    "experience_months": 0.003627041121944785,
+    "gpa_or_percentage": 0.00015848514158278704,
+    "is_remote": 0.00037572672590613365,
+    "total_openings": 3.82887628802564e-05
+  },
+  "params": {
+    "tree_method": "hist",
+    "device": "cuda",
+    "random_state": 42,
+    "early_stopping_rounds": 15,
+    "max_depth": 5,
+    "learning_rate": 0.07,
+    "n_estimators": 300,
+    "min_child_weight": 3,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.3,
+    "reg_lambda": 4.0,
+    "gamma": 0.15
+  }
+}

@@ -1,0 +1,4019 @@
+{
+  "benchmark_metadata": {
+    "execution_timestamp": "2026-11-20T13:57:01Z",
+    "python_version": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+    "master_seed": 42,
+    "mechanisms_evaluated": [
+      {
+        "id": "fcfs",
+        "name": "First-Come-First-Served (FCFS)"
+      },
+      {
+        "id": "greedy",
+        "name": "Global Greedy Compatibility Matching"
+      },
+      {
+        "id": "vanilla_da",
+        "name": "Vanilla Candidate-Proposing Deferred Acceptance"
+      },
+      {
+        "id": "pmis",
+        "name": "PMIS Quota-Extended Allocation Engine (M3.2)"
+      }
+    ]
+  },
+  "canonical_scenarios": [
+    {
+      "scenario_id": "pmis_scen_national_pilot",
+      "scenario_name": "National Pilot Balanced Cohort",
+      "cohort_size_candidates": 500,
+      "total_vacancies": 200,
+      "enforce_social_reservations": true,
+      "enforce_district_priority": true,
+      "mechanisms": {
+        "fcfs": {
+          "mechanism_id": "fcfs",
+          "mechanism_name": "First-Come-First-Served (FCFS)",
+          "scenario_id": "pmis_scen_national_pilot",
+          "scenario_name": "National Pilot Balanced Cohort",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 192,
+            "unallocated_candidates": 308,
+            "allocation_rate_pct": 38.4,
+            "mean_compatibility_score": 78.8281,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 120,
+            "first_choice_pct": 62.5,
+            "first_choice_pct_matched": 62.5,
+            "first_choice_pct_all": 24.0,
+            "top_3_choice_count": 184,
+            "top_3_choice_pct": 95.83,
+            "top_3_choice_pct_matched": 95.83,
+            "top_3_choice_pct_all": 36.8,
+            "top_5_choice_count": 192,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 38.4,
+            "unallocated_pct_all": 61.6,
+            "mean_preference_rank_matched": 1.5885,
+            "median_preference_rank_matched": 1.0,
+            "mean_preference_rank_unconditional": 4.306,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 200,
+            "filled_physical_seats": 192,
+            "unfilled_physical_seats": 8,
+            "capacity_utilisation_pct": 96.0,
+            "open_merit_seats_total": 118,
+            "open_merit_seats_filled": 192,
+            "open_merit_utilisation_pct": 162.71,
+            "reserved_seats_total": 82,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "SC": {
+                "total_allocated": 32
+              },
+              "GEN": {
+                "total_allocated": 77
+              },
+              "OBC_NCL": {
+                "total_allocated": 56
+              },
+              "ST": {
+                "total_allocated": 12
+              },
+              "EWS": {
+                "total_allocated": 15
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 253,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0023",
+                "internship_id": "int_0059",
+                "reason": "Candidate priority (70.0000) exceeds lowest held candidate cand_0002 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0030",
+                "internship_id": "int_0059",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0002 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0062",
+                "internship_id": "int_0069",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0019 (85.0000)"
+              },
+              {
+                "candidate_id": "cand_0065",
+                "internship_id": "int_0012",
+                "reason": "Candidate priority (100.0000) exceeds lowest held candidate cand_0008 (90.0000)"
+              },
+              {
+                "candidate_id": "cand_0074",
+                "internship_id": "int_0059",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0002 (60.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.052689,
+            "peak_memory_kb": 148.56,
+            "rounds_count": 1,
+            "total_proposals": 192
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 35,
+              "allocated_candidates": 15,
+              "allocation_rate_pct": 42.86,
+              "mean_compatibility_score": 78.0,
+              "mean_preference_rank": 1.67
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 195,
+              "allocated_candidates": 77,
+              "allocation_rate_pct": 39.49,
+              "mean_compatibility_score": 76.49,
+              "mean_preference_rank": 1.57
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 157,
+              "allocated_candidates": 56,
+              "allocation_rate_pct": 35.67,
+              "mean_compatibility_score": 82.77,
+              "mean_preference_rank": 1.54
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 81,
+              "allocated_candidates": 32,
+              "allocation_rate_pct": 39.51,
+              "mean_compatibility_score": 78.28,
+              "mean_preference_rank": 1.59
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 32,
+              "allocated_candidates": 12,
+              "allocation_rate_pct": 37.5,
+              "mean_compatibility_score": 77.92,
+              "mean_preference_rank": 1.83
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 192,
+              "allocation_rate_pct": 38.4,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 192,
+              "allocation_rate_pct": 38.4,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 72,
+              "allocated_candidates": 27,
+              "allocation_rate_pct": 37.5,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 428,
+              "allocated_candidates": 165,
+              "allocation_rate_pct": 38.55,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "greedy": {
+          "mechanism_id": "greedy",
+          "mechanism_name": "Global Greedy Compatibility Matching",
+          "scenario_id": "pmis_scen_national_pilot",
+          "scenario_name": "National Pilot Balanced Cohort",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 178,
+            "unallocated_candidates": 322,
+            "allocation_rate_pct": 35.6,
+            "mean_compatibility_score": 87.2472,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 56,
+            "first_choice_pct": 31.46,
+            "first_choice_pct_matched": 31.46,
+            "first_choice_pct_all": 11.2,
+            "top_3_choice_count": 152,
+            "top_3_choice_pct": 85.39,
+            "top_3_choice_pct_matched": 85.39,
+            "top_3_choice_pct_all": 30.4,
+            "top_5_choice_count": 178,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 35.6,
+            "unallocated_pct_all": 64.4,
+            "mean_preference_rank_matched": 2.309,
+            "median_preference_rank_matched": 2.0,
+            "mean_preference_rank_unconditional": 4.686,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 200,
+            "filled_physical_seats": 178,
+            "unfilled_physical_seats": 22,
+            "capacity_utilisation_pct": 89.0,
+            "open_merit_seats_total": 118,
+            "open_merit_seats_filled": 178,
+            "open_merit_utilisation_pct": 150.85,
+            "reserved_seats_total": 82,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 67
+              },
+              "SC": {
+                "total_allocated": 29
+              },
+              "ST": {
+                "total_allocated": 15
+              },
+              "OBC_NCL": {
+                "total_allocated": 53
+              },
+              "EWS": {
+                "total_allocated": 14
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 50,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0005",
+                "internship_id": "int_0044",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0183 (85.0000)"
+              },
+              {
+                "candidate_id": "cand_0015",
+                "internship_id": "int_0006",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0131 (85.0000)"
+              },
+              {
+                "candidate_id": "cand_0018",
+                "internship_id": "int_0020",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0427 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0049",
+                "internship_id": "int_0029",
+                "reason": "Candidate priority (65.0000) exceeds lowest held candidate cand_0103 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0053",
+                "internship_id": "int_0030",
+                "reason": "Candidate prefers int_0030 and int_0030 has unfilled capacity (0/1)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.182754,
+            "peak_memory_kb": 352.1,
+            "rounds_count": 1,
+            "total_proposals": 178
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 35,
+              "allocated_candidates": 14,
+              "allocation_rate_pct": 40.0,
+              "mean_compatibility_score": 89.29,
+              "mean_preference_rank": 2.07
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 195,
+              "allocated_candidates": 67,
+              "allocation_rate_pct": 34.36,
+              "mean_compatibility_score": 86.64,
+              "mean_preference_rank": 2.13
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 157,
+              "allocated_candidates": 53,
+              "allocation_rate_pct": 33.76,
+              "mean_compatibility_score": 89.25,
+              "mean_preference_rank": 2.17
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 81,
+              "allocated_candidates": 29,
+              "allocation_rate_pct": 35.8,
+              "mean_compatibility_score": 84.66,
+              "mean_preference_rank": 2.66
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 32,
+              "allocated_candidates": 15,
+              "allocation_rate_pct": 46.88,
+              "mean_compatibility_score": 86.0,
+              "mean_preference_rank": 3.13
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 178,
+              "allocation_rate_pct": 35.6,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 178,
+              "allocation_rate_pct": 35.6,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 72,
+              "allocated_candidates": 29,
+              "allocation_rate_pct": 40.28,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 428,
+              "allocated_candidates": 149,
+              "allocation_rate_pct": 34.81,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "vanilla_da": {
+          "mechanism_id": "vanilla_da",
+          "mechanism_name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "scenario_id": "pmis_scen_national_pilot",
+          "scenario_name": "National Pilot Balanced Cohort",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 187,
+            "unallocated_candidates": 313,
+            "allocation_rate_pct": 37.4,
+            "mean_compatibility_score": 86.3102,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 103,
+            "first_choice_pct": 55.08,
+            "first_choice_pct_matched": 55.08,
+            "first_choice_pct_all": 20.6,
+            "top_3_choice_count": 176,
+            "top_3_choice_pct": 94.12,
+            "top_3_choice_pct_matched": 94.12,
+            "top_3_choice_pct_all": 35.2,
+            "top_5_choice_count": 187,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 37.4,
+            "unallocated_pct_all": 62.6,
+            "mean_preference_rank_matched": 1.7112,
+            "median_preference_rank_matched": 1,
+            "mean_preference_rank_unconditional": 4.396,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 200,
+            "filled_physical_seats": 187,
+            "unfilled_physical_seats": 13,
+            "capacity_utilisation_pct": 93.5,
+            "open_merit_seats_total": 118,
+            "open_merit_seats_filled": 118,
+            "open_merit_utilisation_pct": 100.0,
+            "reserved_seats_total": 82,
+            "reserved_seats_filled": 69,
+            "reserved_utilisation_pct": 84.15,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 69
+              },
+              "OBC_NCL": {
+                "total_allocated": 60
+              },
+              "SC": {
+                "total_allocated": 28
+              },
+              "ST": {
+                "total_allocated": 15
+              },
+              "EWS": {
+                "total_allocated": 15
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.2359,
+            "peak_memory_kb": 972.55,
+            "rounds_count": 9,
+            "total_proposals": 854
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 35,
+              "allocated_candidates": 15,
+              "allocation_rate_pct": 42.86,
+              "mean_compatibility_score": 90.67,
+              "mean_preference_rank": 1.67
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 195,
+              "allocated_candidates": 69,
+              "allocation_rate_pct": 35.38,
+              "mean_compatibility_score": 84.78,
+              "mean_preference_rank": 1.65
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 157,
+              "allocated_candidates": 60,
+              "allocation_rate_pct": 38.22,
+              "mean_compatibility_score": 87.75,
+              "mean_preference_rank": 1.48
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 81,
+              "allocated_candidates": 28,
+              "allocation_rate_pct": 34.57,
+              "mean_compatibility_score": 85.18,
+              "mean_preference_rank": 1.93
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 32,
+              "allocated_candidates": 15,
+              "allocation_rate_pct": 46.88,
+              "mean_compatibility_score": 85.33,
+              "mean_preference_rank": 2.53
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 187,
+              "allocation_rate_pct": 37.4,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 187,
+              "allocation_rate_pct": 37.4,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 72,
+              "allocated_candidates": 33,
+              "allocation_rate_pct": 45.83,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 428,
+              "allocated_candidates": 154,
+              "allocation_rate_pct": 35.98,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "pmis": {
+          "mechanism_id": "pmis",
+          "mechanism_name": "PMIS Quota-Extended Allocation Engine",
+          "scenario_id": "pmis_scen_national_pilot",
+          "scenario_name": "National Pilot Balanced Cohort",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 186,
+            "unallocated_candidates": 314,
+            "allocation_rate_pct": 37.2,
+            "mean_compatibility_score": 85.5108,
+            "median_compatibility_score": 85.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 97,
+            "first_choice_pct": 52.15,
+            "first_choice_pct_matched": 52.15,
+            "first_choice_pct_all": 19.4,
+            "top_3_choice_count": 175,
+            "top_3_choice_pct": 94.09,
+            "top_3_choice_pct_matched": 94.09,
+            "top_3_choice_pct_all": 35.0,
+            "top_5_choice_count": 186,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 37.2,
+            "unallocated_pct_all": 62.8,
+            "mean_preference_rank_matched": 1.7796,
+            "median_preference_rank_matched": 1.0,
+            "mean_preference_rank_unconditional": 4.43,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 200,
+            "filled_physical_seats": 186,
+            "unfilled_physical_seats": 14,
+            "capacity_utilisation_pct": 93.0,
+            "open_merit_seats_total": 118,
+            "open_merit_seats_filled": 136,
+            "open_merit_utilisation_pct": 115.25,
+            "reserved_seats_total": 82,
+            "reserved_seats_filled": 50,
+            "reserved_utilisation_pct": 60.98,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 54
+              },
+              "OBC_NCL": {
+                "total_allocated": 59
+              },
+              "SC": {
+                "total_allocated": 45
+              },
+              "ST": {
+                "total_allocated": 14
+              },
+              "EWS": {
+                "total_allocated": 14
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.6337,
+            "peak_memory_kb": 1866.08,
+            "rounds_count": 18,
+            "total_proposals": 1768
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 35,
+              "allocated_candidates": 14,
+              "allocation_rate_pct": 40.0,
+              "mean_compatibility_score": 90.71,
+              "mean_preference_rank": 1.79
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 195,
+              "allocated_candidates": 54,
+              "allocation_rate_pct": 27.69,
+              "mean_compatibility_score": 86.2,
+              "mean_preference_rank": 1.83
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 157,
+              "allocated_candidates": 59,
+              "allocation_rate_pct": 37.58,
+              "mean_compatibility_score": 86.78,
+              "mean_preference_rank": 1.59
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 81,
+              "allocated_candidates": 45,
+              "allocation_rate_pct": 55.56,
+              "mean_compatibility_score": 81.67,
+              "mean_preference_rank": 1.73
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 32,
+              "allocated_candidates": 14,
+              "allocation_rate_pct": 43.75,
+              "mean_compatibility_score": 84.64,
+              "mean_preference_rank": 2.5
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 186,
+              "allocation_rate_pct": 37.2,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 186,
+              "allocation_rate_pct": 37.2,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 72,
+              "allocated_candidates": 31,
+              "allocation_rate_pct": 43.06,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 428,
+              "allocated_candidates": 155,
+              "allocation_rate_pct": 36.21,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scenario_id": "pmis_scen_aspirational_stress",
+      "scenario_name": "Aspirational District Representation Stress Test",
+      "cohort_size_candidates": 500,
+      "total_vacancies": 150,
+      "enforce_social_reservations": true,
+      "enforce_district_priority": true,
+      "mechanisms": {
+        "fcfs": {
+          "mechanism_id": "fcfs",
+          "mechanism_name": "First-Come-First-Served (FCFS)",
+          "scenario_id": "pmis_scen_aspirational_stress",
+          "scenario_name": "Aspirational District Representation Stress Test",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 150,
+            "unallocated_candidates": 350,
+            "allocation_rate_pct": 30.0,
+            "mean_compatibility_score": 78.0333,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 95,
+            "first_choice_pct": 63.33,
+            "first_choice_pct_matched": 63.33,
+            "first_choice_pct_all": 19.0,
+            "top_3_choice_count": 140,
+            "top_3_choice_pct": 93.33,
+            "top_3_choice_pct_matched": 93.33,
+            "top_3_choice_pct_all": 28.0,
+            "top_5_choice_count": 150,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 30.0,
+            "unallocated_pct_all": 70.0,
+            "mean_preference_rank_matched": 1.6133,
+            "median_preference_rank_matched": 1.0,
+            "mean_preference_rank_unconditional": 4.684,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 150,
+            "filled_physical_seats": 150,
+            "unfilled_physical_seats": 0,
+            "capacity_utilisation_pct": 100.0,
+            "open_merit_seats_total": 88,
+            "open_merit_seats_filled": 150,
+            "open_merit_utilisation_pct": 170.45,
+            "reserved_seats_total": 62,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 60
+              },
+              "OBC_NCL": {
+                "total_allocated": 46
+              },
+              "SC": {
+                "total_allocated": 21
+              },
+              "ST": {
+                "total_allocated": 10
+              },
+              "EWS": {
+                "total_allocated": 13
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 290,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0006",
+                "internship_id": "int_0011",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0005 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0031",
+                "internship_id": "int_0011",
+                "reason": "Candidate priority (100.0000) exceeds lowest held candidate cand_0005 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0036",
+                "internship_id": "int_0002",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0029 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0037",
+                "internship_id": "int_0004",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0030 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0049",
+                "internship_id": "int_0002",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0029 (60.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.018407,
+            "peak_memory_kb": 114.04,
+            "rounds_count": 1,
+            "total_proposals": 150
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 40,
+              "allocated_candidates": 13,
+              "allocation_rate_pct": 32.5,
+              "mean_compatibility_score": 76.54,
+              "mean_preference_rank": 1.54
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 198,
+              "allocated_candidates": 60,
+              "allocation_rate_pct": 30.3,
+              "mean_compatibility_score": 76.92,
+              "mean_preference_rank": 1.58
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 154,
+              "allocated_candidates": 46,
+              "allocation_rate_pct": 29.87,
+              "mean_compatibility_score": 77.61,
+              "mean_preference_rank": 1.59
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 61,
+              "allocated_candidates": 21,
+              "allocation_rate_pct": 34.43,
+              "mean_compatibility_score": 82.62,
+              "mean_preference_rank": 1.86
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 47,
+              "allocated_candidates": 10,
+              "allocation_rate_pct": 21.28,
+              "mean_compatibility_score": 79.0,
+              "mean_preference_rank": 1.5
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 150,
+              "allocation_rate_pct": 30.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 150,
+              "allocation_rate_pct": 30.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 227,
+              "allocated_candidates": 67,
+              "allocation_rate_pct": 29.52,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 273,
+              "allocated_candidates": 83,
+              "allocation_rate_pct": 30.4,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "greedy": {
+          "mechanism_id": "greedy",
+          "mechanism_name": "Global Greedy Compatibility Matching",
+          "scenario_id": "pmis_scen_aspirational_stress",
+          "scenario_name": "Aspirational District Representation Stress Test",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 144,
+            "unallocated_candidates": 356,
+            "allocation_rate_pct": 28.8,
+            "mean_compatibility_score": 87.9861,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 41,
+            "first_choice_pct": 28.47,
+            "first_choice_pct_matched": 28.47,
+            "first_choice_pct_all": 8.2,
+            "top_3_choice_count": 121,
+            "top_3_choice_pct": 84.03,
+            "top_3_choice_pct_matched": 84.03,
+            "top_3_choice_pct_all": 24.2,
+            "top_5_choice_count": 144,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 28.8,
+            "unallocated_pct_all": 71.2,
+            "mean_preference_rank_matched": 2.3194,
+            "median_preference_rank_matched": 2.0,
+            "mean_preference_rank_unconditional": 4.94,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 150,
+            "filled_physical_seats": 144,
+            "unfilled_physical_seats": 6,
+            "capacity_utilisation_pct": 96.0,
+            "open_merit_seats_total": 88,
+            "open_merit_seats_filled": 144,
+            "open_merit_utilisation_pct": 163.64,
+            "reserved_seats_total": 62,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 65
+              },
+              "SC": {
+                "total_allocated": 23
+              },
+              "OBC_NCL": {
+                "total_allocated": 36
+              },
+              "EWS": {
+                "total_allocated": 10
+              },
+              "ST": {
+                "total_allocated": 10
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 46,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0016",
+                "internship_id": "int_0045",
+                "reason": "Candidate priority (60.0000) exceeds lowest held candidate cand_0056 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0019",
+                "internship_id": "int_0058",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0417 (70.0000)"
+              },
+              {
+                "candidate_id": "cand_0021",
+                "internship_id": "int_0045",
+                "reason": "Candidate priority (70.0000) exceeds lowest held candidate cand_0056 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0045",
+                "internship_id": "int_0035",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0339 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0048",
+                "internship_id": "int_0003",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0274 (70.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.169081,
+            "peak_memory_kb": 172.87,
+            "rounds_count": 1,
+            "total_proposals": 144
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 40,
+              "allocated_candidates": 10,
+              "allocation_rate_pct": 25.0,
+              "mean_compatibility_score": 85.5,
+              "mean_preference_rank": 2.3
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 198,
+              "allocated_candidates": 65,
+              "allocation_rate_pct": 32.83,
+              "mean_compatibility_score": 86.69,
+              "mean_preference_rank": 2.31
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 154,
+              "allocated_candidates": 36,
+              "allocation_rate_pct": 23.38,
+              "mean_compatibility_score": 89.44,
+              "mean_preference_rank": 2.39
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 61,
+              "allocated_candidates": 23,
+              "allocation_rate_pct": 37.7,
+              "mean_compatibility_score": 88.26,
+              "mean_preference_rank": 2.04
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 47,
+              "allocated_candidates": 10,
+              "allocation_rate_pct": 21.28,
+              "mean_compatibility_score": 93.0,
+              "mean_preference_rank": 2.8
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 144,
+              "allocation_rate_pct": 28.8,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 144,
+              "allocation_rate_pct": 28.8,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 227,
+              "allocated_candidates": 70,
+              "allocation_rate_pct": 30.84,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 273,
+              "allocated_candidates": 74,
+              "allocation_rate_pct": 27.11,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "vanilla_da": {
+          "mechanism_id": "vanilla_da",
+          "mechanism_name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "scenario_id": "pmis_scen_aspirational_stress",
+          "scenario_name": "Aspirational District Representation Stress Test",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 147,
+            "unallocated_candidates": 353,
+            "allocation_rate_pct": 29.4,
+            "mean_compatibility_score": 87.8231,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 72,
+            "first_choice_pct": 48.98,
+            "first_choice_pct_matched": 48.98,
+            "first_choice_pct_all": 14.4,
+            "top_3_choice_count": 137,
+            "top_3_choice_pct": 93.2,
+            "top_3_choice_pct_matched": 93.2,
+            "top_3_choice_pct_all": 27.4,
+            "top_5_choice_count": 147,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 29.4,
+            "unallocated_pct_all": 70.6,
+            "mean_preference_rank_matched": 1.7823,
+            "median_preference_rank_matched": 2,
+            "mean_preference_rank_unconditional": 4.76,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 150,
+            "filled_physical_seats": 147,
+            "unfilled_physical_seats": 3,
+            "capacity_utilisation_pct": 98.0,
+            "open_merit_seats_total": 88,
+            "open_merit_seats_filled": 88,
+            "open_merit_utilisation_pct": 100.0,
+            "reserved_seats_total": 62,
+            "reserved_seats_filled": 59,
+            "reserved_utilisation_pct": 95.16,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 68
+              },
+              "SC": {
+                "total_allocated": 23
+              },
+              "OBC_NCL": {
+                "total_allocated": 36
+              },
+              "EWS": {
+                "total_allocated": 9
+              },
+              "ST": {
+                "total_allocated": 11
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.3013,
+            "peak_memory_kb": 956.4,
+            "rounds_count": 9,
+            "total_proposals": 879
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 40,
+              "allocated_candidates": 9,
+              "allocation_rate_pct": 22.5,
+              "mean_compatibility_score": 82.22,
+              "mean_preference_rank": 1.44
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 198,
+              "allocated_candidates": 68,
+              "allocation_rate_pct": 34.34,
+              "mean_compatibility_score": 87.65,
+              "mean_preference_rank": 1.88
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 154,
+              "allocated_candidates": 36,
+              "allocation_rate_pct": 23.38,
+              "mean_compatibility_score": 89.17,
+              "mean_preference_rank": 1.72
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 61,
+              "allocated_candidates": 23,
+              "allocation_rate_pct": 37.7,
+              "mean_compatibility_score": 87.83,
+              "mean_preference_rank": 1.61
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 47,
+              "allocated_candidates": 11,
+              "allocation_rate_pct": 23.4,
+              "mean_compatibility_score": 89.09,
+              "mean_preference_rank": 2
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 147,
+              "allocation_rate_pct": 29.4,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 147,
+              "allocation_rate_pct": 29.4,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 227,
+              "allocated_candidates": 72,
+              "allocation_rate_pct": 31.72,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 273,
+              "allocated_candidates": 75,
+              "allocation_rate_pct": 27.47,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "pmis": {
+          "mechanism_id": "pmis",
+          "mechanism_name": "PMIS Quota-Extended Allocation Engine",
+          "scenario_id": "pmis_scen_aspirational_stress",
+          "scenario_name": "Aspirational District Representation Stress Test",
+          "outcomes": {
+            "total_candidates": 500,
+            "allocated_candidates": 144,
+            "unallocated_candidates": 356,
+            "allocation_rate_pct": 28.8,
+            "mean_compatibility_score": 86.9792,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 71,
+            "first_choice_pct": 49.31,
+            "first_choice_pct_matched": 49.31,
+            "first_choice_pct_all": 14.2,
+            "top_3_choice_count": 133,
+            "top_3_choice_pct": 92.36,
+            "top_3_choice_pct_matched": 92.36,
+            "top_3_choice_pct_all": 26.6,
+            "top_5_choice_count": 144,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 28.8,
+            "unallocated_pct_all": 71.2,
+            "mean_preference_rank_matched": 1.75,
+            "median_preference_rank_matched": 2.0,
+            "mean_preference_rank_unconditional": 4.776,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 150,
+            "filled_physical_seats": 144,
+            "unfilled_physical_seats": 6,
+            "capacity_utilisation_pct": 96.0,
+            "open_merit_seats_total": 88,
+            "open_merit_seats_filled": 106,
+            "open_merit_utilisation_pct": 120.45,
+            "reserved_seats_total": 62,
+            "reserved_seats_filled": 38,
+            "reserved_utilisation_pct": 61.29,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 53
+              },
+              "SC": {
+                "total_allocated": 35
+              },
+              "OBC_NCL": {
+                "total_allocated": 40
+              },
+              "EWS": {
+                "total_allocated": 8
+              },
+              "ST": {
+                "total_allocated": 8
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.2669,
+            "peak_memory_kb": 1894.86,
+            "rounds_count": 19,
+            "total_proposals": 1850
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 40,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 20.0,
+              "mean_compatibility_score": 85.0,
+              "mean_preference_rank": 1.75
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 198,
+              "allocated_candidates": 53,
+              "allocation_rate_pct": 26.77,
+              "mean_compatibility_score": 88.3,
+              "mean_preference_rank": 2.11
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 154,
+              "allocated_candidates": 40,
+              "allocation_rate_pct": 25.97,
+              "mean_compatibility_score": 87.88,
+              "mean_preference_rank": 1.57
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 61,
+              "allocated_candidates": 35,
+              "allocation_rate_pct": 57.38,
+              "mean_compatibility_score": 83.86,
+              "mean_preference_rank": 1.37
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 47,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 17.02,
+              "mean_compatibility_score": 89.38,
+              "mean_preference_rank": 1.88
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 500,
+              "allocated_candidates": 144,
+              "allocation_rate_pct": 28.8,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 500,
+              "allocated_candidates": 144,
+              "allocation_rate_pct": 28.8,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 227,
+              "allocated_candidates": 71,
+              "allocation_rate_pct": 31.28,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 273,
+              "allocated_candidates": 73,
+              "allocation_rate_pct": 26.74,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scenario_id": "pmis_scen_quota_saturation",
+      "scenario_name": "Affirmative Quota Saturation Feasibility Test",
+      "cohort_size_candidates": 600,
+      "total_vacancies": 250,
+      "enforce_social_reservations": true,
+      "enforce_district_priority": false,
+      "mechanisms": {
+        "fcfs": {
+          "mechanism_id": "fcfs",
+          "mechanism_name": "First-Come-First-Served (FCFS)",
+          "scenario_id": "pmis_scen_quota_saturation",
+          "scenario_name": "Affirmative Quota Saturation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 600,
+            "allocated_candidates": 243,
+            "unallocated_candidates": 357,
+            "allocation_rate_pct": 40.5,
+            "mean_compatibility_score": 78.8477,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 152,
+            "first_choice_pct": 62.55,
+            "first_choice_pct_matched": 62.55,
+            "first_choice_pct_all": 25.33,
+            "top_3_choice_count": 231,
+            "top_3_choice_pct": 95.06,
+            "top_3_choice_pct_matched": 95.06,
+            "top_3_choice_pct_all": 38.5,
+            "top_5_choice_count": 243,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 40.5,
+            "unallocated_pct_all": 59.5,
+            "mean_preference_rank_matched": 1.5926,
+            "median_preference_rank_matched": 1,
+            "mean_preference_rank_unconditional": 4.215,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 250,
+            "filled_physical_seats": 243,
+            "unfilled_physical_seats": 7,
+            "capacity_utilisation_pct": 97.2,
+            "open_merit_seats_total": 149,
+            "open_merit_seats_filled": 243,
+            "open_merit_utilisation_pct": 163.09,
+            "reserved_seats_total": 101,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 87
+              },
+              "OBC_NCL": {
+                "total_allocated": 64
+              },
+              "EWS": {
+                "total_allocated": 19
+              },
+              "ST": {
+                "total_allocated": 23
+              },
+              "SC": {
+                "total_allocated": 50
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 262,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0039",
+                "internship_id": "int_0011",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0032 (85.0000)"
+              },
+              {
+                "candidate_id": "cand_0059",
+                "internship_id": "int_0040",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0055 (70.0000)"
+              },
+              {
+                "candidate_id": "cand_0066",
+                "internship_id": "int_0004",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0025 (70.0000)"
+              },
+              {
+                "candidate_id": "cand_0069",
+                "internship_id": "int_0079",
+                "reason": "Candidate priority (95.0000) exceeds lowest held candidate cand_0061 (90.0000)"
+              },
+              {
+                "candidate_id": "cand_0073",
+                "internship_id": "int_0090",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0031 (85.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.135348,
+            "peak_memory_kb": 177.57,
+            "rounds_count": 1,
+            "total_proposals": 243
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 45,
+              "allocated_candidates": 19,
+              "allocation_rate_pct": 42.22,
+              "mean_compatibility_score": 80.26,
+              "mean_preference_rank": 1.74
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 236,
+              "allocated_candidates": 87,
+              "allocation_rate_pct": 36.86,
+              "mean_compatibility_score": 79.25,
+              "mean_preference_rank": 1.59
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 175,
+              "allocated_candidates": 64,
+              "allocation_rate_pct": 36.57,
+              "mean_compatibility_score": 76.88,
+              "mean_preference_rank": 1.56
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 96,
+              "allocated_candidates": 50,
+              "allocation_rate_pct": 52.08,
+              "mean_compatibility_score": 79.2,
+              "mean_preference_rank": 1.58
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 48,
+              "allocated_candidates": 23,
+              "allocation_rate_pct": 47.92,
+              "mean_compatibility_score": 80.87,
+              "mean_preference_rank": 1.61
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 600,
+              "allocated_candidates": 243,
+              "allocation_rate_pct": 40.5,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 600,
+              "allocated_candidates": 243,
+              "allocation_rate_pct": 40.5,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 90,
+              "allocated_candidates": 36,
+              "allocation_rate_pct": 40.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 510,
+              "allocated_candidates": 207,
+              "allocation_rate_pct": 40.59,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "greedy": {
+          "mechanism_id": "greedy",
+          "mechanism_name": "Global Greedy Compatibility Matching",
+          "scenario_id": "pmis_scen_quota_saturation",
+          "scenario_name": "Affirmative Quota Saturation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 600,
+            "allocated_candidates": 222,
+            "unallocated_candidates": 378,
+            "allocation_rate_pct": 37.0,
+            "mean_compatibility_score": 86.509,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 69,
+            "first_choice_pct": 31.08,
+            "first_choice_pct_matched": 31.08,
+            "first_choice_pct_all": 11.5,
+            "top_3_choice_count": 185,
+            "top_3_choice_pct": 83.33,
+            "top_3_choice_pct_matched": 83.33,
+            "top_3_choice_pct_all": 30.83,
+            "top_5_choice_count": 222,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 37.0,
+            "unallocated_pct_all": 63.0,
+            "mean_preference_rank_matched": 2.3604,
+            "median_preference_rank_matched": 2.0,
+            "mean_preference_rank_unconditional": 4.6533,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 250,
+            "filled_physical_seats": 222,
+            "unfilled_physical_seats": 28,
+            "capacity_utilisation_pct": 88.8,
+            "open_merit_seats_total": 149,
+            "open_merit_seats_filled": 222,
+            "open_merit_utilisation_pct": 148.99,
+            "reserved_seats_total": 101,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "OBC_NCL": {
+                "total_allocated": 53
+              },
+              "GEN": {
+                "total_allocated": 92
+              },
+              "SC": {
+                "total_allocated": 39
+              },
+              "ST": {
+                "total_allocated": 19
+              },
+              "EWS": {
+                "total_allocated": 19
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 67,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0042",
+                "internship_id": "int_0035",
+                "reason": "Candidate prefers int_0035 and int_0035 has unfilled capacity (2/3)"
+              },
+              {
+                "candidate_id": "cand_0043",
+                "internship_id": "int_0098",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0175 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0046",
+                "internship_id": "int_0087",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0493 (75.0000)"
+              },
+              {
+                "candidate_id": "cand_0047",
+                "internship_id": "int_0036",
+                "reason": "Candidate prefers int_0036 and int_0036 has unfilled capacity (0/4)"
+              },
+              {
+                "candidate_id": "cand_0050",
+                "internship_id": "int_0054",
+                "reason": "Candidate priority (95.0000) exceeds lowest held candidate cand_0586 (80.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.176851,
+            "peak_memory_kb": 275.77,
+            "rounds_count": 1,
+            "total_proposals": 222
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 45,
+              "allocated_candidates": 19,
+              "allocation_rate_pct": 42.22,
+              "mean_compatibility_score": 88.42,
+              "mean_preference_rank": 2.37
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 236,
+              "allocated_candidates": 92,
+              "allocation_rate_pct": 38.98,
+              "mean_compatibility_score": 85.49,
+              "mean_preference_rank": 2.45
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 175,
+              "allocated_candidates": 53,
+              "allocation_rate_pct": 30.29,
+              "mean_compatibility_score": 86.6,
+              "mean_preference_rank": 2.32
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 96,
+              "allocated_candidates": 39,
+              "allocation_rate_pct": 40.62,
+              "mean_compatibility_score": 86.28,
+              "mean_preference_rank": 2.38
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 48,
+              "allocated_candidates": 19,
+              "allocation_rate_pct": 39.58,
+              "mean_compatibility_score": 89.74,
+              "mean_preference_rank": 2
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 600,
+              "allocated_candidates": 222,
+              "allocation_rate_pct": 37.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 600,
+              "allocated_candidates": 222,
+              "allocation_rate_pct": 37.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 90,
+              "allocated_candidates": 30,
+              "allocation_rate_pct": 33.33,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 510,
+              "allocated_candidates": 192,
+              "allocation_rate_pct": 37.65,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "vanilla_da": {
+          "mechanism_id": "vanilla_da",
+          "mechanism_name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "scenario_id": "pmis_scen_quota_saturation",
+          "scenario_name": "Affirmative Quota Saturation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 600,
+            "allocated_candidates": 235,
+            "unallocated_candidates": 365,
+            "allocation_rate_pct": 39.17,
+            "mean_compatibility_score": 84.9149,
+            "median_compatibility_score": 85.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 132,
+            "first_choice_pct": 56.17,
+            "first_choice_pct_matched": 56.17,
+            "first_choice_pct_all": 22.0,
+            "top_3_choice_count": 222,
+            "top_3_choice_pct": 94.47,
+            "top_3_choice_pct_matched": 94.47,
+            "top_3_choice_pct_all": 37.0,
+            "top_5_choice_count": 235,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 39.17,
+            "unallocated_pct_all": 60.83,
+            "mean_preference_rank_matched": 1.7404,
+            "median_preference_rank_matched": 1,
+            "mean_preference_rank_unconditional": 4.3317,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 250,
+            "filled_physical_seats": 235,
+            "unfilled_physical_seats": 15,
+            "capacity_utilisation_pct": 94.0,
+            "open_merit_seats_total": 149,
+            "open_merit_seats_filled": 149,
+            "open_merit_utilisation_pct": 100.0,
+            "reserved_seats_total": 101,
+            "reserved_seats_filled": 86,
+            "reserved_utilisation_pct": 85.15,
+            "category_seat_breakdown": {
+              "OBC_NCL": {
+                "total_allocated": 56
+              },
+              "SC": {
+                "total_allocated": 43
+              },
+              "GEN": {
+                "total_allocated": 97
+              },
+              "ST": {
+                "total_allocated": 20
+              },
+              "EWS": {
+                "total_allocated": 19
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.5901,
+            "peak_memory_kb": 1176.5,
+            "rounds_count": 10,
+            "total_proposals": 1004
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 45,
+              "allocated_candidates": 19,
+              "allocation_rate_pct": 42.22,
+              "mean_compatibility_score": 86.58,
+              "mean_preference_rank": 1.95
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 236,
+              "allocated_candidates": 97,
+              "allocation_rate_pct": 41.1,
+              "mean_compatibility_score": 84.23,
+              "mean_preference_rank": 1.82
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 175,
+              "allocated_candidates": 56,
+              "allocation_rate_pct": 32.0,
+              "mean_compatibility_score": 85.0,
+              "mean_preference_rank": 1.71
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 96,
+              "allocated_candidates": 43,
+              "allocation_rate_pct": 44.79,
+              "mean_compatibility_score": 83.72,
+              "mean_preference_rank": 1.6
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 48,
+              "allocated_candidates": 20,
+              "allocation_rate_pct": 41.67,
+              "mean_compatibility_score": 89.0,
+              "mean_preference_rank": 1.5
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 600,
+              "allocated_candidates": 235,
+              "allocation_rate_pct": 39.17,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 600,
+              "allocated_candidates": 235,
+              "allocation_rate_pct": 39.17,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 90,
+              "allocated_candidates": 31,
+              "allocation_rate_pct": 34.44,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 510,
+              "allocated_candidates": 204,
+              "allocation_rate_pct": 40.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "pmis": {
+          "mechanism_id": "pmis",
+          "mechanism_name": "PMIS Quota-Extended Allocation Engine",
+          "scenario_id": "pmis_scen_quota_saturation",
+          "scenario_name": "Affirmative Quota Saturation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 600,
+            "allocated_candidates": 228,
+            "unallocated_candidates": 372,
+            "allocation_rate_pct": 38.0,
+            "mean_compatibility_score": 84.7149,
+            "median_compatibility_score": 85.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 118,
+            "first_choice_pct": 51.75,
+            "first_choice_pct_matched": 51.75,
+            "first_choice_pct_all": 19.67,
+            "top_3_choice_count": 215,
+            "top_3_choice_pct": 94.3,
+            "top_3_choice_pct_matched": 94.3,
+            "top_3_choice_pct_all": 35.83,
+            "top_5_choice_count": 228,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 38.0,
+            "unallocated_pct_all": 62.0,
+            "mean_preference_rank_matched": 1.7851,
+            "median_preference_rank_matched": 1.0,
+            "mean_preference_rank_unconditional": 4.3983,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 250,
+            "filled_physical_seats": 228,
+            "unfilled_physical_seats": 22,
+            "capacity_utilisation_pct": 91.2,
+            "open_merit_seats_total": 149,
+            "open_merit_seats_filled": 170,
+            "open_merit_utilisation_pct": 114.09,
+            "reserved_seats_total": 101,
+            "reserved_seats_filled": 58,
+            "reserved_utilisation_pct": 57.43,
+            "category_seat_breakdown": {
+              "OBC_NCL": {
+                "total_allocated": 60
+              },
+              "SC": {
+                "total_allocated": 59
+              },
+              "GEN": {
+                "total_allocated": 73
+              },
+              "ST": {
+                "total_allocated": 19
+              },
+              "EWS": {
+                "total_allocated": 17
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.7319,
+            "peak_memory_kb": 2252.35,
+            "rounds_count": 21,
+            "total_proposals": 2140
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 45,
+              "allocated_candidates": 17,
+              "allocation_rate_pct": 37.78,
+              "mean_compatibility_score": 88.24,
+              "mean_preference_rank": 2.18
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 236,
+              "allocated_candidates": 73,
+              "allocation_rate_pct": 30.93,
+              "mean_compatibility_score": 86.03,
+              "mean_preference_rank": 2
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 175,
+              "allocated_candidates": 60,
+              "allocation_rate_pct": 34.29,
+              "mean_compatibility_score": 83.17,
+              "mean_preference_rank": 1.73
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 96,
+              "allocated_candidates": 59,
+              "allocation_rate_pct": 61.46,
+              "mean_compatibility_score": 81.86,
+              "mean_preference_rank": 1.37
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 48,
+              "allocated_candidates": 19,
+              "allocation_rate_pct": 39.58,
+              "mean_compatibility_score": 90.26,
+              "mean_preference_rank": 2.05
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 600,
+              "allocated_candidates": 228,
+              "allocation_rate_pct": 38.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 600,
+              "allocated_candidates": 228,
+              "allocation_rate_pct": 38.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 90,
+              "allocated_candidates": 30,
+              "allocation_rate_pct": 33.33,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 510,
+              "allocated_candidates": 198,
+              "allocation_rate_pct": 38.82,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scenario_id": "pmis_scen_location_plant_scope",
+      "scenario_name": "Local Plant Level Allocation Feasibility Test",
+      "cohort_size_candidates": 400,
+      "total_vacancies": 120,
+      "enforce_social_reservations": true,
+      "enforce_district_priority": true,
+      "mechanisms": {
+        "fcfs": {
+          "mechanism_id": "fcfs",
+          "mechanism_name": "First-Come-First-Served (FCFS)",
+          "scenario_id": "pmis_scen_location_plant_scope",
+          "scenario_name": "Local Plant Level Allocation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 400,
+            "allocated_candidates": 119,
+            "unallocated_candidates": 281,
+            "allocation_rate_pct": 29.75,
+            "mean_compatibility_score": 79.8739,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 72,
+            "first_choice_pct": 60.5,
+            "first_choice_pct_matched": 60.5,
+            "first_choice_pct_all": 18.0,
+            "top_3_choice_count": 113,
+            "top_3_choice_pct": 94.96,
+            "top_3_choice_pct_matched": 94.96,
+            "top_3_choice_pct_all": 28.25,
+            "top_5_choice_count": 119,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 29.75,
+            "unallocated_pct_all": 70.25,
+            "mean_preference_rank_matched": 1.5966,
+            "median_preference_rank_matched": 1,
+            "mean_preference_rank_unconditional": 4.69,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 120,
+            "filled_physical_seats": 119,
+            "unfilled_physical_seats": 1,
+            "capacity_utilisation_pct": 99.17,
+            "open_merit_seats_total": 70,
+            "open_merit_seats_filled": 119,
+            "open_merit_utilisation_pct": 170.0,
+            "reserved_seats_total": 50,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "OBC_NCL": {
+                "total_allocated": 35
+              },
+              "GEN": {
+                "total_allocated": 48
+              },
+              "SC": {
+                "total_allocated": 20
+              },
+              "ST": {
+                "total_allocated": 12
+              },
+              "EWS": {
+                "total_allocated": 4
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 245,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0022",
+                "internship_id": "int_0018",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0018 (85.0000)"
+              },
+              {
+                "candidate_id": "cand_0033",
+                "internship_id": "int_0012",
+                "reason": "Candidate priority (65.0000) exceeds lowest held candidate cand_0030 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0045",
+                "internship_id": "int_0031",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0005 (85.0000)"
+              },
+              {
+                "candidate_id": "cand_0046",
+                "internship_id": "int_0001",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0043 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0053",
+                "internship_id": "int_0013",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0004 (85.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.037645,
+            "peak_memory_kb": 94.18,
+            "rounds_count": 1,
+            "total_proposals": 119
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 30,
+              "allocated_candidates": 4,
+              "allocation_rate_pct": 13.33,
+              "mean_compatibility_score": 73.75,
+              "mean_preference_rank": 1.75
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 158,
+              "allocated_candidates": 48,
+              "allocation_rate_pct": 30.38,
+              "mean_compatibility_score": 82.19,
+              "mean_preference_rank": 1.48
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 118,
+              "allocated_candidates": 35,
+              "allocation_rate_pct": 29.66,
+              "mean_compatibility_score": 78.57,
+              "mean_preference_rank": 1.51
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 58,
+              "allocated_candidates": 20,
+              "allocation_rate_pct": 34.48,
+              "mean_compatibility_score": 81.5,
+              "mean_preference_rank": 2.1
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 36,
+              "allocated_candidates": 12,
+              "allocation_rate_pct": 33.33,
+              "mean_compatibility_score": 73.75,
+              "mean_preference_rank": 1.42
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 400,
+              "allocated_candidates": 119,
+              "allocation_rate_pct": 29.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 400,
+              "allocated_candidates": 119,
+              "allocation_rate_pct": 29.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 63,
+              "allocated_candidates": 22,
+              "allocation_rate_pct": 34.92,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 337,
+              "allocated_candidates": 97,
+              "allocation_rate_pct": 28.78,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "greedy": {
+          "mechanism_id": "greedy",
+          "mechanism_name": "Global Greedy Compatibility Matching",
+          "scenario_id": "pmis_scen_location_plant_scope",
+          "scenario_name": "Local Plant Level Allocation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 400,
+            "allocated_candidates": 119,
+            "unallocated_candidates": 281,
+            "allocation_rate_pct": 29.75,
+            "mean_compatibility_score": 89.0336,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 26,
+            "first_choice_pct": 21.85,
+            "first_choice_pct_matched": 21.85,
+            "first_choice_pct_all": 6.5,
+            "top_3_choice_count": 94,
+            "top_3_choice_pct": 78.99,
+            "top_3_choice_pct_matched": 78.99,
+            "top_3_choice_pct_all": 23.5,
+            "top_5_choice_count": 119,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 29.75,
+            "unallocated_pct_all": 70.25,
+            "mean_preference_rank_matched": 2.5462,
+            "median_preference_rank_matched": 2,
+            "mean_preference_rank_unconditional": 4.9725,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 120,
+            "filled_physical_seats": 119,
+            "unfilled_physical_seats": 1,
+            "capacity_utilisation_pct": 99.17,
+            "open_merit_seats_total": 70,
+            "open_merit_seats_filled": 119,
+            "open_merit_utilisation_pct": 170.0,
+            "reserved_seats_total": 50,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 46
+              },
+              "ST": {
+                "total_allocated": 9
+              },
+              "OBC_NCL": {
+                "total_allocated": 36
+              },
+              "EWS": {
+                "total_allocated": 7
+              },
+              "SC": {
+                "total_allocated": 21
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 22,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0001",
+                "internship_id": "int_0005",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0145 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0029",
+                "internship_id": "int_0029",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0391 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0039",
+                "internship_id": "int_0038",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0293 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0058",
+                "internship_id": "int_0045",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0230 (60.0000)"
+              },
+              {
+                "candidate_id": "cand_0073",
+                "internship_id": "int_0017",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0381 (85.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.14927,
+            "peak_memory_kb": 147.61,
+            "rounds_count": 1,
+            "total_proposals": 119
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 30,
+              "allocated_candidates": 7,
+              "allocation_rate_pct": 23.33,
+              "mean_compatibility_score": 92.86,
+              "mean_preference_rank": 2.86
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 158,
+              "allocated_candidates": 46,
+              "allocation_rate_pct": 29.11,
+              "mean_compatibility_score": 88.15,
+              "mean_preference_rank": 2.59
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 118,
+              "allocated_candidates": 36,
+              "allocation_rate_pct": 30.51,
+              "mean_compatibility_score": 90.28,
+              "mean_preference_rank": 2.36
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 58,
+              "allocated_candidates": 21,
+              "allocation_rate_pct": 36.21,
+              "mean_compatibility_score": 86.67,
+              "mean_preference_rank": 2.95
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 36,
+              "allocated_candidates": 9,
+              "allocation_rate_pct": 25.0,
+              "mean_compatibility_score": 91.11,
+              "mean_preference_rank": 1.89
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 400,
+              "allocated_candidates": 119,
+              "allocation_rate_pct": 29.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 400,
+              "allocated_candidates": 119,
+              "allocation_rate_pct": 29.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 63,
+              "allocated_candidates": 19,
+              "allocation_rate_pct": 30.16,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 337,
+              "allocated_candidates": 100,
+              "allocation_rate_pct": 29.67,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "vanilla_da": {
+          "mechanism_id": "vanilla_da",
+          "mechanism_name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "scenario_id": "pmis_scen_location_plant_scope",
+          "scenario_name": "Local Plant Level Allocation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 400,
+            "allocated_candidates": 119,
+            "unallocated_candidates": 281,
+            "allocation_rate_pct": 29.75,
+            "mean_compatibility_score": 88.4034,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 38,
+            "first_choice_pct": 31.93,
+            "first_choice_pct_matched": 31.93,
+            "first_choice_pct_all": 9.5,
+            "top_3_choice_count": 105,
+            "top_3_choice_pct": 88.24,
+            "top_3_choice_pct_matched": 88.24,
+            "top_3_choice_pct_all": 26.25,
+            "top_5_choice_count": 119,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 29.75,
+            "unallocated_pct_all": 70.25,
+            "mean_preference_rank_matched": 2.1933,
+            "median_preference_rank_matched": 2,
+            "mean_preference_rank_unconditional": 4.8675,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 120,
+            "filled_physical_seats": 119,
+            "unfilled_physical_seats": 1,
+            "capacity_utilisation_pct": 99.17,
+            "open_merit_seats_total": 70,
+            "open_merit_seats_filled": 70,
+            "open_merit_utilisation_pct": 100.0,
+            "reserved_seats_total": 50,
+            "reserved_seats_filled": 49,
+            "reserved_utilisation_pct": 98.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 45
+              },
+              "ST": {
+                "total_allocated": 8
+              },
+              "OBC_NCL": {
+                "total_allocated": 36
+              },
+              "EWS": {
+                "total_allocated": 9
+              },
+              "SC": {
+                "total_allocated": 21
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.2477,
+            "peak_memory_kb": 872.48,
+            "rounds_count": 11,
+            "total_proposals": 812
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 30,
+              "allocated_candidates": 9,
+              "allocation_rate_pct": 30.0,
+              "mean_compatibility_score": 91.11,
+              "mean_preference_rank": 2.22
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 158,
+              "allocated_candidates": 45,
+              "allocation_rate_pct": 28.48,
+              "mean_compatibility_score": 87.11,
+              "mean_preference_rank": 2.29
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 118,
+              "allocated_candidates": 36,
+              "allocation_rate_pct": 30.51,
+              "mean_compatibility_score": 89.72,
+              "mean_preference_rank": 2.19
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 58,
+              "allocated_candidates": 21,
+              "allocation_rate_pct": 36.21,
+              "mean_compatibility_score": 86.19,
+              "mean_preference_rank": 2.1
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 36,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 22.22,
+              "mean_compatibility_score": 92.5,
+              "mean_preference_rank": 1.88
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 400,
+              "allocated_candidates": 119,
+              "allocation_rate_pct": 29.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 400,
+              "allocated_candidates": 119,
+              "allocation_rate_pct": 29.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 63,
+              "allocated_candidates": 21,
+              "allocation_rate_pct": 33.33,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 337,
+              "allocated_candidates": 98,
+              "allocation_rate_pct": 29.08,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "pmis": {
+          "mechanism_id": "pmis",
+          "mechanism_name": "PMIS Quota-Extended Allocation Engine",
+          "scenario_id": "pmis_scen_location_plant_scope",
+          "scenario_name": "Local Plant Level Allocation Feasibility Test",
+          "outcomes": {
+            "total_candidates": 400,
+            "allocated_candidates": 115,
+            "unallocated_candidates": 285,
+            "allocation_rate_pct": 28.75,
+            "mean_compatibility_score": 87.8261,
+            "median_compatibility_score": 90.0,
+            "min_compatibility_score": 65.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 44,
+            "first_choice_pct": 38.26,
+            "first_choice_pct_matched": 38.26,
+            "first_choice_pct_all": 11.0,
+            "top_3_choice_count": 103,
+            "top_3_choice_pct": 89.57,
+            "top_3_choice_pct_matched": 89.57,
+            "top_3_choice_pct_all": 25.75,
+            "top_5_choice_count": 115,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 28.75,
+            "unallocated_pct_all": 71.25,
+            "mean_preference_rank_matched": 2.0435,
+            "median_preference_rank_matched": 2,
+            "mean_preference_rank_unconditional": 4.8625,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 120,
+            "filled_physical_seats": 115,
+            "unfilled_physical_seats": 5,
+            "capacity_utilisation_pct": 95.83,
+            "open_merit_seats_total": 70,
+            "open_merit_seats_filled": 76,
+            "open_merit_utilisation_pct": 108.57,
+            "reserved_seats_total": 50,
+            "reserved_seats_filled": 39,
+            "reserved_utilisation_pct": 78.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 31
+              },
+              "ST": {
+                "total_allocated": 7
+              },
+              "SC": {
+                "total_allocated": 32
+              },
+              "OBC_NCL": {
+                "total_allocated": 38
+              },
+              "EWS": {
+                "total_allocated": 7
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.5299,
+            "peak_memory_kb": 1669.06,
+            "rounds_count": 17,
+            "total_proposals": 1618
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 30,
+              "allocated_candidates": 7,
+              "allocation_rate_pct": 23.33,
+              "mean_compatibility_score": 93.57,
+              "mean_preference_rank": 2.43
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 158,
+              "allocated_candidates": 31,
+              "allocation_rate_pct": 19.62,
+              "mean_compatibility_score": 88.39,
+              "mean_preference_rank": 2.39
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 118,
+              "allocated_candidates": 38,
+              "allocation_rate_pct": 32.2,
+              "mean_compatibility_score": 88.55,
+              "mean_preference_rank": 2.08
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 58,
+              "allocated_candidates": 32,
+              "allocation_rate_pct": 55.17,
+              "mean_compatibility_score": 84.22,
+              "mean_preference_rank": 1.59
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 36,
+              "allocated_candidates": 7,
+              "allocation_rate_pct": 19.44,
+              "mean_compatibility_score": 92.14,
+              "mean_preference_rank": 2
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 400,
+              "allocated_candidates": 115,
+              "allocation_rate_pct": 28.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 400,
+              "allocated_candidates": 115,
+              "allocation_rate_pct": 28.75,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 63,
+              "allocated_candidates": 18,
+              "allocation_rate_pct": 28.57,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 337,
+              "allocated_candidates": 97,
+              "allocation_rate_pct": 28.78,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "scenario_id": "pmis_scen_edge_case_ineligibility",
+      "scenario_name": "Edge Case Veto & Ineligibility Filter Test",
+      "cohort_size_candidates": 100,
+      "total_vacancies": 50,
+      "enforce_social_reservations": false,
+      "enforce_district_priority": false,
+      "mechanisms": {
+        "fcfs": {
+          "mechanism_id": "fcfs",
+          "mechanism_name": "First-Come-First-Served (FCFS)",
+          "scenario_id": "pmis_scen_edge_case_ineligibility",
+          "scenario_name": "Edge Case Veto & Ineligibility Filter Test",
+          "outcomes": {
+            "total_candidates": 100,
+            "allocated_candidates": 43,
+            "unallocated_candidates": 57,
+            "allocation_rate_pct": 43.0,
+            "mean_compatibility_score": 77.5581,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 60.0,
+            "max_compatibility_score": 95.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 32,
+            "first_choice_pct": 74.42,
+            "first_choice_pct_matched": 74.42,
+            "first_choice_pct_all": 32.0,
+            "top_3_choice_count": 42,
+            "top_3_choice_pct": 97.67,
+            "top_3_choice_pct_matched": 97.67,
+            "top_3_choice_pct_all": 42.0,
+            "top_5_choice_count": 43,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 43.0,
+            "unallocated_pct_all": 57.0,
+            "mean_preference_rank_matched": 1.3023,
+            "median_preference_rank_matched": 1,
+            "mean_preference_rank_unconditional": 3.98,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 50,
+            "filled_physical_seats": 43,
+            "unfilled_physical_seats": 7,
+            "capacity_utilisation_pct": 86.0,
+            "open_merit_seats_total": 50,
+            "open_merit_seats_filled": 43,
+            "open_merit_utilisation_pct": 86.0,
+            "reserved_seats_total": 0,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "GEN": {
+                "total_allocated": 17
+              },
+              "OBC_NCL": {
+                "total_allocated": 13
+              },
+              "SC": {
+                "total_allocated": 8
+              },
+              "EWS": {
+                "total_allocated": 1
+              },
+              "ST": {
+                "total_allocated": 4
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 35,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0024",
+                "internship_id": "int_0011",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0022 (85.0000)"
+              },
+              {
+                "candidate_id": "cand_0033",
+                "internship_id": "int_0001",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0027 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0043",
+                "internship_id": "int_0001",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0027 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0047",
+                "internship_id": "int_0001",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0027 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0049",
+                "internship_id": "int_0011",
+                "reason": "Candidate priority (90.0000) exceeds lowest held candidate cand_0022 (85.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.012227,
+            "peak_memory_kb": 34.72,
+            "rounds_count": 1,
+            "total_proposals": 43
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 5,
+              "allocated_candidates": 1,
+              "allocation_rate_pct": 20.0,
+              "mean_compatibility_score": 80.0,
+              "mean_preference_rank": 1
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 33,
+              "allocated_candidates": 17,
+              "allocation_rate_pct": 51.52,
+              "mean_compatibility_score": 77.94,
+              "mean_preference_rank": 1.41
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 35,
+              "allocated_candidates": 13,
+              "allocation_rate_pct": 37.14,
+              "mean_compatibility_score": 77.31,
+              "mean_preference_rank": 1.08
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 18,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 44.44,
+              "mean_compatibility_score": 76.88,
+              "mean_preference_rank": 1.25
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 9,
+              "allocated_candidates": 4,
+              "allocation_rate_pct": 44.44,
+              "mean_compatibility_score": 77.5,
+              "mean_preference_rank": 1.75
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 100,
+              "allocated_candidates": 43,
+              "allocation_rate_pct": 43.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 100,
+              "allocated_candidates": 43,
+              "allocation_rate_pct": 43.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 22,
+              "allocated_candidates": 11,
+              "allocation_rate_pct": 50.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 78,
+              "allocated_candidates": 32,
+              "allocation_rate_pct": 41.03,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "greedy": {
+          "mechanism_id": "greedy",
+          "mechanism_name": "Global Greedy Compatibility Matching",
+          "scenario_id": "pmis_scen_edge_case_ineligibility",
+          "scenario_name": "Edge Case Veto & Ineligibility Filter Test",
+          "outcomes": {
+            "total_candidates": 100,
+            "allocated_candidates": 42,
+            "unallocated_candidates": 58,
+            "allocation_rate_pct": 42.0,
+            "mean_compatibility_score": 83.9286,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 65.0,
+            "max_compatibility_score": 100.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 15,
+            "first_choice_pct": 35.71,
+            "first_choice_pct_matched": 35.71,
+            "first_choice_pct_all": 15.0,
+            "top_3_choice_count": 39,
+            "top_3_choice_pct": 92.86,
+            "top_3_choice_pct_matched": 92.86,
+            "top_3_choice_pct_all": 39.0,
+            "top_5_choice_count": 42,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 42.0,
+            "unallocated_pct_all": 58.0,
+            "mean_preference_rank_matched": 2.0714,
+            "median_preference_rank_matched": 2.0,
+            "mean_preference_rank_unconditional": 4.35,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 50,
+            "filled_physical_seats": 42,
+            "unfilled_physical_seats": 8,
+            "capacity_utilisation_pct": 84.0,
+            "open_merit_seats_total": 50,
+            "open_merit_seats_filled": 42,
+            "open_merit_utilisation_pct": 84.0,
+            "reserved_seats_total": 0,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "OBC_NCL": {
+                "total_allocated": 15
+              },
+              "GEN": {
+                "total_allocated": 15
+              },
+              "EWS": {
+                "total_allocated": 2
+              },
+              "SC": {
+                "total_allocated": 7
+              },
+              "ST": {
+                "total_allocated": 3
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": false,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 13,
+            "sample_blocking_pairs": [
+              {
+                "candidate_id": "cand_0023",
+                "internship_id": "int_0019",
+                "reason": "Candidate priority (80.0000) exceeds lowest held candidate cand_0052 (80.0000)"
+              },
+              {
+                "candidate_id": "cand_0024",
+                "internship_id": "int_0003",
+                "reason": "Candidate prefers int_0003 and int_0003 has unfilled capacity (0/1)"
+              },
+              {
+                "candidate_id": "cand_0037",
+                "internship_id": "int_0020",
+                "reason": "Candidate prefers int_0020 and int_0020 has unfilled capacity (0/2)"
+              },
+              {
+                "candidate_id": "cand_0047",
+                "internship_id": "int_0006",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0055 (65.0000)"
+              },
+              {
+                "candidate_id": "cand_0050",
+                "internship_id": "int_0008",
+                "reason": "Candidate priority (85.0000) exceeds lowest held candidate cand_0093 (85.0000)"
+              }
+            ]
+          },
+          "performance": {
+            "runtime_seconds": 0.033093,
+            "peak_memory_kb": 40.84,
+            "rounds_count": 1,
+            "total_proposals": 42
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 5,
+              "allocated_candidates": 2,
+              "allocation_rate_pct": 40.0,
+              "mean_compatibility_score": 80.0,
+              "mean_preference_rank": 1.5
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 33,
+              "allocated_candidates": 15,
+              "allocation_rate_pct": 45.45,
+              "mean_compatibility_score": 84.33,
+              "mean_preference_rank": 2.13
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 35,
+              "allocated_candidates": 15,
+              "allocation_rate_pct": 42.86,
+              "mean_compatibility_score": 83.0,
+              "mean_preference_rank": 1.93
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 18,
+              "allocated_candidates": 7,
+              "allocation_rate_pct": 38.89,
+              "mean_compatibility_score": 83.57,
+              "mean_preference_rank": 2.29
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 9,
+              "allocated_candidates": 3,
+              "allocation_rate_pct": 33.33,
+              "mean_compatibility_score": 90.0,
+              "mean_preference_rank": 2.33
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 100,
+              "allocated_candidates": 42,
+              "allocation_rate_pct": 42.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 100,
+              "allocated_candidates": 42,
+              "allocation_rate_pct": 42.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 22,
+              "allocated_candidates": 11,
+              "allocation_rate_pct": 50.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 78,
+              "allocated_candidates": 31,
+              "allocation_rate_pct": 39.74,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "vanilla_da": {
+          "mechanism_id": "vanilla_da",
+          "mechanism_name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "scenario_id": "pmis_scen_edge_case_ineligibility",
+          "scenario_name": "Edge Case Veto & Ineligibility Filter Test",
+          "outcomes": {
+            "total_candidates": 100,
+            "allocated_candidates": 42,
+            "unallocated_candidates": 58,
+            "allocation_rate_pct": 42.0,
+            "mean_compatibility_score": 82.7381,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 65.0,
+            "max_compatibility_score": 95.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 30,
+            "first_choice_pct": 71.43,
+            "first_choice_pct_matched": 71.43,
+            "first_choice_pct_all": 30.0,
+            "top_3_choice_count": 41,
+            "top_3_choice_pct": 97.62,
+            "top_3_choice_pct_matched": 97.62,
+            "top_3_choice_pct_all": 41.0,
+            "top_5_choice_count": 42,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 42.0,
+            "unallocated_pct_all": 58.0,
+            "mean_preference_rank_matched": 1.3571,
+            "median_preference_rank_matched": 1.0,
+            "mean_preference_rank_unconditional": 4.05,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 50,
+            "filled_physical_seats": 42,
+            "unfilled_physical_seats": 8,
+            "capacity_utilisation_pct": 84.0,
+            "open_merit_seats_total": 50,
+            "open_merit_seats_filled": 42,
+            "open_merit_utilisation_pct": 84.0,
+            "reserved_seats_total": 0,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "SC": {
+                "total_allocated": 8
+              },
+              "GEN": {
+                "total_allocated": 17
+              },
+              "EWS": {
+                "total_allocated": 3
+              },
+              "OBC_NCL": {
+                "total_allocated": 11
+              },
+              "ST": {
+                "total_allocated": 3
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.0441,
+            "peak_memory_kb": 155.53,
+            "rounds_count": 7,
+            "total_proposals": 125
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 5,
+              "allocated_candidates": 3,
+              "allocation_rate_pct": 60.0,
+              "mean_compatibility_score": 86.67,
+              "mean_preference_rank": 1
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 33,
+              "allocated_candidates": 17,
+              "allocation_rate_pct": 51.52,
+              "mean_compatibility_score": 79.12,
+              "mean_preference_rank": 1.41
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 35,
+              "allocated_candidates": 11,
+              "allocation_rate_pct": 31.43,
+              "mean_compatibility_score": 85.0,
+              "mean_preference_rank": 1.27
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 18,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 44.44,
+              "mean_compatibility_score": 84.38,
+              "mean_preference_rank": 1.5
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 9,
+              "allocated_candidates": 3,
+              "allocation_rate_pct": 33.33,
+              "mean_compatibility_score": 86.67,
+              "mean_preference_rank": 1.33
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 100,
+              "allocated_candidates": 42,
+              "allocation_rate_pct": 42.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 100,
+              "allocated_candidates": 42,
+              "allocation_rate_pct": 42.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 22,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 36.36,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 78,
+              "allocated_candidates": 34,
+              "allocation_rate_pct": 43.59,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        },
+        "pmis": {
+          "mechanism_id": "pmis",
+          "mechanism_name": "PMIS Quota-Extended Allocation Engine",
+          "scenario_id": "pmis_scen_edge_case_ineligibility",
+          "scenario_name": "Edge Case Veto & Ineligibility Filter Test",
+          "outcomes": {
+            "total_candidates": 100,
+            "allocated_candidates": 42,
+            "unallocated_candidates": 58,
+            "allocation_rate_pct": 42.0,
+            "mean_compatibility_score": 82.7381,
+            "median_compatibility_score": 80.0,
+            "min_compatibility_score": 65.0,
+            "max_compatibility_score": 95.0
+          },
+          "preference_satisfaction": {
+            "first_choice_count": 30,
+            "first_choice_pct": 71.43,
+            "first_choice_pct_matched": 71.43,
+            "first_choice_pct_all": 30.0,
+            "top_3_choice_count": 41,
+            "top_3_choice_pct": 97.62,
+            "top_3_choice_pct_matched": 97.62,
+            "top_3_choice_pct_all": 41.0,
+            "top_5_choice_count": 42,
+            "top_5_choice_pct": 100.0,
+            "top_5_choice_pct_matched": 100.0,
+            "top_5_choice_pct_all": 42.0,
+            "unallocated_pct_all": 58.0,
+            "mean_preference_rank_matched": 1.3571,
+            "median_preference_rank_matched": 1.0,
+            "mean_preference_rank_unconditional": 4.05,
+            "unallocated_penalty_rank": 6
+          },
+          "capacity_utilisation": {
+            "total_physical_seats": 50,
+            "filled_physical_seats": 42,
+            "unfilled_physical_seats": 8,
+            "capacity_utilisation_pct": 84.0,
+            "open_merit_seats_total": 50,
+            "open_merit_seats_filled": 42,
+            "open_merit_utilisation_pct": 84.0,
+            "reserved_seats_total": 0,
+            "reserved_seats_filled": 0,
+            "reserved_utilisation_pct": 0.0,
+            "category_seat_breakdown": {
+              "SC": {
+                "total_allocated": 8
+              },
+              "GEN": {
+                "total_allocated": 17
+              },
+              "EWS": {
+                "total_allocated": 3
+              },
+              "OBC_NCL": {
+                "total_allocated": 11
+              },
+              "ST": {
+                "total_allocated": 3
+              }
+            }
+          },
+          "diagnostics": {
+            "uniqueness_satisfied": true,
+            "capacity_satisfied": true,
+            "eligibility_satisfied": true,
+            "rationality_satisfied": true,
+            "is_stable": true,
+            "uniqueness_violations_count": 0,
+            "capacity_violations_count": 0,
+            "eligibility_violations_count": 0,
+            "rationality_violations_count": 0,
+            "total_invariant_violations_count": 0,
+            "blocking_pairs_count": 0,
+            "sample_blocking_pairs": []
+          },
+          "performance": {
+            "runtime_seconds": 0.05,
+            "peak_memory_kb": 142.88,
+            "rounds_count": 7,
+            "total_proposals": 125
+          },
+          "demographic_fairness": [
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "EWS",
+              "total_candidates": 5,
+              "allocated_candidates": 3,
+              "allocation_rate_pct": 60.0,
+              "mean_compatibility_score": 86.67,
+              "mean_preference_rank": 1
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "GEN",
+              "total_candidates": 33,
+              "allocated_candidates": 17,
+              "allocation_rate_pct": 51.52,
+              "mean_compatibility_score": 79.12,
+              "mean_preference_rank": 1.41
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "OBC_NCL",
+              "total_candidates": 35,
+              "allocated_candidates": 11,
+              "allocation_rate_pct": 31.43,
+              "mean_compatibility_score": 85.0,
+              "mean_preference_rank": 1.27
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "SC",
+              "total_candidates": 18,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 44.44,
+              "mean_compatibility_score": 84.38,
+              "mean_preference_rank": 1.5
+            },
+            {
+              "demographic_dimension": "social_category",
+              "group_name": "ST",
+              "total_candidates": 9,
+              "allocated_candidates": 3,
+              "allocation_rate_pct": 33.33,
+              "mean_compatibility_score": 86.67,
+              "mean_preference_rank": 1.33
+            },
+            {
+              "demographic_dimension": "gender",
+              "group_name": "Male",
+              "total_candidates": 100,
+              "allocated_candidates": 42,
+              "allocation_rate_pct": 42.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "PwD",
+              "total_candidates": 0,
+              "allocated_candidates": 0,
+              "allocation_rate_pct": 0.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "pwd_status",
+              "group_name": "Non-PwD",
+              "total_candidates": 100,
+              "allocated_candidates": 42,
+              "allocation_rate_pct": 42.0,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Aspirational",
+              "total_candidates": 22,
+              "allocated_candidates": 8,
+              "allocation_rate_pct": 36.36,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            },
+            {
+              "demographic_dimension": "aspirational_district",
+              "group_name": "Non-Aspirational",
+              "total_candidates": 78,
+              "allocated_candidates": 34,
+              "allocation_rate_pct": 43.59,
+              "mean_compatibility_score": 0.0,
+              "mean_preference_rank": 0.0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "scalability_sweep": [
+    {
+      "market_size": {
+        "candidates": 250,
+        "seats": 100
+      },
+      "mechanisms": {
+        "fcfs": {
+          "name": "First-Come-First-Served (FCFS)",
+          "runtime_seconds": 0.029935,
+          "peak_memory_kb": 73.12,
+          "allocated_candidates": 98,
+          "allocation_rate_pct": 39.2,
+          "blocking_pairs": 129
+        },
+        "greedy": {
+          "name": "Global Greedy Compatibility Matching",
+          "runtime_seconds": 0.127612,
+          "peak_memory_kb": 99.0,
+          "allocated_candidates": 92,
+          "allocation_rate_pct": 36.8,
+          "blocking_pairs": 28
+        },
+        "vanilla_da": {
+          "name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "runtime_seconds": 0.1652,
+          "peak_memory_kb": 487.9,
+          "allocated_candidates": 96,
+          "allocation_rate_pct": 38.4,
+          "blocking_pairs": 0
+        },
+        "pmis": {
+          "name": "PMIS Quota-Extended Allocation Engine",
+          "runtime_seconds": 0.309,
+          "peak_memory_kb": 921.46,
+          "allocated_candidates": 94,
+          "allocation_rate_pct": 37.6,
+          "blocking_pairs": 0
+        }
+      }
+    },
+    {
+      "market_size": {
+        "candidates": 500,
+        "seats": 200
+      },
+      "mechanisms": {
+        "fcfs": {
+          "name": "First-Come-First-Served (FCFS)",
+          "runtime_seconds": 0.066722,
+          "peak_memory_kb": 139.21,
+          "allocated_candidates": 192,
+          "allocation_rate_pct": 38.4,
+          "blocking_pairs": 253
+        },
+        "greedy": {
+          "name": "Global Greedy Compatibility Matching",
+          "runtime_seconds": 0.243035,
+          "peak_memory_kb": 192.73,
+          "allocated_candidates": 178,
+          "allocation_rate_pct": 35.6,
+          "blocking_pairs": 50
+        },
+        "vanilla_da": {
+          "name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "runtime_seconds": 0.3637,
+          "peak_memory_kb": 964.16,
+          "allocated_candidates": 187,
+          "allocation_rate_pct": 37.4,
+          "blocking_pairs": 0
+        },
+        "pmis": {
+          "name": "PMIS Quota-Extended Allocation Engine",
+          "runtime_seconds": 0.6982,
+          "peak_memory_kb": 1864.22,
+          "allocated_candidates": 186,
+          "allocation_rate_pct": 37.2,
+          "blocking_pairs": 0
+        }
+      }
+    },
+    {
+      "market_size": {
+        "candidates": 1000,
+        "seats": 400
+      },
+      "mechanisms": {
+        "fcfs": {
+          "name": "First-Come-First-Served (FCFS)",
+          "runtime_seconds": 0.137305,
+          "peak_memory_kb": 287.72,
+          "allocated_candidates": 385,
+          "allocation_rate_pct": 38.5,
+          "blocking_pairs": 509
+        },
+        "greedy": {
+          "name": "Global Greedy Compatibility Matching",
+          "runtime_seconds": 0.380263,
+          "peak_memory_kb": 661.64,
+          "allocated_candidates": 364,
+          "allocation_rate_pct": 36.4,
+          "blocking_pairs": 113
+        },
+        "vanilla_da": {
+          "name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "runtime_seconds": 0.6169,
+          "peak_memory_kb": 1963.58,
+          "allocated_candidates": 384,
+          "allocation_rate_pct": 38.4,
+          "blocking_pairs": 0
+        },
+        "pmis": {
+          "name": "PMIS Quota-Extended Allocation Engine",
+          "runtime_seconds": 1.2087,
+          "peak_memory_kb": 3760.79,
+          "allocated_candidates": 378,
+          "allocation_rate_pct": 37.8,
+          "blocking_pairs": 0
+        }
+      }
+    },
+    {
+      "market_size": {
+        "candidates": 2000,
+        "seats": 800
+      },
+      "mechanisms": {
+        "fcfs": {
+          "name": "First-Come-First-Served (FCFS)",
+          "runtime_seconds": 0.248437,
+          "peak_memory_kb": 588.45,
+          "allocated_candidates": 766,
+          "allocation_rate_pct": 38.3,
+          "blocking_pairs": 1069
+        },
+        "greedy": {
+          "name": "Global Greedy Compatibility Matching",
+          "runtime_seconds": 0.879477,
+          "peak_memory_kb": 1120.25,
+          "allocated_candidates": 716,
+          "allocation_rate_pct": 35.8,
+          "blocking_pairs": 195
+        },
+        "vanilla_da": {
+          "name": "Vanilla Candidate-Proposing Deferred Acceptance",
+          "runtime_seconds": 1.3933,
+          "peak_memory_kb": 4104.3,
+          "allocated_candidates": 755,
+          "allocation_rate_pct": 37.75,
+          "blocking_pairs": 0
+        },
+        "pmis": {
+          "name": "PMIS Quota-Extended Allocation Engine",
+          "runtime_seconds": 2.4672,
+          "peak_memory_kb": 7770.92,
+          "allocated_candidates": 742,
+          "allocation_rate_pct": 37.1,
+          "blocking_pairs": 0
+        }
+      }
+    }
+  ]
+}

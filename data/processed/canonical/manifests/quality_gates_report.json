@@ -1,0 +1,94 @@
+{
+  "audit_version": "1.0.0",
+  "timestamp_utc": "2026-11-19T13:03:38.917399+00:00",
+  "overall_status": "PASS",
+  "gates_evaluated": 12,
+  "gates_passed": 12,
+  "gates_failed": 0,
+  "gate_results": [
+    {
+      "gate_id": "QG-01",
+      "name": "Primary-Key Uniqueness",
+      "expected": "100% unique primary keys across all 7 canonical tables (0 duplicates)",
+      "observed": "All 7 tables have unique PKs: {'candidates': {'total': 5740, 'unique': 5740, 'passed': True}, 'internships': {'total': 4347, 'unique': 4347, 'passed': True}, 'candidate_internship_pairs': {'total': 34865, 'unique': 34865, 'passed': True}, 'compatibility_labels': {'total': 34865, 'unique': 34865, 'passed': True}, 'allocation_preferences': {'total': 20725, 'unique': 20725, 'passed': True}, 'company_exclusions_vetoes': {'total': 5, 'unique': 5, 'passed': True}, 'allocation_scenarios': {'total': 5, 'unique': 5, 'passed': True}}",
+      "passed": true
+    },
+    {
+      "gate_id": "QG-02",
+      "name": "Foreign-Key Integrity & Zero Unresolved Orphans",
+      "expected": "0 orphan records across all FK relationships in canonical outputs",
+      "observed": "Total orphans: 0 (Pairs-Cand: 0, Pairs-Int: 0, Labels: 0, Prefs: 0)",
+      "passed": true
+    },
+    {
+      "gate_id": "QG-03",
+      "name": "Deterministic Deduplication",
+      "expected": "Exactly 29 legacy duplicate job rows suppressed; 0 duplicates in canonical tables",
+      "observed": "Suppressed legacy job dups: 29, Canonical job dups: 0, Canonical cand dups: 0",
+      "passed": true
+    },
+    {
+      "gate_id": "QG-04",
+      "name": "Provenance Completeness",
+      "expected": "100% of labels tagged with one of the 5 authorized provenance classes; 0 nulls",
+      "observed": "Observed classes: {'synthetic_pmis', 'llm_heuristic'}, Invalid: set(), Null count: 0",
+      "passed": "True"
+    },
+    {
+      "gate_id": "QG-05",
+      "name": "Correct Ground-Truth Flags",
+      "expected": "0 records tagged is_ground_truth=True when unverified/synthetic/LLM; Total GT = 0",
+      "observed": "False GT claims: 0, Total GT labels in canonical: 0",
+      "passed": "True"
+    },
+    {
+      "gate_id": "QG-06",
+      "name": "Verified-Rule vs Assumed-Rule Separation",
+      "expected": "Protected demographic fields strictly excluded from compatibility scoring; rule verification doc exists",
+      "observed": "Protected fields in labels: [], Rule verification doc exists: True",
+      "passed": true
+    },
+    {
+      "gate_id": "QG-07",
+      "name": "Candidate-Level Disjoint Train/Val/Test Partitioning",
+      "expected": "0 candidate overlap across splits (Candidates(Train) \u2229 Candidates(Test) = \u2205)",
+      "observed": "Train: 3933, Val: 787, Test: 838 | Overlaps: Train-Val=0, Train-Test=0, Val-Test=0",
+      "passed": true
+    },
+    {
+      "gate_id": "QG-08",
+      "name": "Capacity, Eligibility, Preference, and Quota Feasibility",
+      "expected": "100% active synthetic candidates satisfy age 21-24, income <= 8L, govt_fam=False; pref ranks 1-5; cap >= 1",
+      "observed": "Age valid: True, Income valid: True, Govt fam valid: True, Pref ranks valid: True, Cap valid: True",
+      "passed": "True"
+    },
+    {
+      "gate_id": "QG-09",
+      "name": "Reproducibility Across Fixed Seed Runs",
+      "expected": "Master seed 20261013 recorded and canonical manifest SHA-256 hashes published",
+      "observed": "Canonical manifest exists: True with SHA-256 digests for all 7 tables",
+      "passed": true
+    },
+    {
+      "gate_id": "QG-10",
+      "name": "Preservation of Raw Inputs and Quarantine Records",
+      "expected": "All 8 raw files untouched (SHA-256 match); exactly 16,828 Phase 3 orphans in quarantine",
+      "observed": "Raw files intact: True, Quarantined orphan count: 16828",
+      "passed": true
+    },
+    {
+      "gate_id": "QG-11",
+      "name": "Schema Validation and Mandatory Null Handling",
+      "expected": "0 nulls in mandatory fields across canonical tables",
+      "observed": "Total mandatory nulls: 0 (Cand: 0, Int: 0, Pair: 0, Lbl: 0)",
+      "passed": "True"
+    },
+    {
+      "gate_id": "QG-12",
+      "name": "Complete Accounting of Included, Deduplicated, and Quarantined Records",
+      "expected": "Candidates=5,740; Internships=4,347; Pairs=34,865; Labels=34,865; Quarantined=16,828",
+      "observed": "Candidates=5740, Internships=4347, Pairs=34865, Labels=34865, Quarantined=16828",
+      "passed": true
+    }
+  ]
+}

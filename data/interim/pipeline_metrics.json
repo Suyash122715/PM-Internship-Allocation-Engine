@@ -1,0 +1,151 @@
+{
+  "pipeline_version": "1.0.0",
+  "phase": "Phase 3 \u2014 Interim Normalization, Deduplication and Referential Integrity",
+  "timestamp_utc": "2026-10-13T08:25:42.901083+00:00",
+  "total_source_files": 8,
+  "entities": {
+    "jobs": {
+      "raw_records": 2500,
+      "unique_postings": 2471,
+      "exact_duplicates_suppressed": 29,
+      "conflict_flagged": 0
+    },
+    "profiles": {
+      "raw_records": 640,
+      "distinct_profile_ids": 640,
+      "min_id": 1,
+      "max_id": 840,
+      "unindexed_profile_gap": "IDs 311 to 510 (200 missing)"
+    },
+    "pairs": {
+      "phase2_pairs": 5000,
+      "phase3_pairs": 5000,
+      "total_ingested_pairs": 10000,
+      "distinct_pair_ids": 9935,
+      "cross_phase_overlap_count": 65,
+      "profile_referential_integrity_pct": 100.0,
+      "job_referential_integrity_pct": 100.0
+    },
+    "labels": {
+      "phase2_labels": 4945,
+      "phase3_labels_total": 22465,
+      "phase3_matched_phase3_pairs": 4975,
+      "phase3_matched_phase2_pairs_only": 662,
+      "phase3_quarantined_orphans": 16828,
+      "reconciled_dual_labeled_pairs": 717,
+      "shared_phase_pairs_dual_labeled": 64,
+      "phase2_only_pairs_relabeled_in_phase3": 653,
+      "cross_phase_score_conflict_count": 155
+    },
+    "gold_labels": {
+      "total": 108,
+      "population_a_reasoning": 48,
+      "population_b_pending": 60,
+      "verified_ground_truth_count": 0
+    }
+  },
+  "validation_checks": [
+    {
+      "check": "Job raw row count preservation",
+      "expected": 2500,
+      "actual": 2500,
+      "passed": true
+    },
+    {
+      "check": "Unique clean job postings",
+      "expected": 2471,
+      "actual": 2471,
+      "passed": true
+    },
+    {
+      "check": "Duplicate suppressed job rows",
+      "expected": 29,
+      "actual": 29,
+      "passed": true
+    },
+    {
+      "check": "Job dedup audit total records",
+      "expected": 58,
+      "actual": 58,
+      "passed": true
+    },
+    {
+      "check": "Candidate profile count preservation",
+      "expected": 640,
+      "actual": 640,
+      "passed": true
+    },
+    {
+      "check": "Candidate profile ID uniqueness",
+      "expected": 640,
+      "actual": 640,
+      "passed": true
+    },
+    {
+      "check": "Pairs row count preservation",
+      "expected": 10000,
+      "actual": 10000,
+      "passed": true
+    },
+    {
+      "check": "Pairs candidate referential integrity",
+      "expected": 10000,
+      "actual": 10000,
+      "passed": true
+    },
+    {
+      "check": "Pairs job referential integrity",
+      "expected": 10000,
+      "actual": 10000,
+      "passed": true
+    },
+    {
+      "check": "Cross-phase pair ID overlap",
+      "expected": 65,
+      "actual": 65,
+      "passed": true
+    },
+    {
+      "check": "Phase 2 label count preservation",
+      "expected": 4945,
+      "actual": 4945,
+      "passed": true
+    },
+    {
+      "check": "Phase 3 label count preservation",
+      "expected": 22465,
+      "actual": 22465,
+      "passed": true
+    },
+    {
+      "check": "Phase 3 orphan quarantine count",
+      "expected": 16828,
+      "actual": 16828,
+      "passed": true
+    },
+    {
+      "check": "Dual-labeled pair overlap total",
+      "expected": 717,
+      "actual": 717,
+      "passed": true
+    },
+    {
+      "check": "Shared pair IDs dual-labeled",
+      "expected": 64,
+      "actual": 64,
+      "passed": true
+    },
+    {
+      "check": "Gold label total count preservation",
+      "expected": 108,
+      "actual": 108,
+      "passed": true
+    },
+    {
+      "check": "Gold label ground truth governance",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    }
+  ]
+}

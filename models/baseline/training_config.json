@@ -1,0 +1,25 @@
+{
+  "experiment_id": "EXP-BASELINE-XGB-01",
+  "timestamp_utc": "2026-11-20T07:06:17.889237+00:00",
+  "algorithm": "XGBoost Regressor",
+  "version": "1.0.0",
+  "device": "cuda:0",
+  "gpu_name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "random_state": 42,
+  "hyperparameters": {
+    "tree_method": "hist",
+    "device": "cuda",
+    "n_estimators": 100,
+    "max_depth": 6,
+    "learning_rate": 0.3,
+    "subsample": 1.0,
+    "colsample_bytree": 1.0,
+    "random_state": 42
+  },
+  "training_duration_seconds": 0.8888025000005655,
+  "dataset_census": {
+    "train_pairs": 24545,
+    "val_pairs": 4988,
+    "test_pairs": 5332
+  }
+}

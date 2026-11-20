@@ -1,0 +1,281 @@
+[
+  {
+    "scenario_id": "pmis_scen_national_pilot",
+    "scenario_name": "National Pilot Balanced Cohort",
+    "market_summary": {
+      "total_candidates": 500,
+      "total_internships": 77,
+      "total_available_seats": 200,
+      "total_allocated": 186,
+      "total_unmatched": 314,
+      "seat_utilization_pct": 93.0,
+      "runtime_seconds": 0.2606,
+      "algorithm_rounds": 18,
+      "total_proposals": 1768
+    },
+    "welfare_metrics": {
+      "average_preference_rank": 1.78,
+      "average_priority_score": 85.51,
+      "average_compatibility_score": 85.51,
+      "rank_distribution": {
+        "2": 45,
+        "1": 97,
+        "3": 33,
+        "4": 10,
+        "5": 1
+      }
+    },
+    "category_representation": {
+      "GEN": 54,
+      "OBC_NCL": 59,
+      "SC": 45,
+      "ST": 14,
+      "EWS": 14
+    },
+    "audit_and_validation": {
+      "is_valid": true,
+      "is_stable": true,
+      "uniqueness_satisfied": true,
+      "capacity_satisfied": true,
+      "eligibility_satisfied": true,
+      "rationality_satisfied": true,
+      "violation_count": 0,
+      "blocking_pairs_count": 0,
+      "violations": [],
+      "blocking_pairs": []
+    },
+    "case_b_dereservations": 23,
+    "sample_explanation": {
+      "candidate_id": "cand_0001",
+      "narrative": "Candidate cand_0001 was successfully allocated to preference #1: 'Enterprise Partner 70' (Internship ID: int_0070). The allocation was awarded under the 'GEN' compartment based on a composite priority score of 90.00 (Compatibility Fit: 90.0/100).",
+      "rejections": []
+    }
+  },
+  {
+    "scenario_id": "pmis_scen_aspirational_stress",
+    "scenario_name": "Aspirational District Representation Stress Test",
+    "market_summary": {
+      "total_candidates": 500,
+      "total_internships": 58,
+      "total_available_seats": 150,
+      "total_allocated": 144,
+      "total_unmatched": 356,
+      "seat_utilization_pct": 96.0,
+      "runtime_seconds": 0.243,
+      "algorithm_rounds": 19,
+      "total_proposals": 1850
+    },
+    "welfare_metrics": {
+      "average_preference_rank": 1.75,
+      "average_priority_score": 86.98,
+      "average_compatibility_score": 86.98,
+      "rank_distribution": {
+        "2": 52,
+        "1": 71,
+        "3": 10,
+        "4": 8,
+        "5": 3
+      }
+    },
+    "category_representation": {
+      "GEN": 53,
+      "SC": 35,
+      "OBC_NCL": 40,
+      "EWS": 8,
+      "ST": 8
+    },
+    "audit_and_validation": {
+      "is_valid": true,
+      "is_stable": true,
+      "uniqueness_satisfied": true,
+      "capacity_satisfied": true,
+      "eligibility_satisfied": true,
+      "rationality_satisfied": true,
+      "violation_count": 0,
+      "blocking_pairs_count": 0,
+      "violations": [],
+      "blocking_pairs": []
+    },
+    "case_b_dereservations": 19,
+    "sample_explanation": {
+      "candidate_id": "cand_0007",
+      "narrative": "Candidate cand_0007 was successfully allocated to preference #2: 'Enterprise Partner 16' (Internship ID: int_0016). The allocation was awarded under the 'GEN' compartment based on a composite priority score of 95.00 (Compatibility Fit: 95.0/100, including affirmative geographic weighting for Aspirational District youth).",
+      "rejections": [
+        {
+          "internship_id": "int_0049",
+          "preference_rank": 1,
+          "stage": "DEFERRED_ACCEPTANCE_ROUNDS",
+          "reason": "Displaced/rejected under quota choice function evaluation"
+        }
+      ]
+    }
+  },
+  {
+    "scenario_id": "pmis_scen_quota_saturation",
+    "scenario_name": "Affirmative Quota Saturation Feasibility Test",
+    "market_summary": {
+      "total_candidates": 600,
+      "total_internships": 99,
+      "total_available_seats": 250,
+      "total_allocated": 228,
+      "total_unmatched": 372,
+      "seat_utilization_pct": 91.2,
+      "runtime_seconds": 0.2346,
+      "algorithm_rounds": 21,
+      "total_proposals": 2140
+    },
+    "welfare_metrics": {
+      "average_preference_rank": 1.79,
+      "average_priority_score": 84.71,
+      "average_compatibility_score": 84.71,
+      "rank_distribution": {
+        "3": 36,
+        "1": 118,
+        "2": 61,
+        "5": 7,
+        "4": 6
+      }
+    },
+    "category_representation": {
+      "OBC_NCL": 60,
+      "SC": 59,
+      "GEN": 73,
+      "ST": 19,
+      "EWS": 17
+    },
+    "audit_and_validation": {
+      "is_valid": true,
+      "is_stable": true,
+      "uniqueness_satisfied": true,
+      "capacity_satisfied": true,
+      "eligibility_satisfied": true,
+      "rationality_satisfied": true,
+      "violation_count": 0,
+      "blocking_pairs_count": 0,
+      "violations": [],
+      "blocking_pairs": []
+    },
+    "case_b_dereservations": 29,
+    "sample_explanation": {
+      "candidate_id": "cand_0001",
+      "narrative": "Candidate cand_0001 was successfully allocated to preference #1: 'Enterprise Partner 92' (Internship ID: int_0092). The allocation was awarded under the 'GEN' compartment based on a composite priority score of 100.00 (Compatibility Fit: 100.0/100).",
+      "rejections": []
+    }
+  },
+  {
+    "scenario_id": "pmis_scen_location_plant_scope",
+    "scenario_name": "Local Plant Level Allocation Feasibility Test",
+    "market_summary": {
+      "total_candidates": 400,
+      "total_internships": 45,
+      "total_available_seats": 120,
+      "total_allocated": 115,
+      "total_unmatched": 285,
+      "seat_utilization_pct": 95.83,
+      "runtime_seconds": 0.2067,
+      "algorithm_rounds": 17,
+      "total_proposals": 1618
+    },
+    "welfare_metrics": {
+      "average_preference_rank": 2.04,
+      "average_priority_score": 87.83,
+      "average_compatibility_score": 87.83,
+      "rank_distribution": {
+        "2": 36,
+        "3": 23,
+        "1": 44,
+        "4": 10,
+        "5": 2
+      }
+    },
+    "category_representation": {
+      "GEN": 31,
+      "ST": 7,
+      "SC": 32,
+      "OBC_NCL": 38,
+      "EWS": 7
+    },
+    "audit_and_validation": {
+      "is_valid": true,
+      "is_stable": true,
+      "uniqueness_satisfied": true,
+      "capacity_satisfied": true,
+      "eligibility_satisfied": true,
+      "rationality_satisfied": true,
+      "violation_count": 0,
+      "blocking_pairs_count": 0,
+      "violations": [],
+      "blocking_pairs": []
+    },
+    "case_b_dereservations": 6,
+    "sample_explanation": {
+      "candidate_id": "cand_0002",
+      "narrative": "Candidate cand_0002 was successfully allocated to preference #1: 'Enterprise Partner 16' (Internship ID: int_0016). The allocation was awarded under the 'GEN' compartment based on a composite priority score of 90.00 (Compatibility Fit: 90.0/100, including affirmative geographic weighting for Aspirational District youth).",
+      "rejections": [
+        {
+          "internship_id": "int_0019",
+          "preference_rank": 1,
+          "stage": "PRE_MATCHING_ELIGIBILITY_FILTER",
+          "reason": "Candidate education tier 'Polytechnic_Diploma' does not satisfy required minimum tier floor 'Graduate_Technical' (RULE-02)"
+        },
+        {
+          "internship_id": "int_0039",
+          "preference_rank": 2,
+          "stage": "PRE_MATCHING_ELIGIBILITY_FILTER",
+          "reason": "Candidate education tier 'Polytechnic_Diploma' does not satisfy required minimum tier floor 'Graduate_General' (RULE-02)"
+        }
+      ]
+    }
+  },
+  {
+    "scenario_id": "pmis_scen_edge_case_ineligibility",
+    "scenario_name": "Edge Case Veto & Ineligibility Filter Test",
+    "market_summary": {
+      "total_candidates": 100,
+      "total_internships": 21,
+      "total_available_seats": 50,
+      "total_allocated": 42,
+      "total_unmatched": 58,
+      "seat_utilization_pct": 84.0,
+      "runtime_seconds": 0.0319,
+      "algorithm_rounds": 7,
+      "total_proposals": 125
+    },
+    "welfare_metrics": {
+      "average_preference_rank": 1.36,
+      "average_priority_score": 82.74,
+      "average_compatibility_score": 82.74,
+      "rank_distribution": {
+        "1": 30,
+        "2": 10,
+        "3": 1,
+        "4": 1
+      }
+    },
+    "category_representation": {
+      "SC": 8,
+      "GEN": 17,
+      "EWS": 3,
+      "OBC_NCL": 11,
+      "ST": 3
+    },
+    "audit_and_validation": {
+      "is_valid": true,
+      "is_stable": true,
+      "uniqueness_satisfied": true,
+      "capacity_satisfied": true,
+      "eligibility_satisfied": true,
+      "rationality_satisfied": true,
+      "violation_count": 0,
+      "blocking_pairs_count": 0,
+      "violations": [],
+      "blocking_pairs": []
+    },
+    "case_b_dereservations": 0,
+    "sample_explanation": {
+      "candidate_id": "cand_0021",
+      "narrative": "Candidate cand_0021 was successfully allocated to preference #1: 'Enterprise Partner 14' (Internship ID: int_0014). The allocation was awarded under the 'OPEN_MERIT' compartment based on a composite priority score of 80.00 (Compatibility Fit: 80.0/100).",
+      "rejections": []
+    }
+  }
+]

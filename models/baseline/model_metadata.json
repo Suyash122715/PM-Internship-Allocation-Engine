@@ -1,0 +1,8 @@
+{
+  "model_name": "PMIS_Compatibility_Scorer_Baseline",
+  "framework": "XGBoost",
+  "framework_version": "3.4.1",
+  "author": "Antigravity Lead ML Engineer",
+  "status": "baseline_established",
+  "notes": "Weak supervision benchmark; trained on synthetic_pmis and llm_heuristic labels. is_ground_truth=False."
+}

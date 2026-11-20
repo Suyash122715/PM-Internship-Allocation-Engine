@@ -1,0 +1,44 @@
+{
+  "feature_count": 12,
+  "feature_columns": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "imputation_values": {
+    "gpa_or_percentage": 75.0
+  },
+  "barred_demographic_columns": [
+    "social_category",
+    "gender",
+    "pwd_status",
+    "pwd_type",
+    "annual_family_income_inr",
+    "govt_job_family_member",
+    "rural_background",
+    "is_aspirational_district",
+    "candidate_id",
+    "internship_id",
+    "pair_id",
+    "legacy_pair_id",
+    "legacy_profile_id",
+    "legacy_job_id",
+    "full_name",
+    "date_of_birth",
+    "age",
+    "source_phase",
+    "pair_type",
+    "split_assignment",
+    "sampling_weight"
+  ],
+  "target_column": "composite_score"
+}

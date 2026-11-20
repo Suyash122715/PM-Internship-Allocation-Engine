@@ -1,0 +1,12 @@
+{
+  "file_name": "hf_job_postings_raw.json",
+  "relative_path": "data/raw/acquired_listings/hf_job_postings_raw.json",
+  "source_repository": "will4381/job-posting-classification",
+  "source_url": "https://huggingface.co/datasets/will4381/job-posting-classification",
+  "license_declared": "MIT",
+  "access_method": "Hugging Face datasets-server REST API (open access)",
+  "sha256": "a5a2d74cad39df288840b370b7a4a86239e53209f029122423ed62f175691a4c",
+  "file_size_bytes": 2279376,
+  "record_count": 500,
+  "ingested_at_utc": "2026-10-13T13:37:30.014617+00:00"
+}

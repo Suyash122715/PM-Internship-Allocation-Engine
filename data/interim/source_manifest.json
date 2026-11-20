@@ -1,0 +1,74 @@
+{
+  "scraped_jobs.json": {
+    "file_name": "scraped_jobs.json",
+    "relative_path": "data/raw/role_radar/scraped_jobs.json",
+    "sha256": "63523b5e163bf7116f946cc976a1b37322063351adeacebf5bb6ad0e76c6eb6d",
+    "file_size_bytes": 9917587,
+    "record_count": 2500,
+    "container_type": "list",
+    "ingested_at_utc": "2026-10-13T08:25:41.648613+00:00"
+  },
+  "synthetic_profiles.json": {
+    "file_name": "synthetic_profiles.json",
+    "relative_path": "data/raw/role_radar/synthetic_profiles.json",
+    "sha256": "85d0ca829024a8c30d4c0b768ce30f352cccfcc4cab02eb139b72ffa484b0734",
+    "file_size_bytes": 427918,
+    "record_count": 640,
+    "container_type": "list",
+    "ingested_at_utc": "2026-10-13T08:25:41.657614+00:00"
+  },
+  "phase2_pairs.json": {
+    "file_name": "phase2_pairs.json",
+    "relative_path": "data/raw/role_radar/phase2_pairs.json",
+    "sha256": "77326c9ccf3424a90a66e2aa7032052af2a6782f638c5478ca8b5499d0077017",
+    "file_size_bytes": 1228965,
+    "record_count": 5000,
+    "container_type": "list",
+    "ingested_at_utc": "2026-10-13T08:25:41.675819+00:00"
+  },
+  "phase2_labels.json": {
+    "file_name": "phase2_labels.json",
+    "relative_path": "data/raw/role_radar/phase2_labels.json",
+    "sha256": "3826e392ef542058540d558b6dad133cd6c92e8bbe4616269fb594801e176f68",
+    "file_size_bytes": 1914476,
+    "record_count": 4945,
+    "container_type": "list",
+    "ingested_at_utc": "2026-10-13T08:25:41.710817+00:00"
+  },
+  "phase3_pairs.json": {
+    "file_name": "phase3_pairs.json",
+    "relative_path": "data/raw/role_radar/phase3_pairs.json",
+    "sha256": "95ac2a74938a181038f2622a0c7be4649217286cc3cae4e1696b119fa9453f7d",
+    "file_size_bytes": 1364948,
+    "record_count": 5000,
+    "container_type": "list",
+    "ingested_at_utc": "2026-10-13T08:25:41.737829+00:00"
+  },
+  "phase3_labels.json": {
+    "file_name": "phase3_labels.json",
+    "relative_path": "data/raw/role_radar/phase3_labels.json",
+    "sha256": "7fa8df2b823733afa36b78abbe10f9d05706acb5c347ec3fbdc40b9ab1e9d7a2",
+    "file_size_bytes": 8830592,
+    "record_count": 22465,
+    "container_type": "list",
+    "ingested_at_utc": "2026-10-13T08:25:41.871924+00:00"
+  },
+  "gold_labels.json": {
+    "file_name": "gold_labels.json",
+    "relative_path": "data/raw/role_radar/gold_labels.json",
+    "sha256": "12004aca784a36344e69f7006a309c9a8653df38a0f509ceef212e35e8f091bf",
+    "file_size_bytes": 38208,
+    "record_count": 108,
+    "container_type": "list",
+    "ingested_at_utc": "2026-10-13T08:25:41.874925+00:00"
+  },
+  "benchmarks.json": {
+    "file_name": "benchmarks.json",
+    "relative_path": "data/raw/role_radar/benchmarks.json",
+    "sha256": "4356c45d805e68fe17333c494711d0bdc6f8ef5cd3e46ab9c4f69c69c578a9a4",
+    "file_size_bytes": 24426,
+    "record_count": 50,
+    "container_type": "dict",
+    "ingested_at_utc": "2026-10-13T08:25:41.878923+00:00"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "experiment_id": "OPT-03-TRANSFORMED-DISTANCE",
+  "description": "Continuous transformation: log1p(distance) + relocation friction interaction (13 features)",
+  "duration_sec": 0.91,
+  "val_rmse": 3.693829035034442,
+  "val_mae": 2.0983920097351074,
+  "val_r2": 0.9638051986694336,
+  "ranking": {
+    "evaluated_candidates_count": 747,
+    "candidates_with_gte_5_pairs": 455,
+    "ndcg_at_5": 0.993334708829887,
+    "precision_at_5": 0.6055109326193664,
+    "recall_at_5": 0.9256019248533424,
+    "gte5_ndcg_at_5": 0.9893649534018771,
+    "gte5_precision_at_5": 0.6536263736263735,
+    "gte5_recall_at_5": 0.8823032760381972,
+    "ndcg_at_10": 0.9952259222226921,
+    "precision_at_10": 0.5474262127876586,
+    "recall_at_10": 0.9627899926796888,
+    "gte5_ndcg_at_10": 0.9924698685764389,
+    "gte5_precision_at_10": 0.558265306122449,
+    "gte5_recall_at_10": 0.9411342840313783
+  },
+  "subgroups": {
+    "provenance": {
+      "llm_heuristic": {
+        "count": 1450,
+        "mae": 5.382819175720215,
+        "rmse": 6.611759414015919,
+        "r2": 0.23719173669815063
+      },
+      "synthetic_pmis": {
+        "count": 3538,
+        "mae": 0.7523153424263,
+        "rmse": 1.148998149598095,
+        "r2": 0.9966158270835876
+      }
+    },
+    "distance_bins": {
+      "0-10km": {
+        "count": 1492,
+        "mae": 5.29423189163208,
+        "rmse": 6.540087110306742
+      },
+      "10-100km": {
+        "count": 233,
+        "mae": 1.1732945442199707,
+        "rmse": 1.5194276122223032
+      },
+      "100-500km": {
+        "count": 3263,
+        "mae": 0.7031590938568115,
+        "rmse": 1.0653325079384361
+      }
+    },
+    "locale": {
+      "Interstate (>50km)": {
+        "count": 3263,
+        "mae": 0.7031590938568115,
+        "rmse": 1.0653325079384361
+      },
+      "Local (<=50km)": {
+        "count": 1725,
+        "mae": 4.737606525421143,
+        "rmse": 6.107958695327607
+      }
+    }
+  },
+  "feature_importances": {
+    "skill_overlap_ratio": 0.10863081365823746,
+    "education_tier_delta": 0.052035942673683167,
+    "is_education_eligible": 0.3998010754585266,
+    "is_same_district": 0.29089486598968506,
+    "is_same_state": 0.004852319601923227,
+    "is_role_family_match": 0.013581928797066212,
+    "willing_to_relocate": 0.005106780678033829,
+    "experience_months": 0.0033587419893592596,
+    "gpa_or_percentage": 0.0001014855588437058,
+    "is_remote": 0.00024400708207394928,
+    "total_openings": 2.8577349439729005e-05,
+    "log_location_distance": 0.08880217373371124,
+    "commute_relocation_friction": 0.0325612872838974
+  },
+  "params": {
+    "tree_method": "hist",
+    "device": "cuda",
+    "random_state": 42,
+    "early_stopping_rounds": 15,
+    "max_depth": 5,
+    "learning_rate": 0.07,
+    "n_estimators": 300,
+    "min_child_weight": 3,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.3,
+    "reg_lambda": 4.0,
+    "gamma": 0.15
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "residuals_by_distance": {
+    "(-1, 10]": {
+      "count": 1492,
+      "mean_residual": -0.4966522753238678,
+      "mae": 5.3522047996521,
+      "rmse": 6.6321120262146
+    },
+    "(10, 100]": {
+      "count": 233,
+      "mean_residual": 0.13230380415916443,
+      "mae": 1.2084640264511108,
+      "rmse": 1.59479558467865
+    },
+    "(300, 500]": {
+      "count": 3263,
+      "mean_residual": 0.01802428811788559,
+      "mae": 0.7289335131645203,
+      "rmse": 1.0908098220825195
+    }
+  },
+  "residuals_by_provenance": {
+    "llm_heuristic": {
+      "count": 1450,
+      "mean_y_true": 69.70552062988281,
+      "std_y_true": 7.572846412658691,
+      "mean_y_pred": 70.23773956298828,
+      "mae": 5.460862159729004,
+      "rmse": 6.715399265289307
+    },
+    "synthetic_pmis": {
+      "count": 3538,
+      "mean_y_true": 49.56910705566406,
+      "std_y_true": 19.753976821899414,
+      "mean_y_pred": 49.53508758544922,
+      "mae": 0.7708652019500732,
+      "rmse": 1.1538735628128052
+    }
+  },
+  "correlations_by_provenance": {
+    "synthetic_pmis": {
+      "skill_overlap_ratio": 0.8149932362617107,
+      "education_tier_delta": 0.36877830785761045,
+      "is_education_eligible": 0.47528703777267406,
+      "location_distance_km": -0.13419969171106538,
+      "is_same_district": 0.115460156390367,
+      "is_same_state": 0.13106777523083235,
+      "is_role_family_match": 0.6893231908868953,
+      "willing_to_relocate": 0.21317992045066608,
+      "experience_months": -0.024971268059629396,
+      "gpa_or_percentage": -0.03523148826757745,
+      "is_remote": 0.04717630812395411,
+      "total_openings": -0.014696763114383284
+    },
+    "llm_heuristic": {
+      "skill_overlap_ratio": 0.1680824329492494,
+      "education_tier_delta": NaN,
+      "is_education_eligible": NaN,
+      "location_distance_km": NaN,
+      "is_same_district": NaN,
+      "is_same_state": NaN,
+      "is_role_family_match": 0.44532223199558324,
+      "willing_to_relocate": -0.06977992105797888,
+      "experience_months": 0.09392022369585733,
+      "gpa_or_percentage": NaN,
+      "is_remote": 0.01222801764607741,
+      "total_openings": NaN
+    }
+  }
+}

@@ -1,0 +1,74 @@
+version: "1.0.0"
+global_seed: 20261013
+
+# Configurable Generation Parameters for Phase 4
+candidates:
+  synthetic_target_count: 5000
+  age:
+    min: 21
+    max: 24
+  social_categories:
+    GEN: 0.405
+    OBC_NCL: 0.270
+    SC: 0.150
+    EWS: 0.100
+    ST: 0.075
+  gender:
+    Female: 0.420
+    Male: 0.560
+    Transgender_NonBinary: 0.020
+  pwd_prevalence: 0.040
+  income:
+    ceiling_inr: 800000.00
+    lognormal_mu: 12.2
+    lognormal_sigma: 0.65
+  govt_job_disqualification_rate_active: 0.0
+  rural_proportion: 0.650
+  aspirational_district_share: 0.200
+  relocation_willingness_rate: 0.350
+  education_tier_shares:
+    "10th_Pass": 0.120
+    "12th_Pass": 0.180
+    "ITI": 0.220
+    "Polytechnic_Diploma": 0.180
+    "Graduate_General": 0.200
+    "Graduate_Technical": 0.100
+
+internships:
+  synthetic_target_count: 1500
+  capacity:
+    poisson_lambda: 2.2
+    min_capacity: 1
+    max_capacity: 15
+  stipend:
+    monthly_inr: 5000.00
+    one_time_grant_inr: 6000.00
+    duration_months: 12
+  sector_shares:
+    "Manufacturing & Engineering": 0.250
+    "Banking, Financial Services & Insurance (BFSI)": 0.200
+    "Retail & Consumer Goods": 0.150
+    "Logistics & Supply Chain": 0.150
+    "Automotive": 0.100
+    "IT & Digital Services": 0.080
+    "Healthcare & Pharmaceuticals": 0.070
+
+pairing:
+  synthetic_target_pairs: 25000
+  strata_shares:
+    positive: 0.35
+    hard_negative: 0.35
+    borderline: 0.15
+    easy_negative: 0.15
+
+preferences:
+  max_choices_per_candidate: 5
+  utility_weights:
+    skill_match: 0.40
+    location_proximity: 0.30
+    role_alignment: 0.20
+    gumbel_scale: 0.30
+
+scenarios:
+  allocation_scope: "national_enterprise" # options: "national_enterprise", "location_plant"
+  min_compatibility_cutoff: 50.0

@@ -1,0 +1,97 @@
+{
+  "experiment_id": "OPT-01-BEST-TUNED",
+  "description": "Best-tuned XGBoost Regressor on full 12 features",
+  "val_rmse": 3.691044284088785,
+  "val_mae": 2.091566324234009,
+  "val_r2": 0.9638597965240479,
+  "ranking": {
+    "evaluated_candidates_count": 747,
+    "candidates_with_gte_5_pairs": 455,
+    "ndcg_at_5": 0.9932021539709747,
+    "precision_at_5": 0.6055109326193664,
+    "recall_at_5": 0.9256019248533424,
+    "gte5_ndcg_at_5": 0.989129239337866,
+    "gte5_precision_at_5": 0.6536263736263735,
+    "gte5_recall_at_5": 0.8823032760381972,
+    "ndcg_at_10": 0.9951910075108658,
+    "precision_at_10": 0.5474262127876586,
+    "recall_at_10": 0.9627899926796888,
+    "gte5_ndcg_at_10": 0.9923944560286323,
+    "gte5_precision_at_10": 0.558265306122449,
+    "gte5_recall_at_10": 0.9411342840313783
+  },
+  "subgroups": {
+    "provenance": {
+      "llm_heuristic": {
+        "count": 1450,
+        "mae": 5.377079010009766,
+        "rmse": 6.610324367580528,
+        "r2": 0.23752278089523315
+      },
+      "synthetic_pmis": {
+        "count": 3538,
+        "mae": 0.7450448870658875,
+        "rmse": 1.1397285073729153,
+        "r2": 0.9966701865196228
+      }
+    },
+    "distance_bins": {
+      "0-10km": {
+        "count": 1492,
+        "mae": 5.286757946014404,
+        "rmse": 6.536173010040929
+      },
+      "10-100km": {
+        "count": 233,
+        "mae": 1.0950781106948853,
+        "rmse": 1.4537157888150862
+      },
+      "100-500km": {
+        "count": 3263,
+        "mae": 0.7017276287078857,
+        "rmse": 1.068106668492438
+      }
+    },
+    "locale": {
+      "Interstate (>50km)": {
+        "count": 3263,
+        "mae": 0.7017276287078857,
+        "rmse": 1.068106668492438
+      },
+      "Local (<=50km)": {
+        "count": 1725,
+        "mae": 4.720577239990234,
+        "rmse": 6.102171727047425
+      }
+    }
+  },
+  "feature_importances": {
+    "skill_overlap_ratio": 0.12621283531188965,
+    "education_tier_delta": 0.07198822498321533,
+    "is_education_eligible": 0.5112291574478149,
+    "location_distance_km": 0.12538735568523407,
+    "is_same_district": 0.12045866250991821,
+    "is_same_state": 0.00846160389482975,
+    "is_role_family_match": 0.015400254167616367,
+    "willing_to_relocate": 0.0158388689160347,
+    "experience_months": 0.004442302044481039,
+    "gpa_or_percentage": 0.00021439636475406587,
+    "is_remote": 0.00029232772067189217,
+    "total_openings": 7.397864828817546e-05
+  },
+  "params": {
+    "tree_method": "hist",
+    "device": "cuda",
+    "random_state": 42,
+    "early_stopping_rounds": 15,
+    "max_depth": 5,
+    "learning_rate": 0.07,
+    "n_estimators": 300,
+    "min_child_weight": 3,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.3,
+    "reg_lambda": 4.0,
+    "gamma": 0.15
+  }
+}
