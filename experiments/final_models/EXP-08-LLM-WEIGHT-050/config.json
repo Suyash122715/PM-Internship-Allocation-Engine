@@ -1,0 +1,66 @@
+{
+  "experiment_id": "EXP-08",
+  "model_family": "CatBoost Regressor (Down-Weight LLM 0.50)",
+  "parent_model_id": "EXP-03",
+  "description": "Oblivious tree CatBoost regressor with LLM heuristic cohort down-weighted to 0.50 (normalized)",
+  "library_version": "1.2.10",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "loss_function": "RMSE",
+    "eval_metric": "RMSE",
+    "iterations": 300,
+    "learning_rate": 0.07,
+    "depth": 5,
+    "l2_leaf_reg": 4.0,
+    "random_seed": 42,
+    "early_stopping_rounds": 15,
+    "thread_count": -1,
+    "verbose": false
+  },
+  "sample_weight_specification": {
+    "raw_weights": {
+      "synthetic_pmis": 1.0,
+      "llm_heuristic": 0.5
+    },
+    "normalized_weights": {
+      "synthetic_pmis": 1.1617285119273002,
+      "llm_heuristic": 0.5808642559636501
+    },
+    "raw_weight_mass": 21128.0,
+    "normalized_weight_mass": 24545.000000000007,
+    "kish_effective_sample_size": 22986.811400911454,
+    "effective_sample_share": 0.9365170666494786,
+    "regularization_implications": "Normalized sample weights preserve total weight mass exactly at raw sample size (24,545.0), maintaining the effective scale of l2_leaf_reg=4.0 and avoiding artificial shrinkage amplification."
+  },
+  "training_population_breakdown": {
+    "synthetic_pmis": 17711,
+    "llm_heuristic": 6834
+  },
+  "best_iteration": 251,
+  "best_score": 3.705389728382616,
+  "raw_prediction_range": {
+    "val_min": 10.781353046242394,
+    "val_max": 93.16596013826418,
+    "violations_below_0": 0,
+    "violations_above_100": 0,
+    "total_violations": 0,
+    "violation_percentage": 0.0,
+    "satisfies_m32_contract": true
+  },
+  "training_duration_seconds": 3.7815554999997403,
+  "random_seed": 42,
+  "timestamp_utc": "2026-11-21T14:30:43.154703+00:00"
+}

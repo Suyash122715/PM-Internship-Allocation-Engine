@@ -1,0 +1,74 @@
+{
+  "EXP-01-XGB-BASELINE": {
+    "reported_cand_p5": 0.6055109326193664,
+    "reported_cand_r5": 0.9256019248533424,
+    "calc_at_50": 0.6055109326193664,
+    "calc_at_70": 0.23701472556894246,
+    "matches_50": true,
+    "matches_70": false
+  },
+  "EXP-02-LGBM-REG": {
+    "reported_cand_p5": 0.6055109326193664,
+    "reported_cand_r5": 0.9256019248533424,
+    "calc_at_50": 0.6055109326193664,
+    "calc_at_70": 0.23781793842034807,
+    "matches_50": true,
+    "matches_70": false
+  },
+  "EXP-03-CATBOOST-REG": {
+    "reported_cand_p5": 0.6055109326193664,
+    "reported_cand_r5": 0.9256019248533424,
+    "calc_at_50": 0.6055109326193664,
+    "calc_at_70": 0.23755020080321287,
+    "matches_50": true,
+    "matches_70": false
+  },
+  "EXP-04a-LAMBDAMART-CAND": {
+    "reported_cand_p5": 0.6055109326193664,
+    "reported_cand_r5": 0.9256019248533424,
+    "calc_at_50": null,
+    "calc_at_70": null,
+    "matches_50": null,
+    "matches_70": null
+  },
+  "EXP-04b-LAMBDAMART-INT": {
+    "reported_cand_p5": 0.6055109326193664,
+    "reported_cand_r5": 0.9256019248533424,
+    "calc_at_50": null,
+    "calc_at_70": null,
+    "matches_50": null,
+    "matches_70": null
+  },
+  "EXP-05-CATBOOST-HUBER": {
+    "reported_cand_p5": 0.5982820169567157,
+    "reported_cand_r5": 0.9115838504703043,
+    "calc_at_50": 0.5982820169567157,
+    "calc_at_70": 0.23005354752342708,
+    "matches_50": true,
+    "matches_70": false
+  },
+  "EXP-06-SYNTHETIC-ONLY": {
+    "reported_cand_p5": 0.6055109326193664,
+    "reported_cand_r5": 0.9256019248533424,
+    "calc_at_50": 0.6055109326193664,
+    "calc_at_70": 0.235140562248996,
+    "matches_50": true,
+    "matches_70": false
+  },
+  "EXP-07-LLM-ONLY": {
+    "reported_cand_p5": 0.5902498884426595,
+    "reported_cand_r5": 0.9013162105676279,
+    "calc_at_50": 0.5902498884426595,
+    "calc_at_70": 0.22362784471218208,
+    "matches_50": true,
+    "matches_70": false
+  },
+  "EXP-08-LLM-WEIGHT-050": {
+    "reported_cand_p5": 0.6055109326193664,
+    "reported_cand_r5": 0.9256019248533424,
+    "calc_at_50": 0.6055109326193664,
+    "calc_at_70": 0.23728246318607768,
+    "matches_50": true,
+    "matches_70": false
+  }
+}

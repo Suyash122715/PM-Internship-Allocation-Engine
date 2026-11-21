@@ -1,0 +1,41 @@
+{
+  "experiment_id": "EXP-01",
+  "model_family": "XGBoost Regressor",
+  "description": "Tuned XGBoost Benchmark Reference (OPT-01-BEST-TUNED architecture replication)",
+  "classification": "Tuned Reference Baseline (distinguished from untuned M5.0 default baseline)",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "tree_method": "hist",
+    "device": "cuda",
+    "random_state": 42,
+    "early_stopping_rounds": 15,
+    "max_depth": 5,
+    "learning_rate": 0.07,
+    "n_estimators": 300,
+    "min_child_weight": 3,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.3,
+    "reg_lambda": 4.0,
+    "gamma": 0.15
+  },
+  "best_iteration": 122,
+  "best_score": 3.691044696632492,
+  "training_duration_seconds": 2.819562699999551,
+  "device": "cuda",
+  "random_state": 42,
+  "timestamp_utc": "2026-11-21T08:23:24.978961+00:00"
+}

@@ -1,0 +1,50 @@
+{
+  "experiment_id": "EXP-06",
+  "model_family": "CatBoost Regressor (Synthetic-Only)",
+  "parent_model_id": "EXP-03",
+  "description": "Oblivious tree CatBoost regressor trained strictly on synthetic interactions (w=(1.0, 0.0))",
+  "library_version": "1.2.10",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "loss_function": "RMSE",
+    "eval_metric": "RMSE",
+    "iterations": 300,
+    "learning_rate": 0.07,
+    "depth": 5,
+    "l2_leaf_reg": 4.0,
+    "random_seed": 42,
+    "early_stopping_rounds": 15,
+    "thread_count": -1,
+    "verbose": false
+  },
+  "effective_n": 17711,
+  "training_population_breakdown": {
+    "synthetic_pmis": 17711,
+    "llm_heuristic": 0
+  },
+  "best_iteration": 135,
+  "best_score": 5.8157928464610205,
+  "raw_prediction_range": {
+    "val_min": 10.759564790889861,
+    "val_max": 96.6430647306307,
+    "violations_below_0": 0,
+    "violations_above_100": 0,
+    "satisfies_m32_contract": true
+  },
+  "training_duration_seconds": 2.1074902000000293,
+  "random_seed": 42,
+  "timestamp_utc": "2026-11-21T13:51:28.347262+00:00"
+}

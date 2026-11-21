@@ -1,0 +1,73 @@
+{
+  "experiment_id": "EXP-04b",
+  "model_family": "LightGBM LambdaMART (Internship-Centric LGBMRanker)",
+  "query_orientation": "Internship-Centric (qid = internship_id)",
+  "description": "Pairwise LambdaMART ranking model optimizing employer-side applicant screening lists",
+  "library_version": "4.7.0",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "objective": "lambdarank",
+    "metric": "ndcg",
+    "eval_at": [
+      5
+    ],
+    "learning_rate": 0.07,
+    "n_estimators": 300,
+    "max_depth": 5,
+    "num_leaves": 31,
+    "min_child_samples": 20,
+    "subsample": 0.85,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.3,
+    "reg_lambda": 4.0,
+    "random_state": 42,
+    "n_jobs": -1,
+    "verbose": -1
+  },
+  "query_census": {
+    "train": {
+      "total_internships": 3164,
+      "singleton_queries_pruned": 496,
+      "valid_multi_item_queries": 2668,
+      "rich_queries_gte5": 1931,
+      "total_pairs_before_pruning": 24545,
+      "total_pairs_after_pruning": 24049,
+      "group_size_min": 2,
+      "group_size_max": 47,
+      "group_size_median": 9.0,
+      "group_size_mean": 9.013868065967017
+    },
+    "validation": {
+      "total_internships": 2164,
+      "singleton_queries_filtered": 827,
+      "valid_multi_item_queries": 1337,
+      "rich_queries_gte5": 179,
+      "total_pairs_before_filtering": 4988,
+      "total_pairs_after_filtering": 4161,
+      "group_size_min": 2,
+      "group_size_max": 15,
+      "group_size_median": 3.0,
+      "group_size_mean": 3.112191473448018
+    }
+  },
+  "best_iteration": 71,
+  "best_early_stopping_ndcg5": 0.9900375703651295,
+  "training_duration_seconds": 1.9523230000004332,
+  "validation_duration_seconds": 0.01927629999954661,
+  "random_state": 42,
+  "timestamp_utc": "2026-11-21T12:52:28.870307+00:00"
+}

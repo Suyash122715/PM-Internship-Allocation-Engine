@@ -1,0 +1,184 @@
+{
+  "experiment_id": "EXP-02",
+  "model_family": "LightGBM Regressor",
+  "library_version": "4.7.0",
+  "train_metrics": {
+    "split": "train",
+    "sample_count": 24545,
+    "regression": {
+      "rmse": 3.623974883108727,
+      "mae": 2.0303007472195107,
+      "r2": 0.9659127977050956,
+      "mean_residual": 0.0014156962439657004,
+      "std_residual": 3.623974606589712,
+      "max_abs_residual": 31.456160762483222
+    },
+    "candidate_ranking": {
+      "evaluated_candidates_count": 3799,
+      "candidates_with_gte_5_pairs": 2313,
+      "ndcg_at_5": 0.9939548135152239,
+      "precision_at_5": 0.6004474861805739,
+      "recall_at_5": 0.9288581095287923,
+      "gte5_ndcg_at_5": 0.9905045055108869,
+      "gte5_precision_at_5": 0.6561175961954173,
+      "gte5_recall_at_5": 0.8888286806941755,
+      "ndcg_at_10": 0.9956339461789688,
+      "precision_at_10": 0.5401693010274217,
+      "recall_at_10": 0.9665077294619983,
+      "gte5_ndcg_at_10": 0.993262406500756,
+      "gte5_precision_at_10": 0.5571133482936336,
+      "gte5_recall_at_10": 0.9476626235598259
+    },
+    "internship_ranking": {
+      "evaluated_internships_count": 2668,
+      "internships_with_gte_5_pairs": 1931,
+      "ndcg_at_5": 0.9923081130961554,
+      "precision_at_5": 0.9162481259370315,
+      "recall_at_5": 0.846679679417342,
+      "gte5_ndcg_at_5": 0.9924686640529172,
+      "gte5_precision_at_5": 0.8859658208182289,
+      "gte5_recall_at_5": 0.7877656667638389,
+      "ndcg_at_10": 0.9942592581711774,
+      "precision_at_10": 0.7688429594726447,
+      "recall_at_10": 0.9768538137415682,
+      "gte5_ndcg_at_10": 0.99516449784896,
+      "gte5_precision_at_10": 0.6823008885929653,
+      "gte5_recall_at_10": 0.9679597890948196
+    },
+    "provenance_breakdown": {
+      "llm_heuristic": {
+        "count": 6834,
+        "mae": 5.30971169630732,
+        "rmse": 6.614995079212378,
+        "r2": 0.26166943703275836,
+        "candidate_ndcg_at_5": 0.944088149747083,
+        "candidate_precision_at_5": 1.0,
+        "internship_ndcg_at_5": 0.9836104796734372,
+        "internship_precision_at_5": 1.0
+      },
+      "synthetic_pmis": {
+        "count": 17711,
+        "mae": 0.764901028058193,
+        "rmse": 1.1472517589206472,
+        "r2": 0.9966032477163906,
+        "candidate_ndcg_at_5": 0.9995296058943371,
+        "candidate_precision_at_5": 0.5557799239098625,
+        "internship_ndcg_at_5": 0.9990806703213118,
+        "internship_precision_at_5": 0.8510333333333333
+      }
+    }
+  },
+  "val_metrics": {
+    "split": "validation",
+    "sample_count": 4988,
+    "regression": {
+      "rmse": 3.705149266923675,
+      "mae": 2.118228123613218,
+      "r2": 0.9635830381860598,
+      "mean_residual": -0.08498502638943732,
+      "std_residual": 3.704174487719853,
+      "max_abs_residual": 25.81460552843025
+    },
+    "candidate_ranking": {
+      "evaluated_candidates_count": 747,
+      "candidates_with_gte_5_pairs": 455,
+      "ndcg_at_5": 0.9932678567024132,
+      "precision_at_5": 0.6055109326193664,
+      "recall_at_5": 0.9256019248533424,
+      "gte5_ndcg_at_5": 0.989253356078292,
+      "gte5_precision_at_5": 0.6536263736263735,
+      "gte5_recall_at_5": 0.8823032760381972,
+      "ndcg_at_10": 0.9951403685576148,
+      "precision_at_10": 0.5474262127876586,
+      "recall_at_10": 0.9627899926796888,
+      "gte5_ndcg_at_10": 0.9923275678493588,
+      "gte5_precision_at_10": 0.558265306122449,
+      "gte5_recall_at_10": 0.9411342840313783
+    },
+    "internship_ranking": {
+      "evaluated_internships_count": 1337,
+      "internships_with_gte_5_pairs": 179,
+      "ndcg_at_5": 0.9975079749319481,
+      "precision_at_5": 0.6196459735726751,
+      "recall_at_5": 0.9928552747950031,
+      "gte5_ndcg_at_5": 0.9937628416840999,
+      "gte5_precision_at_5": 0.6245810055865921,
+      "gte5_recall_at_5": 0.9504912571089043,
+      "ndcg_at_10": 0.997802866074751,
+      "precision_at_10": 0.6156649570823093,
+      "recall_at_10": 0.9994983793795339,
+      "gte5_ndcg_at_10": 0.9959654643540875,
+      "gte5_precision_at_10": 0.5948457036445863,
+      "gte5_recall_at_10": 0.9965240641711229
+    },
+    "provenance_breakdown": {
+      "llm_heuristic": {
+        "count": 1450,
+        "mae": 5.385458088071361,
+        "rmse": 6.617395473344381,
+        "r2": 0.23589067443068756,
+        "candidate_ndcg_at_5": 0.9349261005175005,
+        "candidate_precision_at_5": 1.0,
+        "internship_ndcg_at_5": 0.9902755189042247,
+        "internship_precision_at_5": 1.0
+      },
+      "synthetic_pmis": {
+        "count": 3538,
+        "mae": 0.7791994496549626,
+        "rmse": 1.1864757186654655,
+        "r2": 0.9963914610456426,
+        "candidate_ndcg_at_5": 0.9994909773621372,
+        "candidate_precision_at_5": 0.5634320987654321,
+        "internship_ndcg_at_5": 0.9997743339426001,
+        "internship_precision_at_5": 0.5004584151931892
+      }
+    }
+  },
+  "latency": {
+    "profile_1_single_pair_us": 163.62000000299304,
+    "profile_2_candidate_batch50_ms": 0.38499700000102166,
+    "profile_4_internship_batch500_ms": 2.336864000008063
+  },
+  "feature_importance_gain": {
+    "skill_overlap_ratio": 0.3465919646304209,
+    "education_tier_delta": 0.25082481735215895,
+    "location_distance_km": 0.19950275472695053,
+    "is_role_family_match": 0.08695270330456739,
+    "is_education_eligible": 0.03878669809017701,
+    "is_same_district": 0.035934246787872354,
+    "willing_to_relocate": 0.03297569820182647,
+    "experience_months": 0.006785369338622035,
+    "is_same_state": 0.001352091060684424,
+    "gpa_or_percentage": 0.0001659086647478592,
+    "is_remote": 8.140926910414029e-05,
+    "total_openings": 4.6338572867905845e-05
+  },
+  "feature_importance_split": {
+    "education_tier_delta": 511,
+    "skill_overlap_ratio": 500,
+    "experience_months": 462,
+    "location_distance_km": 422,
+    "willing_to_relocate": 411,
+    "is_role_family_match": 217,
+    "gpa_or_percentage": 124,
+    "is_education_eligible": 55,
+    "is_remote": 38,
+    "is_same_state": 33,
+    "total_openings": 33,
+    "is_same_district": 22
+  },
+  "summary": {
+    "val_rmse": 3.705149266923675,
+    "val_mae": 2.118228123613218,
+    "val_r2": 0.9635830381860598,
+    "cand_ndcg_at_5": 0.9932678567024132,
+    "cand_precision_at_5": 0.6055109326193664,
+    "cand_recall_at_5": 0.9256019248533424,
+    "int_ndcg_at_5": 0.9975079749319481,
+    "int_precision_at_5": 0.6196459735726751,
+    "synth_rmse": 1.1864757186654655,
+    "llm_rmse": 6.617395473344381,
+    "latency_single_us": 163.62000000299304,
+    "latency_b50_ms": 0.38499700000102166
+  }
+}

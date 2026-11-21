@@ -1,0 +1,169 @@
+{
+  "experiment_id": "EXP-01",
+  "model_family": "XGBoost Regressor",
+  "train_metrics": {
+    "split": "train",
+    "sample_count": 24545,
+    "regression": {
+      "rmse": 3.5977473045531467,
+      "mae": 2.002548933029175,
+      "r2": 0.9664044380187988,
+      "mean_residual": 0.0008688240777701139,
+      "std_residual": 3.5977470874786377,
+      "max_abs_residual": 31.543731689453125
+    },
+    "candidate_ranking": {
+      "evaluated_candidates_count": 3799,
+      "candidates_with_gte_5_pairs": 2313,
+      "ndcg_at_5": 0.9939931618044467,
+      "precision_at_5": 0.6003948407475651,
+      "recall_at_5": 0.9287854562303326,
+      "gte5_ndcg_at_5": 0.9905703508253625,
+      "gte5_precision_at_5": 0.6560311284046693,
+      "gte5_recall_at_5": 0.8887151475424953,
+      "ndcg_at_10": 0.9956911051218952,
+      "precision_at_10": 0.5401693010274217,
+      "recall_at_10": 0.9665077294619983,
+      "gte5_ndcg_at_10": 0.9933591474803503,
+      "gte5_precision_at_10": 0.5571133482936336,
+      "gte5_recall_at_10": 0.9476626235598259
+    },
+    "internship_ranking": {
+      "evaluated_internships_count": 2668,
+      "internships_with_gte_5_pairs": 1931,
+      "ndcg_at_5": 0.9924170264162246,
+      "precision_at_5": 0.9161731634182908,
+      "recall_at_5": 0.8466545695617235,
+      "gte5_ndcg_at_5": 0.9925379755544688,
+      "gte5_precision_at_5": 0.8858622475401347,
+      "gte5_recall_at_5": 0.7877309083349199,
+      "ndcg_at_10": 0.9943058134199193,
+      "precision_at_10": 0.768880440732015,
+      "recall_at_10": 0.9768956635009322,
+      "gte5_ndcg_at_10": 0.9951476512281389,
+      "gte5_precision_at_10": 0.6823526752320124,
+      "gte5_recall_at_10": 0.9680177198096844
+    },
+    "provenance_breakdown": {
+      "llm_heuristic": {
+        "count": 6834,
+        "mae": 5.2716803550720215,
+        "rmse": 6.578721696697441,
+        "r2": 0.2697444558143616,
+        "candidate_ndcg_at_5": 0.9442402988074587,
+        "candidate_precision_at_5": 1.0,
+        "internship_ndcg_at_5": 0.983824301929615,
+        "internship_precision_at_5": 1.0
+      },
+      "synthetic_pmis": {
+        "count": 17711,
+        "mae": 0.7411156892776489,
+        "rmse": 1.1128151436538383,
+        "r2": 0.9968041181564331,
+        "candidate_ndcg_at_5": 0.9995552319434136,
+        "candidate_precision_at_5": 0.5557213930348259,
+        "internship_ndcg_at_5": 0.9991078945497981,
+        "internship_precision_at_5": 0.8509
+      }
+    }
+  },
+  "val_metrics": {
+    "split": "validation",
+    "sample_count": 4988,
+    "regression": {
+      "rmse": 3.691044284088785,
+      "mae": 2.091566324234009,
+      "r2": 0.9638597965240479,
+      "mean_residual": -0.09403308480978012,
+      "std_residual": 3.6898462772369385,
+      "max_abs_residual": 25.783172607421875
+    },
+    "candidate_ranking": {
+      "evaluated_candidates_count": 747,
+      "candidates_with_gte_5_pairs": 455,
+      "ndcg_at_5": 0.9932021539709747,
+      "precision_at_5": 0.6055109326193664,
+      "recall_at_5": 0.9256019248533424,
+      "gte5_ndcg_at_5": 0.989129239337866,
+      "gte5_precision_at_5": 0.6536263736263735,
+      "gte5_recall_at_5": 0.8823032760381972,
+      "ndcg_at_10": 0.9951910075108658,
+      "precision_at_10": 0.5474262127876586,
+      "recall_at_10": 0.9627899926796888,
+      "gte5_ndcg_at_10": 0.9923944560286323,
+      "gte5_precision_at_10": 0.558265306122449,
+      "gte5_recall_at_10": 0.9411342840313783
+    },
+    "internship_ranking": {
+      "evaluated_internships_count": 1337,
+      "internships_with_gte_5_pairs": 179,
+      "ndcg_at_5": 0.9974949183001198,
+      "precision_at_5": 0.6196459735726751,
+      "recall_at_5": 0.9928552747950031,
+      "gte5_ndcg_at_5": 0.9937429354682468,
+      "gte5_precision_at_5": 0.6245810055865921,
+      "gte5_recall_at_5": 0.9504912571089043,
+      "ndcg_at_10": 0.9977736192669862,
+      "precision_at_10": 0.6156649570823093,
+      "recall_at_10": 0.9994983793795339,
+      "gte5_ndcg_at_10": 0.9958246292822164,
+      "gte5_precision_at_10": 0.5948457036445863,
+      "gte5_recall_at_10": 0.9965240641711229
+    },
+    "provenance_breakdown": {
+      "llm_heuristic": {
+        "count": 1450,
+        "mae": 5.377079010009766,
+        "rmse": 6.610324367580528,
+        "r2": 0.23752278089523315,
+        "candidate_ndcg_at_5": 0.9339041957577923,
+        "candidate_precision_at_5": 1.0,
+        "internship_ndcg_at_5": 0.9901889771292292,
+        "internship_precision_at_5": 1.0
+      },
+      "synthetic_pmis": {
+        "count": 3538,
+        "mae": 0.7450448870658875,
+        "rmse": 1.1397285073729153,
+        "r2": 0.9966701865196228,
+        "candidate_ndcg_at_5": 0.9995272695137141,
+        "candidate_precision_at_5": 0.5634320987654321,
+        "internship_ndcg_at_5": 0.9997843045805854,
+        "internship_precision_at_5": 0.5004584151931892
+      }
+    }
+  },
+  "latency": {
+    "profile_1_single_pair_us": 3869.0930000029766,
+    "profile_2_candidate_batch50_ms": 4.387144999991506,
+    "profile_4_internship_batch500_ms": 4.200135999999475
+  },
+  "feature_importance_gain": {
+    "is_education_eligible": 0.5112291656032746,
+    "skill_overlap_ratio": 0.12621283602028172,
+    "location_distance_km": 0.12538736078704238,
+    "is_same_district": 0.1204586720536357,
+    "education_tier_delta": 0.07198823196215391,
+    "willing_to_relocate": 0.01583886896138951,
+    "is_role_family_match": 0.015400255299801062,
+    "is_same_state": 0.008461604414654633,
+    "experience_months": 0.004442302126527564,
+    "is_remote": 0.00029232774543554087,
+    "gpa_or_percentage": 0.00021439637159781878,
+    "total_openings": 7.397865420561885e-05
+  },
+  "summary": {
+    "val_rmse": 3.691044284088785,
+    "val_mae": 2.091566324234009,
+    "val_r2": 0.9638597965240479,
+    "cand_ndcg_at_5": 0.9932021539709747,
+    "cand_precision_at_5": 0.6055109326193664,
+    "cand_recall_at_5": 0.9256019248533424,
+    "int_ndcg_at_5": 0.9974949183001198,
+    "int_precision_at_5": 0.6196459735726751,
+    "synth_rmse": 1.1397285073729153,
+    "llm_rmse": 6.610324367580528,
+    "latency_single_us": 3869.0930000029766,
+    "latency_b50_ms": 4.387144999991506
+  }
+}

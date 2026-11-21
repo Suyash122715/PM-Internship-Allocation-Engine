@@ -1,0 +1,18 @@
+{
+  "split_name": "exp10_internship_disjoint",
+  "random_seed": 42,
+  "split_ratio": "80/20_by_internship",
+  "universe_pairs_count": 29533,
+  "train_pairs_count": 23744,
+  "val_pairs_count": 5789,
+  "train_unique_internships": 2592,
+  "val_unique_internships": 649,
+  "internship_overlap_count": 0,
+  "train_unique_candidates": 4668,
+  "val_unique_candidates": 3033,
+  "candidate_overlap_count": 2981,
+  "pair_overlap_count": 0,
+  "train_sha256": "2ef1dc8ea519bd1960f646c26b1fc1a4ac248a070b43081e16819d07a6dc1c2b",
+  "val_sha256": "2a739403c233d034485755f0fccdb3f3170da9376aed79ddd1b40d237c781cf5",
+  "created_at_utc": "2026-11-21T16:47:24.614936+00:00"
+}

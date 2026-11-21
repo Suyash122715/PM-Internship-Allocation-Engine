@@ -1,0 +1,68 @@
+{
+  "experiment_id": "EXP-09",
+  "model_family": "CatBoost Regressor (Down-Weight LLM 0.25)",
+  "parent_model_id": "EXP-03",
+  "description": "Oblivious tree CatBoost regressor with LLM heuristic cohort down-weighted to 0.25 (normalized)",
+  "library_version": "1.2.10",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "loss_function": "RMSE",
+    "eval_metric": "RMSE",
+    "iterations": 300,
+    "learning_rate": 0.07,
+    "depth": 5,
+    "l2_leaf_reg": 4.0,
+    "random_seed": 42,
+    "early_stopping_rounds": 15,
+    "thread_count": -1,
+    "verbose": false
+  },
+  "sample_weight_specification": {
+    "raw_weights": {
+      "synthetic_pmis": 1.0,
+      "llm_heuristic": 0.25
+    },
+    "normalized_weights": {
+      "synthetic_pmis": 1.2639357346996576,
+      "llm_heuristic": 0.3159839336749144
+    },
+    "raw_weight_mass": 19419.5,
+    "normalized_weight_mass": 24545.0,
+    "kish_effective_sample_size": 20791.398242651874,
+    "effective_sample_share": 0.8470726519719647,
+    "normalization_scale": 1.2639357346996576,
+    "regularization_implications": "Normalized sample weights preserve total weight mass exactly at raw sample size (24,545.0), maintaining the effective scale of l2_leaf_reg=4.0 and avoiding artificial shrinkage amplification."
+  },
+  "training_population_breakdown": {
+    "synthetic_pmis": 17711,
+    "llm_heuristic": 6834
+  },
+  "best_iteration": 207,
+  "best_score": 3.703635644044682,
+  "raw_prediction_range": {
+    "val_min": 10.770275461306916,
+    "val_max": 92.90477545830628,
+    "violations_below_0": 0,
+    "violations_above_100": 0,
+    "total_violations": 0,
+    "violation_percentage": 0.0,
+    "validation_range_compliant": true,
+    "range_qualification": "Validation predictions fall within [0, 100]. This is an empirical validation property and does not constitute an unconstrained mathematical bound for arbitrary unseen inputs; an explicit inference-time contract check/clip is required."
+  },
+  "training_duration_seconds": 2.572912699999506,
+  "random_seed": 42,
+  "timestamp_utc": "2026-11-21T15:24:19.613385+00:00"
+}

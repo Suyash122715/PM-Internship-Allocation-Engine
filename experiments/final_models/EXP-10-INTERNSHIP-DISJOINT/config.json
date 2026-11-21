@@ -1,0 +1,107 @@
+{
+  "experiment_id": "EXP-10",
+  "model_family": "CatBoost Regressor (Internship-Disjoint Supplementary Evaluation)",
+  "parent_model_id": "EXP-03",
+  "description": "Oblivious tree CatBoost regressor evaluated on unseen internships (internship-disjoint split)",
+  "library_version": "1.2.10",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "loss_function": "RMSE",
+    "eval_metric": "RMSE",
+    "iterations": 300,
+    "learning_rate": 0.07,
+    "depth": 5,
+    "l2_leaf_reg": 4.0,
+    "random_seed": 42,
+    "early_stopping_rounds": 15,
+    "thread_count": -1,
+    "verbose": false
+  },
+  "sample_weights": "unweighted (1.0, 1.0) - parent model configuration",
+  "dataset_split": "exp10_internship_disjoint",
+  "split_manifest": {
+    "split_name": "exp10_internship_disjoint",
+    "random_seed": 42,
+    "split_ratio": "80/20_by_internship",
+    "universe_pairs_count": 29533,
+    "train_pairs_count": 23744,
+    "val_pairs_count": 5789,
+    "train_unique_internships": 2592,
+    "val_unique_internships": 649,
+    "internship_overlap_count": 0,
+    "train_unique_candidates": 4668,
+    "val_unique_candidates": 3033,
+    "candidate_overlap_count": 2981,
+    "pair_overlap_count": 0,
+    "train_sha256": "2ef1dc8ea519bd1960f646c26b1fc1a4ac248a070b43081e16819d07a6dc1c2b",
+    "val_sha256": "2a739403c233d034485755f0fccdb3f3170da9376aed79ddd1b40d237c781cf5",
+    "created_at_utc": "2026-11-21T16:47:24.614936+00:00"
+  },
+  "query_census": {
+    "candidate_centric": {
+      "train": {
+        "total_queries": 4668,
+        "singleton_queries": 332,
+        "multi_item_queries": 4336,
+        "rich_queries_gte5": 1954,
+        "group_size_mean": 5.086546700942588,
+        "group_size_median": 4.0
+      },
+      "validation": {
+        "total_queries": 3033,
+        "singleton_queries": 1660,
+        "multi_item_queries": 1373,
+        "rich_queries_gte5": 166,
+        "group_size_mean": 1.9086712825585228,
+        "group_size_median": 1.0
+      }
+    },
+    "internship_centric": {
+      "train": {
+        "total_queries": 2592,
+        "singleton_queries": 369,
+        "multi_item_queries": 2223,
+        "rich_queries_gte5": 1643,
+        "group_size_mean": 9.160493827160494,
+        "group_size_median": 9.0
+      },
+      "validation": {
+        "total_queries": 649,
+        "singleton_queries": 89,
+        "multi_item_queries": 560,
+        "rich_queries_gte5": 401,
+        "group_size_mean": 8.919876733436055,
+        "group_size_median": 8.0
+      }
+    }
+  },
+  "best_iteration": 297,
+  "best_score": 3.6919814299892133,
+  "raw_prediction_range": {
+    "val_min": 10.705147909088026,
+    "val_max": 91.93812963719748,
+    "violations_below_0": 0,
+    "violations_above_100": 0,
+    "total_violations": 0,
+    "violation_percentage": 0.0,
+    "validation_range_compliant": true,
+    "range_qualification": "Validation predictions fall within [0, 100]. This is an empirical validation property and does not constitute an unconstrained mathematical bound for arbitrary unseen inputs; an explicit inference-time contract check/clip is required."
+  },
+  "methodological_qualification": "EXP-10 is a supplementary generalization diagnostic across unseen employers, not an independent final performance estimate. Because the partition universe combines canonical training and validation pairs, validation data has previously been exposed to model selection.",
+  "training_duration_seconds": 3.775858999997581,
+  "random_seed": 42,
+  "timestamp_utc": "2026-11-21T16:48:08.031437+00:00"
+}

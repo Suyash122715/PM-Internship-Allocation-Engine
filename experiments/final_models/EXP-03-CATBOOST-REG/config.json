@@ -1,0 +1,37 @@
+{
+  "experiment_id": "EXP-03",
+  "model_family": "CatBoost Regressor",
+  "description": "Oblivious tree gradient boosted regressor on full 12 approved features",
+  "library_version": "1.2.10",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "loss_function": "RMSE",
+    "eval_metric": "RMSE",
+    "iterations": 300,
+    "learning_rate": 0.07,
+    "depth": 5,
+    "l2_leaf_reg": 4.0,
+    "random_seed": 42,
+    "early_stopping_rounds": 15,
+    "thread_count": -1,
+    "verbose": false
+  },
+  "best_iteration": 235,
+  "best_score": 3.7131457319629857,
+  "training_duration_seconds": 3.142175299999508,
+  "random_seed": 42,
+  "timestamp_utc": "2026-11-21T11:13:30.139249+00:00"
+}

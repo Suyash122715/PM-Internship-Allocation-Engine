@@ -1,0 +1,52 @@
+{
+  "experiment_id": "EXP-07",
+  "model_family": "CatBoost Regressor (LLM-Only)",
+  "parent_model_id": "EXP-03",
+  "description": "Oblivious tree CatBoost regressor trained exclusively on LLM-heuristic interactions (w=(0.0, 1.0))",
+  "library_version": "1.2.10",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "loss_function": "RMSE",
+    "eval_metric": "RMSE",
+    "iterations": 300,
+    "learning_rate": 0.07,
+    "depth": 5,
+    "l2_leaf_reg": 4.0,
+    "random_seed": 42,
+    "early_stopping_rounds": 15,
+    "thread_count": -1,
+    "verbose": false
+  },
+  "effective_n": 6834,
+  "training_population_breakdown": {
+    "synthetic_pmis": 0,
+    "llm_heuristic": 6834
+  },
+  "best_iteration": 109,
+  "best_score": 23.27049518752269,
+  "raw_prediction_range": {
+    "val_min": 63.33958492842675,
+    "val_max": 82.15138275090742,
+    "violations_below_0": 0,
+    "violations_above_100": 0,
+    "total_violations": 0,
+    "violation_percentage": 0.0,
+    "satisfies_m32_contract": true
+  },
+  "training_duration_seconds": 0.9616074000005028,
+  "random_seed": 42,
+  "timestamp_utc": "2026-11-21T13:59:25.102824+00:00"
+}

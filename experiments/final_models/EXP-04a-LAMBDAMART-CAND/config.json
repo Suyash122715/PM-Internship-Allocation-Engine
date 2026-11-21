@@ -1,0 +1,73 @@
+{
+  "experiment_id": "EXP-04a",
+  "model_family": "LightGBM LambdaMART (LGBMRanker)",
+  "query_orientation": "Candidate-Centric (qid = candidate_id)",
+  "description": "Pairwise LambdaMART ranking model optimizing candidate-side opportunity ordering",
+  "library_version": "4.7.0",
+  "features": [
+    "skill_overlap_ratio",
+    "education_tier_delta",
+    "is_education_eligible",
+    "location_distance_km",
+    "is_same_district",
+    "is_same_state",
+    "is_role_family_match",
+    "willing_to_relocate",
+    "experience_months",
+    "gpa_or_percentage",
+    "is_remote",
+    "total_openings"
+  ],
+  "hyperparameters": {
+    "objective": "lambdarank",
+    "metric": "ndcg",
+    "eval_at": [
+      5
+    ],
+    "learning_rate": 0.07,
+    "n_estimators": 300,
+    "max_depth": 5,
+    "num_leaves": 31,
+    "min_child_samples": 20,
+    "subsample": 0.85,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.85,
+    "reg_alpha": 0.3,
+    "reg_lambda": 4.0,
+    "random_state": 42,
+    "n_jobs": -1,
+    "verbose": -1
+  },
+  "query_census": {
+    "train": {
+      "total_candidates": 3933,
+      "singleton_queries_pruned": 134,
+      "valid_multi_item_queries": 3799,
+      "rich_queries_gte5": 2313,
+      "total_pairs_before_pruning": 24545,
+      "total_pairs_after_pruning": 24411,
+      "group_size_min": 2,
+      "group_size_max": 68,
+      "group_size_median": 5.0,
+      "group_size_mean": 6.42563832587523
+    },
+    "validation": {
+      "total_candidates": 787,
+      "singleton_queries_filtered": 40,
+      "valid_multi_item_queries": 747,
+      "rich_queries_gte5": 455,
+      "total_pairs_before_filtering": 4988,
+      "total_pairs_after_filtering": 4948,
+      "group_size_min": 2,
+      "group_size_max": 56,
+      "group_size_median": 5.0,
+      "group_size_mean": 6.623828647925033
+    }
+  },
+  "best_iteration": 24,
+  "best_early_stopping_ndcg5": 0.9735057309510862,
+  "training_duration_seconds": 0.7814634999999726,
+  "validation_duration_seconds": 0.007923000000118918,
+  "random_state": 42,
+  "timestamp_utc": "2026-11-21T12:11:33.300837+00:00"
+}
