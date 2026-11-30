@@ -274,5 +274,28 @@
     "compatibility_status": "Supplementary Generalization Diagnostic (Internship-Disjoint)",
     "description": "Oblivious tree CatBoost regressor evaluated on unseen internships (internship-disjoint split N=23,744/5,789)",
     "configuration_classification": "Track 4 Split Generalisation Diagnostic (Internship-Disjoint)"
+  },
+  "EXP-11": {
+    "experiment_id": "EXP-11",
+    "model_family": "CatBoost Regressor (Block-Disjoint)",
+    "loss_function": "Squared Error (RMSE)",
+    "weights": "(1.0, 1.0)",
+    "effective_n": 19050,
+    "val_rmse": 3.7164585642701184,
+    "val_mae": 1.9868228218855541,
+    "val_r2": 0.9647269229152855,
+    "cand_ndcg_at_5": 0.9957080713646034,
+    "int_ndcg_at_5": 0.9977767688852033,
+    "synth_rmse": 1.1322725222998953,
+    "llm_rmse": 7.002656331189461,
+    "synth_mae": 0.7528238379442187,
+    "synth_r2": 0.9967449309071974,
+    "llm_mae": 5.45591268071401,
+    "llm_r2": 0.2793505959486047,
+    "latency_single_us": 2584.7840000000133,
+    "training_duration_s": 3.1337173000000007,
+    "compatibility_status": "Supplementary Generalization Diagnostic (Bipartite Block-Disjoint)",
+    "description": "Oblivious tree CatBoost regressor evaluated under dual cold-start market conditions (N=19,050/1,151)",
+    "configuration_classification": "Track 4 Split Generalisation Diagnostic (Block-Disjoint)"
   }
 }

@@ -21,11 +21,11 @@
 | **M4.1: Benchmark Audit & Metric Corrections** | Candidate vs seat rate reconciliation, preference denominator audit, complexity qualification | **COMPLETED** | M4 | `src/allocation/benchmarks/metrics.py`, `tests/unit/test_matching_benchmarks.py`, `docs/MATCHING_BENCHMARK_*.md` |
 | **M5.0: Pretraining Audit** | Strict audit of datasets, 0.0% ground truth, label formula proof, LLM feature collapse, zero demographic leakage | **COMPLETED** | M4.1 | `docs/FINAL_MODEL_PRETRAINING_AUDIT.md` |
 | **M5.1: Final Model Design & Specification** | Refinements (M5.1.1-M5.1.4), validation independence & stability language (M5.1.5) | **COMPLETED** | M5.0 | `docs/FINAL_MODEL_DESIGN_REVIEW.md`, `docs/FINAL_MODEL_*.md` |
-| **M5.2: Model Training & Experimentation** | Execute controlled 11-experiment matrix (XGB, LGBM, CatBoost, LambdaMART, Huber loss, weights) | **READY FOR EXECUTION** | M5.1 | `experiments/final_models/`, `models/checkpoints/` |
-| **M5.3: Model Selection & Explainability** | Multi-criteria selection, TreeSHAP global beeswarm & local attribution narratives | **PENDING** | M5.2 | `docs/FINAL_MODEL_SELECTION.md`, `docs/MODEL_EXPLAINABILITY.md` |
-| **M5.4: Final Model Evaluation** | Single-pass evaluation of frozen selected model on quarantined test set | **PENDING** | M5.3 | `docs/FINAL_MODEL_EVALUATION.md` |
-| **M6: Backend API Layer** | FastAPI service, PostgreSQL models, Alembic migrations, REST endpoints | **PENDING** | M3, M4, M5 | `src/api/`, `src/database/` |
-| **M7: Frontend Dashboard** | React 18 + TypeScript + Tailwind admin console, Recharts analytics, SHAP view | **PENDING** | M6 | `frontend/` |
+| **M5.2: Model Training & Experimentation** | Execute controlled 11-experiment matrix (XGB, LGBM, CatBoost, LambdaMART, Huber loss, weights) | **COMPLETED** | M5.1 | `experiments/final_models/`, `models/checkpoints/` |
+| **M5.3: Model Selection & Explainability** | Multi-criteria selection (EXP-09 selected), TreeSHAP global beeswarm & local attribution narratives | **COMPLETED** | M5.2 | `docs/M5_2_FINAL_EXPERIMENT_REVIEW.md`, `docs/M5_3_EXPLAINABILITY_REPORT.md` |
+| **M5.4: Final Model Evaluation** | Single-pass evaluation of frozen selected model on quarantined test set (Test RMSE: 0.1764, Test $R^2$: 0.3957) | **COMPLETED** | M5.3 | `docs/M5_4_FINAL_TEST_EVALUATION_REPORT.md` |
+| **M6: Backend API & Service Layer** | FastAPI service, PostgreSQL models, Alembic migrations, background worker, transactional outbox, production hardening | **COMPLETED** | M3, M4, M5 | `src/api/`, `src/database/`, `src/workers/`, `docs/M6_STAGE_3_1_4_INTEGRATION_HARDENING_REPORT.md` |
+| **M7: Frontend Dashboard** | React 19 + TypeScript administrative console (`frontend/`), auth, run submission, results, validation & explanations | **COMPLETED** | M6 | `frontend/`, `docs/M7_FRONTEND_DASHBOARD_REPORT.md` |
 | **M8: Full Integration & Docker** | Docker Compose containerization, end-to-end integration tests, final audit | **PENDING** | M6, M7 | `deployment/`, `docker-compose.yml` |
 
 ---
@@ -100,18 +100,18 @@
 ### Phase 4: Final Compatibility Model Development, Selection & Explainability (Milestone M5)
 - [x] Task 4.0: Pretraining Audit (M5.0) — audited 34,865 records, 0.0% ground truth, proved 4-part formula identity, exposed LLM feature collapse, confirmed zero demographic leakage (`docs/FINAL_MODEL_PRETRAINING_AUDIT.md`).
 - [x] Task 4.1: Final Model Design & Specification (M5.1 / M5.1.1 / M5.1.2 / M5.1.3 / M5.1.4 / M5.1.5) — architecture, 11-experiment matrix, skill coverage, EXP-10/11 partition algorithms, validation independence, precise stability language, LambdaMART checklist, and design reviews (`docs/FINAL_MODEL_*.md`).
-- [ ] Task 4.2: Model Training & Controlled Experimentation (M5.2) — execute 11-experiment matrix across XGBoost, LightGBM, CatBoost, LambdaMART, Huber loss, and provenance weights (`experiments/final_models/`).
-- [ ] Task 4.3: Model Selection & TreeSHAP Explainability (M5.3) — apply multi-criteria selection gates, composite utility $J(\mathcal{M})$, global beeswarm, and local waterfall attributions.
-- [ ] Task 4.4: Final Test Evaluation (M5.4) — single-pass evaluation of frozen selected model on quarantined `test_pairs.parquet`.
-- **Status**: **M5.0, M5.1, M5.1.1, M5.1.2, M5.1.3, M5.1.4 & M5.1.5 Complete (100%). Ready for M5.2 Model Training Execution upon user approval**.
+- [x] Task 4.2: Model Training & Controlled Experimentation (M5.2) — execute 11-experiment matrix across XGBoost, LightGBM, CatBoost, LambdaMART, Huber loss, and provenance weights (`experiments/final_models/`).
+- [x] Task 4.3: Model Selection & TreeSHAP Explainability (M5.3) — apply multi-criteria selection gates, composite utility $J(\mathcal{M})$, global beeswarm, and local waterfall attributions (EXP-09 selected).
+- [x] Task 4.4: Final Test Evaluation (M5.4) — single-pass evaluation of frozen selected model on quarantined `test_pairs.parquet` (RMSE: 0.1764, $R^2$: 0.3957).
+- **Status**: **100% Complete & Audited**.
 
-### Phase 5: Backend REST API (`src/api/`, `src/database/`)
-- [ ] Task 5.1: Setup SQLAlchemy 2.0 models for candidates, internships, scenarios, allocations, and audit logs.
-- [ ] Task 5.2: Create FastAPI application with routers for candidates, internships, preferences, allocation, and explainability.
-- [ ] Task 5.3: Implement live allocation execution endpoint (`POST /api/allocation/run`).
-- [ ] Task 5.4: Implement explainability endpoint (`GET /api/explainability/{cand_id}/{int_id}`).
-- [ ] Task 5.5: Implement analytics endpoints for category fill rates and geographic distribution.
-- **Acceptance Criteria**: All endpoints tested with OpenAPI docs (`/docs`) responding accurately.
+### Phase 5: Backend REST API & Engine Integration (Milestone M6)
+- [x] Task 5.1: Setup SQLAlchemy 2.0 models for allocation runs, snapshots, results, outbox events, and audit logs (`src/database/`).
+- [x] Task 5.2: Create Alembic migration history with forward/backward migrations, PostgreSQL fencing sequence, and database snapshot immutability triggers (`alembic/`).
+- [x] Task 5.3: Implement background allocation worker with transactional outbox, lease management, PostgreSQL `FOR UPDATE SKIP LOCKED`, monotonic fencing, and watchdog renewal (`src/workers/`).
+- [x] Task 5.4: Implement FastAPI service with 7 endpoints under `/api/v1`, Pydantic v2 schemas, OpenAPI docs, and RBAC authentication (`src/api/`).
+- [x] Task 5.5: Production hardening: production secret validation ($\ge 32$ chars), employer tenant isolation, applicant privacy, and crash-recovery integration tests (`tests/integration/test_m6_stage3_1_4_e2e_hardening.py`).
+- **Status**: **100% Complete & Audited (191 tests passed)**.
 
 ### Phase 6: Frontend Administrative Dashboard (`frontend/`)
 - [ ] Task 6.1: Initialize React 18 + TypeScript + Tailwind CSS application.

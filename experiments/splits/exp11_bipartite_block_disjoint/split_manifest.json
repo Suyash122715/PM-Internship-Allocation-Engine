@@ -1,0 +1,19 @@
+{
+  "split_name": "exp11_bipartite_block_disjoint",
+  "random_seed": 42,
+  "split_ratio": "80/20_candidate_and_80/20_internship_block_diagonal",
+  "universe_pairs_count": 29533,
+  "train_pairs_count": 19050,
+  "val_pairs_count": 1151,
+  "discarded_cross_pairs_count": 9332,
+  "train_unique_candidates": 3734,
+  "val_unique_candidates": 626,
+  "candidate_overlap_count": 0,
+  "train_unique_internships": 2500,
+  "val_unique_internships": 453,
+  "internship_overlap_count": 0,
+  "pair_overlap_count": 0,
+  "train_sha256": "9554f7c13de40769e887b846ee139bca82a6564e429fd3cee49329ec7e4d9873",
+  "val_sha256": "2a54d46891a4dbec9d638bb256fa8a654ba7a22737085cee08d11c5be950fd52",
+  "created_at_utc": "2026-11-22T06:08:34.918402+00:00"
+}

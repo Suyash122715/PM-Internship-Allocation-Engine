@@ -1,0 +1,156 @@
+{
+  "models": {
+    "selected_model": "EXP-09 (LLM Down-Weight 0.25)",
+    "reference_model": "EXP-03 (Unweighted Parent)"
+  },
+  "base_values": {
+    "exp09": 50.638499155763945,
+    "exp03": 54.650984045555575
+  },
+  "comparison_table": [
+    {
+      "feature_name": "skill_overlap_ratio",
+      "exp09_mean_abs_shap": 8.535686467619048,
+      "exp09_share_pct": 27.61242092054307,
+      "exp03_mean_abs_shap": 7.5019203210409895,
+      "exp03_share_pct": 24.606441591082323,
+      "shap_delta": 1.033766146578058,
+      "share_delta_pct": 3.0059793294607466,
+      "exp09_rank": 1,
+      "exp03_rank": 1,
+      "rank_change": 0
+    },
+    {
+      "feature_name": "is_education_eligible",
+      "exp09_mean_abs_shap": 4.409462978141862,
+      "exp09_share_pct": 14.264341625936877,
+      "exp03_mean_abs_shap": 3.985817535233826,
+      "exp03_share_pct": 13.073557459463048,
+      "shap_delta": 0.4236454429080361,
+      "share_delta_pct": 1.1907841664738292,
+      "exp09_rank": 2,
+      "exp03_rank": 3,
+      "rank_change": 1
+    },
+    {
+      "feature_name": "education_tier_delta",
+      "exp09_mean_abs_shap": 4.299820654617721,
+      "exp09_share_pct": 13.909655450508573,
+      "exp03_mean_abs_shap": 4.01916358951824,
+      "exp03_share_pct": 13.18293315287599,
+      "shap_delta": 0.2806570650994811,
+      "share_delta_pct": 0.726722297632584,
+      "exp09_rank": 3,
+      "exp03_rank": 2,
+      "rank_change": -1
+    },
+    {
+      "feature_name": "is_role_family_match",
+      "exp09_mean_abs_shap": 3.9324518547811045,
+      "exp09_share_pct": 12.721239970084659,
+      "exp03_mean_abs_shap": 3.727341208474574,
+      "exp03_share_pct": 12.225750182806118,
+      "shap_delta": 0.20511064630653042,
+      "share_delta_pct": 0.4954897872785402,
+      "exp09_rank": 4,
+      "exp03_rank": 4,
+      "rank_change": 0
+    },
+    {
+      "feature_name": "willing_to_relocate",
+      "exp09_mean_abs_shap": 3.500899479789531,
+      "exp09_share_pct": 11.32519457025271,
+      "exp03_mean_abs_shap": 3.384333430378078,
+      "exp03_share_pct": 11.10067813514044,
+      "shap_delta": 0.11656604941145332,
+      "share_delta_pct": 0.22451643511227104,
+      "exp09_rank": 5,
+      "exp03_rank": 5,
+      "rank_change": 0
+    },
+    {
+      "feature_name": "is_same_state",
+      "exp09_mean_abs_shap": 1.9854462307366636,
+      "exp09_share_pct": 6.422796484639248,
+      "exp03_mean_abs_shap": 2.03500692097938,
+      "exp03_share_pct": 6.674861474878865,
+      "shap_delta": -0.049560690242716365,
+      "share_delta_pct": -0.25206499023961726,
+      "exp09_rank": 6,
+      "exp03_rank": 7,
+      "rank_change": 1
+    },
+    {
+      "feature_name": "is_same_district",
+      "exp09_mean_abs_shap": 1.7262678310721016,
+      "exp09_share_pct": 5.584370296868686,
+      "exp03_mean_abs_shap": 1.8026764719753587,
+      "exp03_share_pct": 5.912813175430373,
+      "shap_delta": -0.07640864090325716,
+      "share_delta_pct": -0.3284428785616873,
+      "exp09_rank": 7,
+      "exp03_rank": 8,
+      "rank_change": 1
+    },
+    {
+      "feature_name": "experience_months",
+      "exp09_mean_abs_shap": 1.537017943539816,
+      "exp09_share_pct": 4.9721585464100775,
+      "exp03_mean_abs_shap": 2.2582161513460717,
+      "exp03_share_pct": 7.406992003405501,
+      "shap_delta": -0.7211982078062558,
+      "share_delta_pct": -2.434833456995423,
+      "exp09_rank": 8,
+      "exp03_rank": 6,
+      "rank_change": -2
+    },
+    {
+      "feature_name": "location_distance_km",
+      "exp09_mean_abs_shap": 0.9368691788911025,
+      "exp09_share_pct": 3.0307141919003344,
+      "exp03_mean_abs_shap": 1.688879750554165,
+      "exp03_share_pct": 5.5395577609395525,
+      "shap_delta": -0.7520105716630625,
+      "share_delta_pct": -2.508843569039218,
+      "exp09_rank": 9,
+      "exp03_rank": 9,
+      "rank_change": 0
+    },
+    {
+      "feature_name": "gpa_or_percentage",
+      "exp09_mean_abs_shap": 0.023427639266520243,
+      "exp09_share_pct": 0.07578697261852976,
+      "exp03_mean_abs_shap": 0.03571567145470171,
+      "exp03_share_pct": 0.1171480828810581,
+      "shap_delta": -0.012288032188181468,
+      "share_delta_pct": -0.04136111026252834,
+      "exp09_rank": 10,
+      "exp03_rank": 10,
+      "rank_change": 0
+    },
+    {
+      "feature_name": "is_remote",
+      "exp09_mean_abs_shap": 0.017701269888711985,
+      "exp09_share_pct": 0.05726251975742839,
+      "exp03_mean_abs_shap": 0.03365343830239156,
+      "exp03_share_pct": 0.11038391884865847,
+      "shap_delta": -0.015952168413679572,
+      "share_delta_pct": -0.053121399091230086,
+      "exp09_rank": 11,
+      "exp03_rank": 11,
+      "rank_change": 0
+    },
+    {
+      "feature_name": "total_openings",
+      "exp09_mean_abs_shap": 0.00743706576049034,
+      "exp09_share_pct": 0.024058450479812435,
+      "exp03_mean_abs_shap": 0.014903286063370423,
+      "exp03_share_pct": 0.048883062248071006,
+      "shap_delta": -0.007466220302880084,
+      "share_delta_pct": -0.02482461176825857,
+      "exp09_rank": 12,
+      "exp03_rank": 12,
+      "rank_change": 0
+    }
+  ]
+}

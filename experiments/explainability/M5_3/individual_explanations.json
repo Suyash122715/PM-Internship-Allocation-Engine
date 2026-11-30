@@ -1,0 +1,310 @@
+[
+  {
+    "case_id": "case_1_high_compatibility",
+    "pair_id": "pmis_pair_05d0c9d0f4f5db3b",
+    "archetype_description": "High predicted compatibility with strong bilateral alignment across skills, education eligibility, and geographic fit.",
+    "predicted_score": 92.90477545830628,
+    "actual_proxy_score": 99.25,
+    "base_value": 50.638499155763945,
+    "top_positive_shap_contributions": [
+      {
+        "feature": "skill_overlap_ratio",
+        "shap_value": 17.904742119669187
+      },
+      {
+        "feature": "education_tier_delta",
+        "shap_value": 4.912476665334454
+      },
+      {
+        "feature": "is_same_district",
+        "shap_value": 4.868504236232057
+      }
+    ],
+    "top_negative_shap_contributions": [
+      {
+        "feature": "willing_to_relocate",
+        "shap_value": -1.471779232762851
+      },
+      {
+        "feature": "total_openings",
+        "shap_value": -0.00732105955430193
+      }
+    ],
+    "feature_values": {
+      "skill_overlap_ratio": 1.0,
+      "education_tier_delta": 0.0,
+      "is_education_eligible": 1.0,
+      "location_distance_km": 0.0,
+      "is_same_district": 1.0,
+      "is_same_state": 1.0,
+      "is_role_family_match": 1.0,
+      "willing_to_relocate": 0.0,
+      "experience_months": 4.0,
+      "gpa_or_percentage": 57.630001068115234,
+      "is_remote": 0.0,
+      "total_openings": 3.0
+    },
+    "all_shap_values": {
+      "skill_overlap_ratio": 17.904742119669187,
+      "education_tier_delta": 4.912476665334454,
+      "is_education_eligible": 4.81887875838031,
+      "location_distance_km": 2.6905368422239286,
+      "is_same_district": 4.868504236232057,
+      "is_same_state": 3.7427299605249487,
+      "is_role_family_match": 2.7928231249368887,
+      "willing_to_relocate": -1.471779232762851,
+      "experience_months": 1.7676546644205222,
+      "gpa_or_percentage": 0.2400389459631952,
+      "is_remote": 0.006991277174011728,
+      "total_openings": -0.00732105955430193
+    }
+  },
+  {
+    "case_id": "case_2_medium_borderline",
+    "pair_id": "pmis_pair_2a8919029e0f50a9",
+    "archetype_description": "Medium / borderline compatibility with balanced positive domain signals offset by geographic or tier penalties.",
+    "predicted_score": 49.79520735780623,
+    "actual_proxy_score": 51.5,
+    "base_value": 50.638499155763945,
+    "top_positive_shap_contributions": [
+      {
+        "feature": "skill_overlap_ratio",
+        "shap_value": 8.64950803169847
+      },
+      {
+        "feature": "is_role_family_match",
+        "shap_value": 2.381292740137818
+      },
+      {
+        "feature": "is_remote",
+        "shap_value": 0.003802994025359295
+      }
+    ],
+    "top_negative_shap_contributions": [
+      {
+        "feature": "is_education_eligible",
+        "shap_value": -5.30126064998538
+      },
+      {
+        "feature": "willing_to_relocate",
+        "shap_value": -3.2892701676283504
+      },
+      {
+        "feature": "education_tier_delta",
+        "shap_value": -1.5893240954708723
+      }
+    ],
+    "feature_values": {
+      "skill_overlap_ratio": 0.6669999957084656,
+      "education_tier_delta": -1.0,
+      "is_education_eligible": 0.0,
+      "location_distance_km": 450.0,
+      "is_same_district": 0.0,
+      "is_same_state": 0.0,
+      "is_role_family_match": 1.0,
+      "willing_to_relocate": 0.0,
+      "experience_months": 9.0,
+      "gpa_or_percentage": 74.80000305175781,
+      "is_remote": 0.0,
+      "total_openings": 4.0
+    },
+    "all_shap_values": {
+      "skill_overlap_ratio": 8.64950803169847,
+      "education_tier_delta": -1.5893240954708723,
+      "is_education_eligible": -5.30126064998538,
+      "location_distance_km": -0.34806769197988036,
+      "is_same_district": -0.4424664456479756,
+      "is_same_state": -0.6151919248696326,
+      "is_role_family_match": 2.381292740137818,
+      "willing_to_relocate": -3.2892701676283504,
+      "experience_months": -0.2631719489388193,
+      "gpa_or_percentage": -0.025204626476414235,
+      "is_remote": 0.003802994025359295,
+      "total_openings": -0.003938012822028629
+    }
+  },
+  {
+    "case_id": "case_3_low_compatibility",
+    "pair_id": "pmis_pair_f4716f355d44fdde",
+    "archetype_description": "Low compatibility characterized by zero skill overlap, educational mismatch, and severe geographic distance.",
+    "predicted_score": 10.770275461306916,
+    "actual_proxy_score": 10.75,
+    "base_value": 50.638499155763945,
+    "top_positive_shap_contributions": [
+      {
+        "feature": "is_remote",
+        "shap_value": 0.0035335297713974282
+      }
+    ],
+    "top_negative_shap_contributions": [
+      {
+        "feature": "skill_overlap_ratio",
+        "shap_value": -13.870423488819531
+      },
+      {
+        "feature": "education_tier_delta",
+        "shap_value": -8.286912911853817
+      },
+      {
+        "feature": "is_role_family_match",
+        "shap_value": -6.427816382145799
+      }
+    ],
+    "feature_values": {
+      "skill_overlap_ratio": 0.0,
+      "education_tier_delta": -2.0,
+      "is_education_eligible": 0.0,
+      "location_distance_km": 450.0,
+      "is_same_district": 0.0,
+      "is_same_state": 0.0,
+      "is_role_family_match": 0.0,
+      "willing_to_relocate": 0.0,
+      "experience_months": 11.0,
+      "gpa_or_percentage": 86.2699966430664,
+      "is_remote": 0.0,
+      "total_openings": 3.0
+    },
+    "all_shap_values": {
+      "skill_overlap_ratio": -13.870423488819531,
+      "education_tier_delta": -8.286912911853817,
+      "is_education_eligible": -5.260074227744294,
+      "location_distance_km": -0.44460586620516657,
+      "is_same_district": -0.7486195090654311,
+      "is_same_state": -0.8157670755518195,
+      "is_role_family_match": -6.427816382145799,
+      "willing_to_relocate": -3.3339501552345876,
+      "experience_months": -0.6468652129821114,
+      "gpa_or_percentage": -0.031078475157964094,
+      "is_remote": 0.0035335297713974282,
+      "total_openings": -0.005643919467946883
+    }
+  },
+  {
+    "case_id": "case_4_skills_high_location_poor",
+    "pair_id": "pmis_pair_7e56a89249003f63",
+    "archetype_description": "Strong technical skill alignment offset by geographic distance and candidate unwillingness to relocate.",
+    "predicted_score": 55.21335620292219,
+    "actual_proxy_score": 57.25,
+    "base_value": 50.638499155763945,
+    "top_positive_shap_contributions": [
+      {
+        "feature": "skill_overlap_ratio",
+        "shap_value": 20.068639826105716
+      },
+      {
+        "feature": "is_role_family_match",
+        "shap_value": 1.9627505832499377
+      },
+      {
+        "feature": "gpa_or_percentage",
+        "shap_value": 0.03340047547286356
+      }
+    ],
+    "top_negative_shap_contributions": [
+      {
+        "feature": "education_tier_delta",
+        "shap_value": -7.51752911982111
+      },
+      {
+        "feature": "is_education_eligible",
+        "shap_value": -5.321081392896531
+      },
+      {
+        "feature": "willing_to_relocate",
+        "shap_value": -3.2412938961935716
+      }
+    ],
+    "feature_values": {
+      "skill_overlap_ratio": 1.0,
+      "education_tier_delta": -4.0,
+      "is_education_eligible": 0.0,
+      "location_distance_km": 450.0,
+      "is_same_district": 0.0,
+      "is_same_state": 0.0,
+      "is_role_family_match": 1.0,
+      "willing_to_relocate": 0.0,
+      "experience_months": 7.0,
+      "gpa_or_percentage": 64.58999633789062,
+      "is_remote": 0.0,
+      "total_openings": 3.0
+    },
+    "all_shap_values": {
+      "skill_overlap_ratio": 20.068639826105716,
+      "education_tier_delta": -7.51752911982111,
+      "is_education_eligible": -5.321081392896531,
+      "location_distance_km": -0.3225002683398212,
+      "is_same_district": -0.43376553205442864,
+      "is_same_state": -0.5760189679401247,
+      "is_role_family_match": 1.9627505832499377,
+      "willing_to_relocate": -3.2412938961935716,
+      "experience_months": -0.0737566322743434,
+      "gpa_or_percentage": 0.03340047547286356,
+      "is_remote": 0.002858848858447429,
+      "total_openings": -0.006846877008808855
+    }
+  },
+  {
+    "case_id": "case_5_location_high_skills_poor",
+    "pair_id": "pmis_pair_7fe6796edbfe1da4",
+    "archetype_description": "Local candidate with perfect geographic proximity but minimal relevant skill overlap for the role.",
+    "predicted_score": 73.13798420484359,
+    "actual_proxy_score": 66.0,
+    "base_value": 50.638499155763945,
+    "top_positive_shap_contributions": [
+      {
+        "feature": "education_tier_delta",
+        "shap_value": 4.058478329305431
+      },
+      {
+        "feature": "is_same_district",
+        "shap_value": 3.508277325814895
+      },
+      {
+        "feature": "is_same_state",
+        "shap_value": 3.491055466758185
+      }
+    ],
+    "top_negative_shap_contributions": [
+      {
+        "feature": "skill_overlap_ratio",
+        "shap_value": -1.6794337660595275
+      },
+      {
+        "feature": "gpa_or_percentage",
+        "shap_value": -0.024018409581823184
+      },
+      {
+        "feature": "total_openings",
+        "shap_value": -0.004810245401832952
+      }
+    ],
+    "feature_values": {
+      "skill_overlap_ratio": 0.20000000298023224,
+      "education_tier_delta": 0.0,
+      "is_education_eligible": 1.0,
+      "location_distance_km": 0.0,
+      "is_same_district": 1.0,
+      "is_same_state": 1.0,
+      "is_role_family_match": 1.0,
+      "willing_to_relocate": 1.0,
+      "experience_months": 36.0,
+      "gpa_or_percentage": 75.0,
+      "is_remote": 0.0,
+      "total_openings": 2.0
+    },
+    "all_shap_values": {
+      "skill_overlap_ratio": -1.6794337660595275,
+      "education_tier_delta": 4.058478329305431,
+      "is_education_eligible": 3.4076443796252756,
+      "location_distance_km": 1.782786835516141,
+      "is_same_district": 3.508277325814895,
+      "is_same_state": 3.491055466758185,
+      "is_role_family_match": 2.722516973016962,
+      "willing_to_relocate": 2.470404942088404,
+      "experience_months": 2.757715533674493,
+      "gpa_or_percentage": -0.024018409581823184,
+      "is_remote": 0.00886768432306729,
+      "total_openings": -0.004810245401832952
+    }
+  }
+]

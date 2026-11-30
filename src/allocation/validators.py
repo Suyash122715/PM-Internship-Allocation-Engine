@@ -69,6 +69,7 @@ class AllocationValidator:
         internships: Dict[str, InternshipListing],
     ) -> Tuple[bool, bool, bool, bool, List[str]]:
         """Validates Uniqueness, Capacity, Eligibility, and Individual Rationality."""
+        effective_internships = result.active_internships if result.active_internships else internships
         violations: List[str] = []
         uniqueness_ok = True
         capacity_ok = True
@@ -91,11 +92,11 @@ class AllocationValidator:
 
         # 2. Capacity Invariant: Internship assigned <= total_openings
         for int_id, cand_list in result.internship_allocations.items():
-            if int_id not in internships:
+            if int_id not in effective_internships:
                 capacity_ok = False
                 violations.append(f"Capacity violation: Unknown internship {int_id} in results")
                 continue
-            cap = internships[int_id].total_openings
+            cap = effective_internships[int_id].total_openings
             if len(cand_list) > cap:
                 capacity_ok = False
                 violations.append(
@@ -107,13 +108,13 @@ class AllocationValidator:
             if int_id is None:
                 continue
 
-            if cand_id not in candidates or int_id not in internships:
+            if cand_id not in candidates or int_id not in effective_internships:
                 eligibility_ok = False
                 violations.append(f"Integrity violation: {cand_id} or {int_id} not in entity database")
                 continue
 
             cand = candidates[cand_id]
-            listing = internships[int_id]
+            listing = effective_internships[int_id]
 
             # Statutory Eligibility
             elig = self.eligibility_engine.check_pair_eligibility(cand, listing)
@@ -149,11 +150,12 @@ class AllocationValidator:
         3. Either j has spare capacity OR j strictly prefers c over at least one of its held candidates.
         """
         blocking_pairs: List[BlockingPair] = []
+        effective_internships = result.active_internships if result.active_internships else internships
 
         # Precompute priority scores for all held candidates
         held_priorities: Dict[str, List[ApplicantPriority]] = {}
         for int_id, cand_list in result.internship_allocations.items():
-            listing = internships[int_id]
+            listing = effective_internships[int_id]
             h_list: List[ApplicantPriority] = []
             for c in cand_list:
                 if c not in candidates:
@@ -184,7 +186,7 @@ class AllocationValidator:
                 preferred_ints = []
 
             for int_id in preferred_ints:
-                listing = internships[int_id]
+                listing = effective_internships[int_id]
                 cap = listing.total_openings
                 current_held = result.internship_allocations.get(int_id, [])
 
@@ -211,6 +213,8 @@ class AllocationValidator:
                     break  # Found highest blocking pair for this candidate
 
                 # Case B: Internship is full, but c has higher priority than lowest held candidate
+                if not held_priorities.get(int_id):
+                    continue
                 lowest_held = held_priorities[int_id][0]
                 if (c_priority.priority_score, c_priority.tie_breaker) > (
                     lowest_held.priority_score,
@@ -243,6 +247,7 @@ class AllocationValidator:
         (c, j) blocks if j >_c mu(c) AND c in Ch_j(mu(j) union {c}).
         """
         blocking_pairs: List[BlockingPair] = []
+        effective_internships = result.active_internships if result.active_internships else internships
 
         for cand_id, assigned_int in result.allocations.items():
             if cand_id not in candidates:
@@ -259,7 +264,7 @@ class AllocationValidator:
                 preferred_ints = []
 
             for int_id in preferred_ints:
-                listing = internships[int_id]
+                listing = effective_internships[int_id]
                 current_held = list(result.internship_allocations.get(int_id, []))
 
                 rank = prefs.index(int_id) + 1
@@ -304,17 +309,18 @@ class AllocationValidator:
         is_quota_mode: bool = False,
     ) -> AllocationValidationReport:
         """Executes full audit of invariants and stability."""
+        effective_internships = result.active_internships if result.active_internships else internships
         uniq, cap, elig, rat, violations = self.validate_invariants(
-            result, candidate_preferences, candidates, internships
+            result, candidate_preferences, candidates, effective_internships
         )
 
         if is_quota_mode:
             blocking = self.check_blocking_pairs_quota(
-                result, candidate_preferences, candidates, internships, scenario
+                result, candidate_preferences, candidates, effective_internships, scenario
             )
         else:
             blocking = self.check_blocking_pairs_standard(
-                result, candidate_preferences, candidates, internships, scenario
+                result, candidate_preferences, candidates, effective_internships, scenario
             )
 
         is_valid = uniq and cap and elig and rat and len(violations) == 0

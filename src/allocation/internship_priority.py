@@ -113,7 +113,19 @@ class InternshipPriorityEngine:
         self.master_seed = master_seed
 
     def compute_tie_breaker(self, candidate_id: str, internship_id: str) -> int:
-        """Deterministic 32-bit CRC hash for manipulation-proof tie-breaking."""
+        """
+        Computes a deterministic 32-bit CRC32 checksum for reproducible tie-breaking.
+        
+        Mathematical and Algorithmic Characterization:
+        - Non-cryptographic: CRC32 is an error-detecting cyclic redundancy code,
+          not a cryptographically secure hash function.
+        - Not collision-free: The 32-bit output space has a 50% collision probability
+          at approximately 65,536 evaluations (birthday paradox).
+        - Multiple Tie-Breaking (MTB): Because the input string incorporates both
+          candidate_id and internship_id (raw = f"{candidate_id}:{internship_id}:{master_seed}"),
+          tie-breaking orderings are generated independently per internship rather than
+          via a single global permutation (Single Tie-Breaking / STB).
+        """
         raw = f"{candidate_id}:{internship_id}:{self.master_seed}".encode("utf-8")
         return int(zlib.crc32(raw))
 
@@ -132,7 +144,8 @@ class InternshipPriorityEngine:
           Employer priority is strictly independent of candidate preference rank (P(j) _|_ P(c)),
           restoring dominant-strategy incentive compatibility (truthfulness) in Deferred Acceptance.
         - Unapproved additive aspirational district bonuses are removed from core priority scoring.
-        - Deterministic cryptographic tie-breaking is strictly preserved.
+        - Deterministic non-cryptographic tie-breaking (Multiple Tie-Breaking via CRC32)
+          is strictly preserved.
         """
         comp_score = self.compatibility_provider.get_compatibility_score(candidate, internship)
 

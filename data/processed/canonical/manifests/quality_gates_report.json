@@ -1,6 +1,6 @@
 {
   "audit_version": "1.0.0",
-  "timestamp_utc": "2026-11-21T16:49:26.504637+00:00",
+  "timestamp_utc": "2026-11-24T11:41:28.825592+00:00",
   "overall_status": "PASS",
   "gates_evaluated": 12,
   "gates_passed": 12,
@@ -31,7 +31,7 @@
       "gate_id": "QG-04",
       "name": "Provenance Completeness",
       "expected": "100% of labels tagged with one of the 5 authorized provenance classes; 0 nulls",
-      "observed": "Observed classes: {'synthetic_pmis', 'llm_heuristic'}, Invalid: set(), Null count: 0",
+      "observed": "Observed classes: {'llm_heuristic', 'synthetic_pmis'}, Invalid: set(), Null count: 0",
       "passed": "True"
     },
     {

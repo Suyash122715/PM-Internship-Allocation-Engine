@@ -2901,6 +2901,380 @@ def run_exp10():
     return full_metrics
 
 
+
+
+def run_exp11():
+    """
+    Executes EXP-11: Bipartite Block-Disjoint Supplementary Evaluation.
+    Evaluates model generalisation under extreme market cold-start conditions where both
+    candidates and internships are completely novel (Block-Disjoint split).
+    Permitted Universe: Canonical train and validation pairs (Universe N=29,533).
+    Quarantined test partition is strictly excluded (0 reads).
+    Uses the approved model-selection parent (EXP-03 CatBoost Regressor, RMSE loss, seed 42).
+    """
+    import catboost as cb
+    import hashlib
+
+    print("\n" + "=" * 80)
+    print("EXECUTING EXP-11: Bipartite Block-Disjoint Supplementary Evaluation")
+    print(f"Timestamp: {datetime.now(timezone.utc).isoformat()}")
+    print("=" * 80)
+
+    canonical_dir = WORKSPACE_ROOT / "data" / "processed" / "canonical"
+    splits_dir = canonical_dir / "splits"
+    exp_splits_dir = WORKSPACE_ROOT / "experiments" / "splits" / "exp11_bipartite_block_disjoint"
+    exp_splits_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = WORKSPACE_ROOT / "experiments" / "final_models" / "EXP-11-BLOCK-DISJOINT"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Load canonical data (strictly excluding quarantined test partition)
+    print("Loading canonical data (strictly excluding quarantined test partition)...")
+    cand_df = pd.read_parquet(canonical_dir / "candidates.parquet")
+    int_df = pd.read_parquet(canonical_dir / "internships.parquet")
+    labels_df = pd.read_parquet(canonical_dir / "compatibility_labels.parquet")
+
+    train_pairs_canon = pd.read_parquet(splits_dir / "train_pairs.parquet")
+    val_pairs_canon = pd.read_parquet(splits_dir / "val_pairs.parquet")
+
+    # 2. Construct Permitted Pair Universe (N = 29,533)
+    universe_df = pd.concat([train_pairs_canon, val_pairs_canon], ignore_index=True)
+    assert len(universe_df) == 29533, f"Expected 29,533 universe pairs, found {len(universe_df)}"
+    assert universe_df["internship_id"].nunique() == 3241, f"Expected 3,241 unique internships, found {universe_df['internship_id'].nunique()}"
+    assert universe_df["candidate_id"].nunique() == 4720, f"Expected 4,720 unique candidates, found {universe_df['candidate_id'].nunique()}"
+
+    # 3. Deterministic Internship Partition (80/20, seed 42, identical to EXP-10)
+    np.random.seed(42)
+    all_ints = np.array(sorted(universe_df["internship_id"].unique()))
+    np.random.shuffle(all_ints)
+    split_idx_int = int(len(all_ints) * 0.80)
+    ints_A = set(all_ints[:split_idx_int]) # 2,592 internships
+    ints_B = set(all_ints[split_idx_int:])   # 649 internships
+
+    # 4. Deterministic Candidate Partition (80/20, seed 42)
+    all_cands = np.array(sorted(universe_df["candidate_id"].unique()))
+    np.random.seed(42)
+    np.random.shuffle(all_cands)
+    split_idx_cand = int(len(all_cands) * 0.80)
+    cands_A = set(all_cands[:split_idx_cand]) # 3,776 candidates
+    cands_B = set(all_cands[split_idx_cand:]) # 944 candidates
+
+    # 5. Construct Block-Diagonal Subsets (Block A x Block A vs Block B x Block B)
+    exp11_train = universe_df[universe_df["candidate_id"].isin(cands_A) & universe_df["internship_id"].isin(ints_A)].copy().reset_index(drop=True)
+    exp11_val = universe_df[universe_df["candidate_id"].isin(cands_B) & universe_df["internship_id"].isin(ints_B)].copy().reset_index(drop=True)
+
+    # Calculate discarded cross-block pairs (A x B and B x A)
+    cross_pairs_1 = universe_df[universe_df["candidate_id"].isin(cands_A) & universe_df["internship_id"].isin(ints_B)]
+    cross_pairs_2 = universe_df[universe_df["candidate_id"].isin(cands_B) & universe_df["internship_id"].isin(ints_A)]
+    discarded_count = len(cross_pairs_1) + len(cross_pairs_2)
+
+    # 6. Strict Disjointness and Exact Count Verification Assertions
+    cand_overlap = len(set(exp11_train["candidate_id"]) & set(exp11_val["candidate_id"]))
+    int_overlap = len(set(exp11_train["internship_id"]) & set(exp11_val["internship_id"]))
+    pair_overlap = len(set(exp11_train["pair_id"]) & set(exp11_val["pair_id"]))
+
+    assert len(exp11_train) == 19050, f"Expected 19,050 train pairs, found {len(exp11_train)}"
+    assert len(exp11_val) == 1151, f"Expected 1,151 val pairs, found {len(exp11_val)}"
+    assert discarded_count == 9332, f"Expected 9,332 discarded pairs, found {discarded_count}"
+    assert len(exp11_train) + len(exp11_val) + discarded_count == 29533, "Universe sum conservation failed!"
+
+    assert exp11_train["candidate_id"].nunique() == 3734, f"Expected 3,734 train candidates, found {exp11_train['candidate_id'].nunique()}"
+    assert exp11_val["candidate_id"].nunique() == 626, f"Expected 626 val candidates, found {exp11_val['candidate_id'].nunique()}"
+    assert exp11_train["internship_id"].nunique() == 2500, f"Expected 2,500 train internships, found {exp11_train['internship_id'].nunique()}"
+    assert exp11_val["internship_id"].nunique() == 453, f"Expected 453 val internships, found {exp11_val['internship_id'].nunique()}"
+
+    assert cand_overlap == 0, f"Expected 0 candidate overlap, found {cand_overlap}"
+    assert int_overlap == 0, f"Expected 0 internship overlap, found {int_overlap}"
+    assert pair_overlap == 0, f"Expected 0 pair overlap, found {pair_overlap}"
+
+    print(f"Verified: Train pairs = {len(exp11_train)} | Val pairs = {len(exp11_val)} | Discarded = {discarded_count}")
+    print(f"Verified: Active cands = {exp11_train['candidate_id'].nunique()} (train) / {exp11_val['candidate_id'].nunique()} (val)")
+    print(f"Verified: Active ints = {exp11_train['internship_id'].nunique()} (train) / {exp11_val['internship_id'].nunique()} (val)")
+    print(f"Verified: Candidate overlap = {cand_overlap} | Internship overlap = {int_overlap} | Pair overlap = {pair_overlap}")
+
+    # Save split parquet files and manifest
+    train_split_path = exp_splits_dir / "train_pairs.parquet"
+    val_split_path = exp_splits_dir / "val_pairs.parquet"
+    exp11_train.to_parquet(train_split_path, index=False)
+    exp11_val.to_parquet(val_split_path, index=False)
+
+    split_manifest = {
+        "split_name": "exp11_bipartite_block_disjoint",
+        "random_seed": 42,
+        "split_ratio": "80/20_candidate_and_80/20_internship_block_diagonal",
+        "universe_pairs_count": len(universe_df),
+        "train_pairs_count": len(exp11_train),
+        "val_pairs_count": len(exp11_val),
+        "discarded_cross_pairs_count": discarded_count,
+        "train_unique_candidates": int(exp11_train["candidate_id"].nunique()),
+        "val_unique_candidates": int(exp11_val["candidate_id"].nunique()),
+        "candidate_overlap_count": int(cand_overlap),
+        "train_unique_internships": int(exp11_train["internship_id"].nunique()),
+        "val_unique_internships": int(exp11_val["internship_id"].nunique()),
+        "internship_overlap_count": int(int_overlap),
+        "pair_overlap_count": int(pair_overlap),
+        "train_sha256": hashlib.sha256(train_split_path.read_bytes()).hexdigest(),
+        "val_sha256": hashlib.sha256(val_split_path.read_bytes()).hexdigest(),
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    with open(exp_splits_dir / "split_manifest.json", "w", encoding="utf-8") as f:
+        json.dump(split_manifest, f, indent=2)
+
+    # 7. Preprocessing strictly fitted on EXP-11 training split
+    print("Fitting preprocessor strictly on EXP-11 training partition...")
+    preprocessor = PMISPreprocessor()
+    X_train, y_train, meta_train = preprocessor.fit_transform(exp11_train, cand_df, int_df, labels_df)
+    X_val, y_val, meta_val = preprocessor.transform(exp11_val, cand_df, int_df, labels_df)
+
+    print(f"X_train shape: {X_train.shape} | X_val shape: {X_val.shape}")
+    joblib.dump(preprocessor, out_dir / "preprocessor.joblib")
+
+    # 8. Model Training (Approved parent model: CatBoost Regressor, identical HP to EXP-03)
+    hp_params = {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": False,
+    }
+
+    print("\nTraining CatBoost Regressor on block-disjoint split...")
+    model = cb.CatBoostRegressor(**hp_params)
+
+    t_start = time.perf_counter()
+    model.fit(
+        X_train,
+        y_train,
+        eval_set=(X_val, y_val),
+        verbose=False
+    )
+    train_duration = time.perf_counter() - t_start
+    best_iteration = int(model.get_best_iteration())
+    best_score = float(model.get_best_score()["validation"]["RMSE"])
+    print(f"Training completed in {train_duration:.2f}s | Best Iteration: {best_iteration} | Best Val RMSE: {best_score:.4f}")
+
+    # 9. Predict and evaluate
+    print("\nEvaluating on validation set...")
+    val_preds = model.predict(X_val)
+    train_preds = model.predict(X_train)
+
+    val_min = float(np.min(val_preds))
+    val_max = float(np.max(val_preds))
+    violations_below_0 = int((val_preds < 0.0).sum())
+    violations_above_100 = int((val_preds > 100.0).sum())
+    total_violations = violations_below_0 + violations_above_100
+    violation_pct = float(total_violations / len(val_preds) * 100.0)
+
+    train_eval = evaluate_comprehensive_metrics(y_train, train_preds, meta_train, split_name="train")
+    val_eval = evaluate_comprehensive_metrics(y_val, val_preds, meta_val, split_name="validation")
+
+    spearman_cand = compute_spearman_rank_correlation(meta_val, val_preds, group_col="candidate_id")
+    spearman_int = compute_spearman_rank_correlation(meta_val, val_preds, group_col="internship_id")
+    val_eval["candidate_ranking"]["spearman_rho"] = spearman_cand
+    val_eval["internship_ranking"]["spearman_rho"] = spearman_int
+
+    # Query census
+    cand_train_sizes = exp11_train.groupby("candidate_id").size()
+    cand_val_sizes = exp11_val.groupby("candidate_id").size()
+    int_train_sizes = exp11_train.groupby("internship_id").size()
+    int_val_sizes = exp11_val.groupby("internship_id").size()
+
+    query_census = {
+        "candidate_centric": {
+            "train": {
+                "total_queries": int(len(cand_train_sizes)),
+                "singleton_queries": int((cand_train_sizes == 1).sum()),
+                "multi_item_queries": int((cand_train_sizes >= 2).sum()),
+                "rich_queries_gte5": int((cand_train_sizes >= 5).sum()),
+                "group_size_mean": float(cand_train_sizes.mean()),
+                "group_size_median": float(cand_train_sizes.median()),
+            },
+            "validation": {
+                "total_queries": int(len(cand_val_sizes)),
+                "singleton_queries": int((cand_val_sizes == 1).sum()),
+                "multi_item_queries": int((cand_val_sizes >= 2).sum()),
+                "rich_queries_gte5": int((cand_val_sizes >= 5).sum()),
+                "group_size_mean": float(cand_val_sizes.mean()),
+                "group_size_median": float(cand_val_sizes.median()),
+            }
+        },
+        "internship_centric": {
+            "train": {
+                "total_queries": int(len(int_train_sizes)),
+                "singleton_queries": int((int_train_sizes == 1).sum()),
+                "multi_item_queries": int((int_train_sizes >= 2).sum()),
+                "rich_queries_gte5": int((int_train_sizes >= 5).sum()),
+                "group_size_mean": float(int_train_sizes.mean()),
+                "group_size_median": float(int_train_sizes.median()),
+            },
+            "validation": {
+                "total_queries": int(len(int_val_sizes)),
+                "singleton_queries": int((int_val_sizes == 1).sum()),
+                "multi_item_queries": int((int_val_sizes >= 2).sum()),
+                "rich_queries_gte5": int((int_val_sizes >= 5).sum()),
+                "group_size_mean": float(int_val_sizes.mean()),
+                "group_size_median": float(int_val_sizes.median()),
+            }
+        }
+    }
+
+    # Latency benchmarking
+    print("Benchmarking pure inference latency...")
+    def pure_predict(X_arr):
+        return model.predict(X_arr)
+
+    latency_metrics = benchmark_inference_latency(pure_predict, X_val.values)
+
+    # Feature importances (PredictionValuesChange)
+    raw_importance = model.get_feature_importance(type="PredictionValuesChange")
+    feature_names = list(preprocessor.feature_columns)
+    total_imp = float(np.sum(raw_importance)) if np.sum(raw_importance) > 0 else 1.0
+    normalized_importance = {f: float(imp / total_imp) for f, imp in sorted(zip(feature_names, raw_importance), key=lambda x: -x[1])}
+
+    # Assemble artifacts
+    model.save_model(str(out_dir / "model.cbm"))
+    model.save_model(str(out_dir / "model.json"), format="json")
+    joblib.dump(model, out_dir / "model.joblib")
+
+    config_record = {
+        "experiment_id": "EXP-11",
+        "model_family": "CatBoost Regressor (Bipartite Block-Disjoint Supplementary Evaluation)",
+        "parent_model_id": "EXP-03",
+        "description": "Oblivious tree CatBoost regressor evaluated under dual cold-start market conditions (block-disjoint split)",
+        "library_version": cb.__version__,
+        "features": preprocessor.feature_columns,
+        "hyperparameters": hp_params,
+        "sample_weights": "unweighted (1.0, 1.0) - parent model configuration",
+        "dataset_split": "exp11_bipartite_block_disjoint",
+        "split_manifest": split_manifest,
+        "query_census": query_census,
+        "best_iteration": best_iteration,
+        "best_score": best_score,
+        "raw_prediction_range": {
+            "val_min": val_min,
+            "val_max": val_max,
+            "violations_below_0": violations_below_0,
+            "violations_above_100": violations_above_100,
+            "total_violations": total_violations,
+            "violation_percentage": violation_pct,
+            "validation_range_compliant": bool(total_violations == 0),
+            "range_qualification": (
+                "Validation predictions fall within [0, 100]. This is an empirical validation property "
+                "and does not constitute an unconstrained mathematical bound for arbitrary unseen inputs; "
+                "an explicit inference-time contract check/clip is required."
+            )
+        },
+        "methodological_qualification": (
+            "EXP-11 is a supplementary dual cold-start generalization diagnostic across unseen candidates AND unseen employers, "
+            "not an independent final performance estimate. Because the partition universe combines canonical training and validation pairs, "
+            "validation data has previously been exposed to model selection."
+        ),
+        "training_duration_seconds": float(train_duration),
+        "random_seed": 42,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    with open(out_dir / "config.json", "w", encoding="utf-8") as f:
+        json.dump(config_record, f, indent=2)
+
+    # Save predictions
+    preds_df = meta_val.copy()
+    preds_df["predicted_score"] = val_preds
+    preds_df["residual"] = y_val - val_preds
+    preds_df.to_parquet(out_dir / "val_predictions.parquet", index=False)
+
+    full_metrics = {
+        "experiment_id": "EXP-11",
+        "model_family": "CatBoost Regressor (Bipartite Block-Disjoint Supplementary Evaluation)",
+        "parent_model_id": "EXP-03",
+        "library_version": cb.__version__,
+        "dataset_split": "exp11_bipartite_block_disjoint",
+        "query_census": query_census,
+        "train_metrics": train_eval,
+        "val_metrics": val_eval,
+        "raw_prediction_range": config_record["raw_prediction_range"],
+        "latency": latency_metrics,
+        "feature_importance_prediction_values_change": normalized_importance,
+        "methodological_qualification": config_record["methodological_qualification"],
+        "summary": {
+            "val_rmse": val_eval["regression"]["rmse"],
+            "val_mae": val_eval["regression"]["mae"],
+            "val_r2": val_eval["regression"]["r2"],
+            "cand_ndcg_at_5": val_eval["candidate_ranking"]["ndcg_at_5"],
+            "cand_ndcg_at_10": val_eval["candidate_ranking"]["ndcg_at_10"],
+            "cand_precision_at_5": val_eval["candidate_ranking"]["precision_at_5"],
+            "cand_recall_at_5": val_eval["candidate_ranking"]["recall_at_5"],
+            "cand_spearman_rho": spearman_cand,
+            "int_ndcg_at_5": val_eval["internship_ranking"]["ndcg_at_5"],
+            "int_ndcg_at_10": val_eval["internship_ranking"]["ndcg_at_10"],
+            "int_precision_at_5": val_eval["internship_ranking"]["precision_at_5"],
+            "int_recall_at_5": val_eval["internship_ranking"]["recall_at_5"],
+            "int_spearman_rho": spearman_int,
+            "synth_rmse": val_eval["provenance_breakdown"].get("synthetic_pmis", {}).get("rmse", 0.0),
+            "synth_mae": val_eval["provenance_breakdown"].get("synthetic_pmis", {}).get("mae", 0.0),
+            "synth_r2": val_eval["provenance_breakdown"].get("synthetic_pmis", {}).get("r2", 0.0),
+            "llm_rmse": val_eval["provenance_breakdown"].get("llm_heuristic", {}).get("rmse", 0.0),
+            "llm_mae": val_eval["provenance_breakdown"].get("llm_heuristic", {}).get("mae", 0.0),
+            "llm_r2": val_eval["provenance_breakdown"].get("llm_heuristic", {}).get("r2", 0.0),
+            "val_min": val_min,
+            "val_max": val_max,
+            "violations_count": total_violations,
+            "violations_pct": violation_pct,
+            "latency_single_us": latency_metrics["profile_1_single_pair_us"],
+            "latency_b50_ms": latency_metrics["profile_2_candidate_batch50_ms"],
+        }
+    }
+
+    with open(out_dir / "metrics.json", "w", encoding="utf-8") as f:
+        json.dump(full_metrics, f, indent=2)
+
+    master_entry = {
+        "experiment_id": "EXP-11",
+        "model_family": "CatBoost Regressor (Block-Disjoint)",
+        "loss_function": "Squared Error (RMSE)",
+        "weights": "(1.0, 1.0)",
+        "effective_n": 19050,
+        "val_rmse": val_eval["regression"]["rmse"],
+        "val_mae": val_eval["regression"]["mae"],
+        "val_r2": val_eval["regression"]["r2"],
+        "cand_ndcg_at_5": val_eval["candidate_ranking"]["ndcg_at_5"],
+        "int_ndcg_at_5": val_eval["internship_ranking"]["ndcg_at_5"],
+        "synth_rmse": val_eval["provenance_breakdown"].get("synthetic_pmis", {}).get("rmse", 0.0),
+        "llm_rmse": val_eval["provenance_breakdown"].get("llm_heuristic", {}).get("rmse", 0.0),
+        "synth_mae": val_eval["provenance_breakdown"].get("synthetic_pmis", {}).get("mae", 0.0),
+        "synth_r2": val_eval["provenance_breakdown"].get("synthetic_pmis", {}).get("r2", 0.0),
+        "llm_mae": val_eval["provenance_breakdown"].get("llm_heuristic", {}).get("mae", 0.0),
+        "llm_r2": val_eval["provenance_breakdown"].get("llm_heuristic", {}).get("r2", 0.0),
+        "latency_single_us": latency_metrics["profile_1_single_pair_us"],
+        "training_duration_s": float(train_duration),
+        "compatibility_status": "Supplementary Generalization Diagnostic (Bipartite Block-Disjoint)",
+        "description": "Oblivious tree CatBoost regressor evaluated under dual cold-start market conditions (N=19,050/1,151)",
+        "configuration_classification": "Track 4 Split Generalisation Diagnostic (Block-Disjoint)",
+    }
+    master_path = WORKSPACE_ROOT / "experiments" / "final_models" / "master_experiment_comparison.json"
+    update_master_comparison(master_entry, master_path)
+
+    print("\n--- EXP-11 EXECUTION SUMMARY ---")
+    print(f"Val RMSE:            {val_eval['regression']['rmse']:.4f}")
+    print(f"Val MAE:             {val_eval['regression']['mae']:.4f}")
+    print(f"Val R2:              {val_eval['regression']['r2']:.4f}")
+    print(f"Candidate NDCG@5:    {val_eval['candidate_ranking']['ndcg_at_5']:.4f}")
+    print(f"Internship NDCG@5:   {val_eval['internship_ranking']['ndcg_at_5']:.4f}")
+    print(f"Synthetic Val RMSE:  {master_entry['synth_rmse']:.4f}")
+    print(f"LLM Val RMSE:        {master_entry['llm_rmse']:.4f}")
+    print(f"Val Min Score:       {val_min:.4f}")
+    print(f"Val Max Score:       {val_max:.4f}")
+    print(f"Violations [0,100]:  {total_violations} ({violation_pct:.2f}%)")
+    print(f"Single Pair Latency: {latency_metrics['profile_1_single_pair_us']:.1f} us")
+    print(f"Batch 50 Latency:    {latency_metrics['profile_2_candidate_batch50_ms']:.3f} ms")
+    print(f"Artifacts written to: {out_dir}")
+    print("=" * 80 + "\n")
+    return full_metrics
+
+
 if __name__ == "__main__":
     target = sys.argv[1].lower() if len(sys.argv) > 1 else "exp05"
     if target in ("exp01", "1"):
@@ -2925,5 +3299,7 @@ if __name__ == "__main__":
         run_exp09()
     elif target in ("exp10", "10"):
         run_exp10()
+    elif target in ("exp11", "11"):
+        run_exp11()
     else:
         print(f"Unknown target: {target}")

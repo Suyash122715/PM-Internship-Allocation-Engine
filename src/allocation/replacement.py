@@ -62,6 +62,7 @@ class DeReservationManager:
 
     def __init__(self, priority_engine: Optional[InternshipPriorityEngine] = None):
         self.priority_engine = priority_engine or InternshipPriorityEngine()
+        self.last_active_internships: Dict[str, InternshipListing] = {}
 
     def execute_dereservation(
         self,
@@ -89,6 +90,7 @@ class DeReservationManager:
             The updated MatchResult includes active_internships reflecting converted quotas.
         """
         if not scenario.enforce_social_reservations:
+            self.last_active_internships = dict(internships)
             return current_result, []
 
         events: List[DeReservationEvent] = []
@@ -153,7 +155,10 @@ class DeReservationManager:
                 )
 
         if not conversions_occurred:
+            self.last_active_internships = dict(internships)
             return current_result, []
+
+        self.last_active_internships = dict(active_internships)
 
         # 2. Execution depending on mode
         if mode == "rematch":

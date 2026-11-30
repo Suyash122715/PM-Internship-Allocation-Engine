@@ -1,0 +1,1642 @@
+{
+  "metadata": {
+    "title": "PMIS M5.2 Consolidated Experiment Comparison",
+    "timestamp": "2026-11-22T13:00:00+05:30",
+    "description": "Consolidated evaluation registry for M5.2 compatibility model development and controlled experimentation across 12 trials and 11 experiment IDs.",
+    "primary_selection_metric": "candidate_ndcg_at_5",
+    "tie_breaker_threshold": 0.001,
+    "tie_breaker_1": "internship_ndcg_at_5 (literal higher value)",
+    "tie_breaker_2": "overall_val_rmse (lowest)",
+    "tie_breaker_3": "pure_cpu_inference_latency",
+    "binary_relevance_threshold": 50.0,
+    "approved_feature_count": 12,
+    "canonical_train_pairs": 24545,
+    "canonical_val_pairs": 4988,
+    "quarantined_test_pairs": 5332,
+    "human_verified_ground_truth_count": 0
+  },
+  "canonical_validation_leaderboard": {
+    "BASELINE-UNTUNED": {
+      "experiment_id": "BASELINE-UNTUNED",
+      "model_family": "XGBoost Regressor (Original Default)",
+      "configuration_classification": "Untuned Default Baseline (lr=0.3, depth=6, n_estimators=100, no early stopping)",
+      "description": "Original untuned baseline from M5.0 (models/baseline/xgboost_model.json)",
+      "compatibility_status": "Superseded Baseline Reference",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24545,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (L2)",
+        "sample_weights": "(1.0, 1.0)",
+        "effective_sample_size_kish_ess": 24545
+      },
+      "hyperparameters": {
+        "lr": 0.3,
+        "depth": 6,
+        "n_estimators": 100,
+        "early_stopping": null
+      },
+      "training_duration_seconds": 0.8888,
+      "regression_metrics": {
+        "overall_val_rmse": 3.7488463852598546,
+        "overall_val_mae": 2.1342358589172363,
+        "overall_val_r2": 0.9627189636230469
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 1.1538739405856406,
+          "mae": 0.770865,
+          "r2": 0.996587
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 6.715397339836621,
+          "mae": 5.46086,
+          "r2": 0.213091
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric",
+        "ndcg_at_5": 0.9934373437226935
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric",
+        "ndcg_at_5": 0.9975765955353594
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.5,
+        "pred_max": 94.2,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 3650.0
+      }
+    },
+    "EXP-01": {
+      "experiment_id": "EXP-01",
+      "folder_name": "EXP-01-XGB-BASELINE",
+      "model_family": "XGBoost Regressor",
+      "library_version": "unknown",
+      "configuration_classification": "Tuned Reference Baseline (lr=0.07, depth=5, reg_lambda=4.0, early_stopping=15)",
+      "description": "Tuned XGBoost Benchmark Reference (OPT-01-BEST-TUNED replication)",
+      "compatibility_status": "Fully Compatible (Production Candidate)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24545,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (L2)",
+        "sample_weights": "(1.0, 1.0)",
+        "effective_sample_size_kish_ess": 24545
+      },
+      "hyperparameters": {
+        "tree_method": "hist",
+        "device": "cuda",
+        "random_state": 42,
+        "early_stopping_rounds": 15,
+        "max_depth": 5,
+        "learning_rate": 0.07,
+        "n_estimators": 300,
+        "min_child_weight": 3,
+        "subsample": 0.85,
+        "colsample_bytree": 0.85,
+        "reg_alpha": 0.3,
+        "reg_lambda": 4.0,
+        "gamma": 0.15
+      },
+      "training_duration_seconds": 2.819562699999551,
+      "regression_metrics": {
+        "overall_val_rmse": 3.691044284088785,
+        "overall_val_mae": 2.091566324234009,
+        "overall_val_r2": 0.9638597965240479,
+        "mean_residual": -0.09403308480978012,
+        "std_residual": 3.6898462772369385,
+        "max_abs_residual": 25.783172607421875
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 1.1397285073729153,
+          "mae": 0.7450448870658875,
+          "r2": 0.9966701865196228,
+          "cand_ndcg_at_5": 0.9995272695137141,
+          "int_ndcg_at_5": 0.9997843045805854
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 6.610324367580528,
+          "mae": 5.377079010009766,
+          "r2": 0.23752278089523315,
+          "cand_ndcg_at_5": 0.9339041957577923,
+          "int_ndcg_at_5": 0.9901889771292292
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9932021539709747,
+        "ndcg_at_10": 0.9951910075108658,
+        "rich_ndcg_at_5": 0.989129239337866,
+        "rich_ndcg_at_10": 0.9923944560286323,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": null
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9974949183001198,
+        "ndcg_at_10": 0.9977736192669862,
+        "rich_ndcg_at_5": 0.9937429354682468,
+        "rich_ndcg_at_10": 0.9958246292822164,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": null
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.695159912109375,
+        "pred_max": 93.99415588378906,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 3869.0930000029766,
+        "profile_2_candidate_batch50_ms": 4.387144999991506,
+        "profile_4_internship_batch500_ms": 4.200135999999475
+      },
+      "query_census": {}
+    },
+    "EXP-02": {
+      "experiment_id": "EXP-02",
+      "folder_name": "EXP-02-LGBM-REG",
+      "model_family": "LightGBM Regressor",
+      "library_version": "4.7.0",
+      "configuration_classification": "Track 1 Architecture Comparison (leaf-wise vs depth-wise)",
+      "description": "Leaf-wise LightGBM regressor on full 12 features",
+      "compatibility_status": "Fully Compatible (Production Candidate)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24545,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (L2)",
+        "sample_weights": "(1.0, 1.0)",
+        "effective_sample_size_kish_ess": 24545
+      },
+      "hyperparameters": {
+        "objective": "regression",
+        "metric": "rmse",
+        "learning_rate": 0.07,
+        "n_estimators": 300,
+        "max_depth": 5,
+        "num_leaves": 31,
+        "min_child_samples": 20,
+        "subsample": 0.85,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.85,
+        "reg_alpha": 0.3,
+        "reg_lambda": 4.0,
+        "random_state": 42,
+        "n_jobs": -1,
+        "verbose": -1
+      },
+      "training_duration_seconds": 1.3517651000001933,
+      "regression_metrics": {
+        "overall_val_rmse": 3.705149266923675,
+        "overall_val_mae": 2.118228123613218,
+        "overall_val_r2": 0.9635830381860598,
+        "mean_residual": -0.08498502638943732,
+        "std_residual": 3.704174487719853,
+        "max_abs_residual": 25.81460552843025
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 1.1864757186654655,
+          "mae": 0.7791994496549626,
+          "r2": 0.9963914610456426,
+          "cand_ndcg_at_5": 0.9994909773621372,
+          "int_ndcg_at_5": 0.9997743339426001
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 6.617395473344381,
+          "mae": 5.385458088071361,
+          "r2": 0.23589067443068756,
+          "cand_ndcg_at_5": 0.9349261005175005,
+          "int_ndcg_at_5": 0.9902755189042247
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9932678567024132,
+        "ndcg_at_10": 0.9951403685576148,
+        "rich_ndcg_at_5": 0.989253356078292,
+        "rich_ndcg_at_10": 0.9923275678493588,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": null
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9975079749319481,
+        "ndcg_at_10": 0.997802866074751,
+        "rich_ndcg_at_5": 0.9937628416840999,
+        "rich_ndcg_at_10": 0.9959654643540875,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": null
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.770594391599344,
+        "pred_max": 93.10977374682977,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 163.62000000299304,
+        "profile_2_candidate_batch50_ms": 0.38499700000102166,
+        "profile_4_internship_batch500_ms": 2.336864000008063
+      },
+      "query_census": {}
+    },
+    "EXP-03": {
+      "experiment_id": "EXP-03",
+      "folder_name": "EXP-03-CATBOOST-REG",
+      "model_family": "CatBoost Regressor",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 1 Architecture Comparison (oblivious vs depth-wise/leaf-wise)",
+      "description": "Oblivious tree CatBoost regressor on full 12 features",
+      "compatibility_status": "Fully Compatible (Production Candidate)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24545,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (RMSE)",
+        "sample_weights": "(1.0, 1.0)",
+        "effective_sample_size_kish_ess": 24545
+      },
+      "hyperparameters": {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 3.142175299999508,
+      "regression_metrics": {
+        "overall_val_rmse": 3.7131457319629844,
+        "overall_val_mae": 2.1014917822999206,
+        "overall_val_r2": 0.9634256781539092,
+        "mean_residual": -0.0905283228248563,
+        "std_residual": 3.7120420053605865,
+        "max_abs_residual": 25.45221001681341
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 1.1532734701830551,
+          "mae": 0.7480328796454382,
+          "r2": 0.9965905973711513,
+          "cand_ndcg_at_5": 0.9995384537059216,
+          "int_ndcg_at_5": 0.9997698407708988
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 6.647069682155143,
+          "mae": 5.403931504776859,
+          "r2": 0.2290223593242411,
+          "cand_ndcg_at_5": 0.934084289768191,
+          "int_ndcg_at_5": 0.9903158139524788
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9932296186275861,
+        "ndcg_at_10": 0.9951556244352,
+        "rich_ndcg_at_5": 0.9892211321755449,
+        "rich_ndcg_at_10": 0.9923831680838691,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": null
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9975141679548359,
+        "ndcg_at_10": 0.9978028662497131,
+        "rich_ndcg_at_5": 0.993736957207504,
+        "rich_ndcg_at_10": 0.9958933238010836,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": null
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.773330941122609,
+        "pred_max": 91.44898037325943,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 2088.012999993225,
+        "profile_2_candidate_batch50_ms": 2.1608110000306624,
+        "profile_4_internship_batch500_ms": 2.6608399999895482
+      },
+      "query_census": {}
+    },
+    "EXP-04a": {
+      "experiment_id": "EXP-04a",
+      "folder_name": "EXP-04a-LAMBDAMART-CAND",
+      "model_family": "LightGBM LambdaMART (LGBMRanker)",
+      "library_version": "4.7.0",
+      "configuration_classification": "Track 2 Directional Ranking Benchmark (qid = candidate_id)",
+      "description": "Candidate-centric LambdaMART optimizing candidate-side recommendation lists",
+      "compatibility_status": "Incompatible with M3.2 Single-Score (Relative Margin Benchmark)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24411,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Pairwise LambdaRank (NDCG loss)",
+        "sample_weights": "(1.0, 1.0)",
+        "effective_sample_size_kish_ess": 24411
+      },
+      "hyperparameters": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          5
+        ],
+        "learning_rate": 0.07,
+        "n_estimators": 300,
+        "max_depth": 5,
+        "num_leaves": 31,
+        "min_child_samples": 20,
+        "subsample": 0.85,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.85,
+        "reg_alpha": 0.3,
+        "reg_lambda": 4.0,
+        "random_state": 42,
+        "n_jobs": -1,
+        "verbose": -1
+      },
+      "training_duration_seconds": 0.7814634999999726,
+      "regression_metrics": {
+        "overall_val_rmse": "N/A (Pairwise ranking margins)",
+        "overall_val_mae": "N/A (Pairwise ranking margins)",
+        "overall_val_r2": "N/A (Pairwise ranking margins)",
+        "mean_residual": "N/A",
+        "std_residual": "N/A",
+        "max_abs_residual": "N/A",
+        "incompatibility_note": "LambdaMART outputs relative ranking logits/margins, not scalar compatibility scores in [0, 100]. Incompatible with M3.2 Deferred Acceptance."
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": "N/A (Ranking margins)",
+          "mae": "N/A",
+          "r2": "N/A",
+          "cand_ndcg_at_5": 0.9990531998705914,
+          "int_ndcg_at_5": null
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": "N/A (Ranking margins)",
+          "mae": "N/A",
+          "r2": "N/A",
+          "cand_ndcg_at_5": 0.933873607896508,
+          "int_ndcg_at_5": null
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9927708295598363,
+        "ndcg_at_10": 0.9948891537412091,
+        "rich_ndcg_at_5": 0.9885325943562007,
+        "rich_ndcg_at_10": 0.9920103705396851,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": 0.8937864913478876
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9954324716674634,
+        "ndcg_at_10": 0.9958287635954605,
+        "rich_ndcg_at_5": 0.9915565703073334,
+        "rich_ndcg_at_10": 0.9945165831996897,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": 0.7372510783336386
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_margin",
+        "pred_min": -2.1915678763628024,
+        "pred_max": 1.7344407036635037,
+        "violations_outside_0_100_count": 2979,
+        "violations_outside_0_100_pct": 59.723336006415394
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 140.7279999966704,
+        "profile_2_candidate_batch50_ms": 0.19966699999713455,
+        "profile_4_internship_batch500_ms": 0.31882499999937863
+      },
+      "query_census": {
+        "train": {
+          "total_candidates": 3933,
+          "singleton_queries_pruned": 134,
+          "valid_multi_item_queries": 3799,
+          "rich_queries_gte5": 2313,
+          "total_pairs_before_pruning": 24545,
+          "total_pairs_after_pruning": 24411,
+          "group_size_min": 2,
+          "group_size_max": 68,
+          "group_size_median": 5.0,
+          "group_size_mean": 6.42563832587523
+        },
+        "validation": {
+          "total_candidates": 787,
+          "singleton_queries_filtered": 40,
+          "valid_multi_item_queries": 747,
+          "rich_queries_gte5": 455,
+          "total_pairs_before_filtering": 4988,
+          "total_pairs_after_filtering": 4948,
+          "group_size_min": 2,
+          "group_size_max": 56,
+          "group_size_median": 5.0,
+          "group_size_mean": 6.623828647925033
+        }
+      }
+    },
+    "EXP-04b": {
+      "experiment_id": "EXP-04b",
+      "folder_name": "EXP-04b-LAMBDAMART-INT",
+      "model_family": "LightGBM LambdaMART (Internship-Centric LGBMRanker)",
+      "library_version": "4.7.0",
+      "configuration_classification": "Track 2 Directional Ranking Benchmark (qid = internship_id)",
+      "description": "Internship-centric LambdaMART optimizing employer-side applicant screening lists",
+      "compatibility_status": "Incompatible with M3.2 Single-Score (Relative Margin Benchmark)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24049,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Pairwise LambdaRank (NDCG loss)",
+        "sample_weights": "(1.0, 1.0)",
+        "effective_sample_size_kish_ess": 24049
+      },
+      "hyperparameters": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          5
+        ],
+        "learning_rate": 0.07,
+        "n_estimators": 300,
+        "max_depth": 5,
+        "num_leaves": 31,
+        "min_child_samples": 20,
+        "subsample": 0.85,
+        "subsample_freq": 1,
+        "colsample_bytree": 0.85,
+        "reg_alpha": 0.3,
+        "reg_lambda": 4.0,
+        "random_state": 42,
+        "n_jobs": -1,
+        "verbose": -1
+      },
+      "training_duration_seconds": 1.9523230000004332,
+      "regression_metrics": {
+        "overall_val_rmse": "N/A (Pairwise ranking margins)",
+        "overall_val_mae": "N/A (Pairwise ranking margins)",
+        "overall_val_r2": "N/A (Pairwise ranking margins)",
+        "mean_residual": "N/A",
+        "std_residual": "N/A",
+        "max_abs_residual": "N/A",
+        "incompatibility_note": "LambdaMART outputs relative ranking logits/margins, not scalar compatibility scores in [0, 100]. Incompatible with M3.2 Deferred Acceptance."
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": "N/A (Ranking margins)",
+          "mae": "N/A",
+          "r2": "N/A",
+          "cand_ndcg_at_5": null,
+          "int_ndcg_at_5": 0.9995255535173945
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": "N/A (Ranking margins)",
+          "mae": "N/A",
+          "r2": "N/A",
+          "cand_ndcg_at_5": null,
+          "int_ndcg_at_5": 0.9909955335254471
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9929584679825361,
+        "ndcg_at_10": 0.9949182026048697,
+        "rich_ndcg_at_5": 0.9888310439376243,
+        "rich_ndcg_at_10": 0.9920484544054997,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": 0.9009414572384384
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9974903430630703,
+        "ndcg_at_10": 0.9977393278612171,
+        "rich_ndcg_at_5": 0.993734000393902,
+        "rich_ndcg_at_10": 0.9955937360091093,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": 0.8091350672097988
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_margin",
+        "pred_min": -4.617426506593085,
+        "pred_max": 3.923892048278346,
+        "violations_outside_0_100_count": 3488,
+        "violations_outside_0_100_pct": 69.92782678428227
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 207.40899999509566,
+        "profile_2_candidate_batch50_ms": 0.4831540000031964,
+        "profile_4_internship_batch500_ms": 2.7138380000087636
+      },
+      "query_census": {
+        "train": {
+          "total_internships": 3164,
+          "singleton_queries_pruned": 496,
+          "valid_multi_item_queries": 2668,
+          "rich_queries_gte5": 1931,
+          "total_pairs_before_pruning": 24545,
+          "total_pairs_after_pruning": 24049,
+          "group_size_min": 2,
+          "group_size_max": 47,
+          "group_size_median": 9.0,
+          "group_size_mean": 9.013868065967017
+        },
+        "validation": {
+          "total_internships": 2164,
+          "singleton_queries_filtered": 827,
+          "valid_multi_item_queries": 1337,
+          "rich_queries_gte5": 179,
+          "total_pairs_before_filtering": 4988,
+          "total_pairs_after_filtering": 4161,
+          "group_size_min": 2,
+          "group_size_max": 15,
+          "group_size_median": 3.0,
+          "group_size_mean": 3.112191473448018
+        }
+      }
+    },
+    "EXP-05": {
+      "experiment_id": "EXP-05",
+      "folder_name": "EXP-05-CATBOOST-HUBER",
+      "model_family": "CatBoost Regressor (Huber Loss)",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 2 Loss Function Exploration (Huber delta=3.0 vs L2 parent EXP-03)",
+      "description": "Oblivious tree CatBoost regressor with Huber loss (delta=3.0) on full 12 features",
+      "compatibility_status": "Fully Compatible (Production Candidate)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24545,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Huber Loss (delta=3.0)",
+        "sample_weights": "(1.0, 1.0)",
+        "effective_sample_size_kish_ess": 24545
+      },
+      "hyperparameters": {
+        "loss_function": "Huber:delta=3.0",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 3.5915375000004133,
+      "regression_metrics": {
+        "overall_val_rmse": 29.27137021824166,
+        "overall_val_mae": 7.88501221644606,
+        "overall_val_r2": -1.272889897812791,
+        "mean_residual": -0.3718372190547842,
+        "std_residual": 29.269008379784417,
+        "max_abs_residual": 392.4817559447653
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 32.98945030807547,
+          "mae": 7.885964806051891,
+          "r2": -1.7897407519737052,
+          "cand_ndcg_at_5": 0.987622891508303,
+          "int_ndcg_at_5": 0.9906196437893747
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 17.08729833955217,
+          "mae": 7.882687897807833,
+          "r2": -4.0948115457962055,
+          "cand_ndcg_at_5": 0.9249669648392344,
+          "int_ndcg_at_5": 0.9887049696721977
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.981583766046224,
+        "ndcg_at_10": 0.9866811241863276,
+        "rich_ndcg_at_5": 0.9736857540475422,
+        "rich_ndcg_at_10": 0.9820543837852507,
+        "precision_at_5": 0.5982820169567157,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9115838504703043,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": 0.8075382873547998
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9901628142879689,
+        "ndcg_at_10": 0.9910408801261986,
+        "rich_ndcg_at_5": 0.9754878507980359,
+        "rich_ndcg_at_10": 0.982046364908166,
+        "precision_at_5": 0.6184492645225629,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9907471819823263,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": 0.6661713447347096
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": -173.33322851394627,
+        "pred_max": 422.7317559447653,
+        "violations_outside_0_100_count": 155,
+        "violations_outside_0_100_pct": 3.107457898957498
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 2066.1760000075446,
+        "profile_2_candidate_batch50_ms": 2.1449790000042412,
+        "profile_4_internship_batch500_ms": 2.3947790000056557
+      },
+      "query_census": {}
+    },
+    "EXP-06": {
+      "experiment_id": "EXP-06",
+      "folder_name": "EXP-06-SYNTHETIC-ONLY",
+      "model_family": "CatBoost Regressor (Synthetic-Only)",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 3 Controlled Provenance Weighting (w=(1.0, 0.0))",
+      "description": "Oblivious tree CatBoost regressor trained exclusively on synthetic rubric pairs (N=17,711)",
+      "compatibility_status": "Provenance Isolation Diagnostic (Synthetic Only)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 17711,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (RMSE)",
+        "sample_weights": "(1.0, 0.0)",
+        "effective_sample_size_kish_ess": 17711
+      },
+      "hyperparameters": {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 2.1074902000000293,
+      "regression_metrics": {
+        "overall_val_rmse": 5.815792846461026,
+        "overall_val_mae": 2.941461923950829,
+        "overall_val_r2": 0.9102756850824998,
+        "mean_residual": 1.3734005287562674,
+        "std_residual": 5.651302276516382,
+        "max_abs_residual": 36.1754883928333
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 1.07285219609584,
+          "mae": 0.692337038831308,
+          "r2": 0.9970495145492871,
+          "cand_ndcg_at_5": 0.9995771987200802,
+          "int_ndcg_at_5": 0.9997880143261743
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 10.65571146628649,
+          "mae": 8.42932664364246,
+          "r2": -0.9812816828724984,
+          "cand_ndcg_at_5": 0.9308769736989481,
+          "int_ndcg_at_5": 0.9881525305288844
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9929554902843084,
+        "ndcg_at_10": 0.9951040571504856,
+        "rich_ndcg_at_5": 0.9886487214208143,
+        "rich_ndcg_at_10": 0.9921761487813293,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": 0.9084701591393175
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9970118592541208,
+        "ndcg_at_10": 0.9973011021565421,
+        "rich_ndcg_at_5": 0.993133520553759,
+        "rich_ndcg_at_10": 0.9952939549701683,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": 0.7911553740386021
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.759564790889861,
+        "pred_max": 96.6430647306307,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 2048.140999995667,
+        "profile_2_candidate_batch50_ms": 2.235552000001917,
+        "profile_4_internship_batch500_ms": 2.5829479999993055
+      },
+      "query_census": {}
+    },
+    "EXP-07": {
+      "experiment_id": "EXP-07",
+      "folder_name": "EXP-07-LLM-ONLY",
+      "model_family": "CatBoost Regressor (LLM-Only)",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 3 Controlled Provenance Weighting (w=(0.0, 1.0))",
+      "description": "Oblivious tree CatBoost regressor trained exclusively on LLM heuristic pairs (N=6,834)",
+      "compatibility_status": "Provenance Isolation Diagnostic (LLM Only)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 6834,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (RMSE)",
+        "sample_weights": "(0.0, 1.0)",
+        "effective_sample_size_kish_ess": 6834
+      },
+      "hyperparameters": {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 0.9616074000005028,
+      "regression_metrics": {
+        "overall_val_rmse": 23.2704951875226,
+        "overall_val_mae": 17.961223284711526,
+        "overall_val_r2": -0.43649309636508704,
+        "mean_residual": -15.074728062930474,
+        "std_residual": 17.727620260520272,
+        "max_abs_residual": 54.72651289560524
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 27.30274431990411,
+          "mae": 23.114963173053372,
+          "r2": -0.9108486619207083,
+          "cand_ndcg_at_5": 0.952290883375856,
+          "int_ndcg_at_5": 0.9658926540504651
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 6.628848129666692,
+          "mae": 5.386097957157418,
+          "r2": 0.2332435138564788,
+          "cand_ndcg_at_5": 0.9358490024971279,
+          "int_ndcg_at_5": 0.9902141091459258
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9507061237730872,
+        "ndcg_at_10": 0.962429408800034,
+        "rich_ndcg_at_5": 0.9345987049776447,
+        "rich_ndcg_at_10": 0.9538455047911159,
+        "precision_at_5": 0.5902498884426595,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9013162105676279,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": 0.5241598448310574
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9716956040695018,
+        "ndcg_at_10": 0.9726201989779956,
+        "rich_ndcg_at_5": 0.9490196827103284,
+        "rich_ndcg_at_10": 0.9559257351832697,
+        "precision_at_5": 0.6191972076788831,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9922893438385799,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": 0.36250225649678147
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 63.33958492842675,
+        "pred_max": 82.15138275090742,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 2104.29099999601,
+        "profile_2_candidate_batch50_ms": 2.0465800000056333,
+        "profile_4_internship_batch500_ms": 2.332575000000361
+      },
+      "query_census": {}
+    },
+    "EXP-08": {
+      "experiment_id": "EXP-08",
+      "folder_name": "EXP-08-LLM-WEIGHT-050",
+      "model_family": "CatBoost Regressor (Down-Weight LLM 0.50)",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 3 Controlled Provenance Weighting (w=(1.0, 0.5))",
+      "description": "Oblivious tree CatBoost regressor with LLM heuristic cohort down-weighted to 0.50",
+      "compatibility_status": "Fully Compatible (Production Candidate)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24545,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (RMSE)",
+        "sample_weights": "(1.0, 0.5)",
+        "effective_sample_size_kish_ess": 22987
+      },
+      "hyperparameters": {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 3.7815554999997403,
+      "regression_metrics": {
+        "overall_val_rmse": 3.705389728382613,
+        "overall_val_mae": 2.0886883639709444,
+        "overall_val_r2": 0.9635783111646665,
+        "mean_residual": -0.09293178172760735,
+        "std_residual": 3.704224172906968,
+        "max_abs_residual": 25.30423301043885
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 1.1181984152531832,
+          "mae": 0.7312859146612439,
+          "r2": 0.9967948273131484,
+          "cand_ndcg_at_5": 0.9995542119229621,
+          "int_ndcg_at_5": 0.9997792146620113
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 6.64680401974703,
+          "mae": 5.4007503402866135,
+          "r2": 0.22908398518147355,
+          "cand_ndcg_at_5": 0.9336212192921178,
+          "int_ndcg_at_5": 0.990334758818855
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.993199224681435,
+        "ndcg_at_10": 0.9951905845346681,
+        "rich_ndcg_at_5": 0.9891204092254438,
+        "rich_ndcg_at_10": 0.9923897406767956,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": 0.9050560814541854
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9975258254219465,
+        "ndcg_at_10": 0.9978211585760645,
+        "rich_ndcg_at_5": 0.9937822992947,
+        "rich_ndcg_at_10": 0.9959882234681979,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": 0.8035632176045587
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.781353046242394,
+        "pred_max": 93.16596013826418,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 3433.554000002914,
+        "profile_2_candidate_batch50_ms": 3.178238999989844,
+        "profile_4_internship_batch500_ms": 2.9099130000031437
+      },
+      "query_census": {}
+    },
+    "EXP-09": {
+      "experiment_id": "EXP-09",
+      "folder_name": "EXP-09-LLM-WEIGHT-025",
+      "model_family": "CatBoost Regressor (Down-Weight LLM 0.25)",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 3 Controlled Provenance Weighting (w=(1.0, 0.25))",
+      "description": "Oblivious tree CatBoost regressor with LLM heuristic cohort down-weighted to 0.25",
+      "compatibility_status": "Fully Compatible (Production Candidate)",
+      "dataset_split": {
+        "split_name": "Split A (Canonical Random-Hash)",
+        "train_sample_count": 24545,
+        "val_sample_count": 4988
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (RMSE)",
+        "sample_weights": "(1.0, 0.25)",
+        "effective_sample_size_kish_ess": 20791
+      },
+      "hyperparameters": {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 2.572912699999506,
+      "regression_metrics": {
+        "overall_val_rmse": 3.7036356440446863,
+        "overall_val_mae": 2.071978707914619,
+        "overall_val_r2": 0.9636127861306216,
+        "mean_residual": -0.07407006757104982,
+        "std_residual": 3.7028948957441825,
+        "max_abs_residual": 25.498413575405863
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 3538,
+          "rmse": 1.102466653486613,
+          "mae": 0.7092619859733178,
+          "r2": 0.9968843790700342,
+          "cand_ndcg_at_5": 0.9995307800257631,
+          "int_ndcg_at_5": 0.999791622478796
+        },
+        "llm_heuristic": {
+          "count": 1450,
+          "rmse": 6.649852523372366,
+          "mae": 5.397007509451393,
+          "r2": 0.22837667406005036,
+          "cand_ndcg_at_5": 0.9337014407658396,
+          "int_ndcg_at_5": 0.9903517233486913
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 747,
+        "rich_queries_gte5_count": 455,
+        "ndcg_at_5": 0.9931857834705898,
+        "ndcg_at_10": 0.9951172642558749,
+        "rich_ndcg_at_5": 0.9891147824612911,
+        "rich_ndcg_at_10": 0.9922858069593304,
+        "precision_at_5": 0.6055109326193664,
+        "precision_at_10": 0.5474262127876586,
+        "recall_at_5": 0.9256019248533424,
+        "recall_at_10": 0.9627899926796888,
+        "spearman_rho": 0.9092304316338884
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 1337,
+        "rich_queries_gte5_count": 179,
+        "ndcg_at_5": 0.9975393204425183,
+        "ndcg_at_10": 0.9978383692426592,
+        "rich_ndcg_at_5": 0.9938035242624749,
+        "rich_ndcg_at_10": 0.996037201613249,
+        "precision_at_5": 0.6196459735726751,
+        "precision_at_10": 0.6156649570823093,
+        "recall_at_5": 0.9928552747950031,
+        "recall_at_10": 0.9994983793795339,
+        "spearman_rho": 0.8040585617294506
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.770275461306916,
+        "pred_max": 92.90477545830628,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 2302.949000004446,
+        "profile_2_candidate_batch50_ms": 2.181246000000101,
+        "profile_4_internship_batch500_ms": 2.525182000008499
+      },
+      "query_census": {}
+    }
+  },
+  "supplementary_split_diagnostics": {
+    "EXP-10": {
+      "experiment_id": "EXP-10",
+      "folder_name": "EXP-10-INTERNSHIP-DISJOINT",
+      "model_family": "CatBoost Regressor (Internship-Disjoint Supplementary Evaluation)",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 4 Split Generalisation Diagnostic (Internship-Disjoint)",
+      "description": "Oblivious tree CatBoost regressor evaluated on unseen internships (internship-disjoint split N=23,744/5,789)",
+      "compatibility_status": "Supplementary Generalization Diagnostic (Internship-Disjoint)",
+      "dataset_split": {
+        "split_name": "Split B (Internship-Disjoint)",
+        "train_sample_count": 23744,
+        "val_sample_count": 5789
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (RMSE)",
+        "sample_weights": "unweighted (1.0, 1.0) - parent model configuration",
+        "effective_sample_size_kish_ess": 23744
+      },
+      "hyperparameters": {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 3.775858999997581,
+      "regression_metrics": {
+        "overall_val_rmse": 3.6919814299892124,
+        "overall_val_mae": 2.0640385469204845,
+        "overall_val_r2": 0.9643525952373369,
+        "mean_residual": 0.03517189426892135,
+        "std_residual": 3.691813892551834,
+        "max_abs_residual": 23.87551821031377
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 4107,
+          "rmse": 1.132601445065519,
+          "mae": 0.7378300865057887,
+          "r2": 0.9966845926704366,
+          "cand_ndcg_at_5": 0.9998284631951295,
+          "int_ndcg_at_5": 0.9988473469985052
+        },
+        "llm_heuristic": {
+          "count": 1682,
+          "rmse": 6.616731740169248,
+          "mae": 5.302289526066238,
+          "r2": 0.2909169600911231,
+          "cand_ndcg_at_5": 0.9798840492069221,
+          "int_ndcg_at_5": 0.9826560856300378
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 1373,
+        "rich_queries_gte5_count": 166,
+        "ndcg_at_5": 0.9952091451701842,
+        "ndcg_at_10": 0.9967008091552468,
+        "rich_ndcg_at_5": 0.9713337398237778,
+        "rich_ndcg_at_10": 0.9836714184472178,
+        "precision_at_5": 0.6076960427288177,
+        "precision_at_10": 0.6075018208302986,
+        "recall_at_5": 0.9641002577669244,
+        "recall_at_10": 0.9974033374033374,
+        "spearman_rho": 0.8029528892924785
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 560,
+        "rich_queries_gte5_count": 401,
+        "ndcg_at_5": 0.9910986719150244,
+        "ndcg_at_10": 0.9934614328035719,
+        "rich_ndcg_at_5": 0.9904831306304795,
+        "rich_ndcg_at_10": 0.9937827468339375,
+        "precision_at_5": 0.9617857142857141,
+        "precision_at_10": 0.8313201530612245,
+        "recall_at_5": 0.8062639523691146,
+        "recall_at_10": 0.967258630361812,
+        "spearman_rho": 0.7175595455404261
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.705147909088026,
+        "pred_max": 91.93812963719748,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 2054.497999997693,
+        "profile_2_candidate_batch50_ms": 2.356115000002319,
+        "profile_4_internship_batch500_ms": 2.9226030000063474
+      },
+      "query_census": {
+        "candidate_centric": {
+          "train": {
+            "total_queries": 4668,
+            "singleton_queries": 332,
+            "multi_item_queries": 4336,
+            "rich_queries_gte5": 1954,
+            "group_size_mean": 5.086546700942588,
+            "group_size_median": 4.0
+          },
+          "validation": {
+            "total_queries": 3033,
+            "singleton_queries": 1660,
+            "multi_item_queries": 1373,
+            "rich_queries_gte5": 166,
+            "group_size_mean": 1.9086712825585228,
+            "group_size_median": 1.0
+          }
+        },
+        "internship_centric": {
+          "train": {
+            "total_queries": 2592,
+            "singleton_queries": 369,
+            "multi_item_queries": 2223,
+            "rich_queries_gte5": 1643,
+            "group_size_mean": 9.160493827160494,
+            "group_size_median": 9.0
+          },
+          "validation": {
+            "total_queries": 649,
+            "singleton_queries": 89,
+            "multi_item_queries": 560,
+            "rich_queries_gte5": 401,
+            "group_size_mean": 8.919876733436055,
+            "group_size_median": 8.0
+          }
+        }
+      }
+    },
+    "EXP-11": {
+      "experiment_id": "EXP-11",
+      "folder_name": "EXP-11-BLOCK-DISJOINT",
+      "model_family": "CatBoost Regressor (Bipartite Block-Disjoint Supplementary Evaluation)",
+      "library_version": "1.2.10",
+      "configuration_classification": "Track 4 Split Generalisation Diagnostic (Block-Disjoint)",
+      "description": "Oblivious tree CatBoost regressor evaluated under dual cold-start market conditions (N=19,050/1,151)",
+      "compatibility_status": "Supplementary Generalization Diagnostic (Bipartite Block-Disjoint)",
+      "dataset_split": {
+        "split_name": "Split C (Block-Disjoint)",
+        "train_sample_count": 19050,
+        "val_sample_count": 1151
+      },
+      "features": {
+        "count": 12,
+        "feature_list": [
+          "skill_overlap_ratio",
+          "education_tier_delta",
+          "is_education_eligible",
+          "location_distance_km",
+          "is_same_district",
+          "is_same_state",
+          "is_role_family_match",
+          "willing_to_relocate",
+          "experience_months",
+          "gpa_or_percentage",
+          "is_remote",
+          "total_openings"
+        ]
+      },
+      "loss_and_weights": {
+        "loss_function": "Squared Error (RMSE)",
+        "sample_weights": "unweighted (1.0, 1.0) - parent model configuration",
+        "effective_sample_size_kish_ess": 19050
+      },
+      "hyperparameters": {
+        "loss_function": "RMSE",
+        "eval_metric": "RMSE",
+        "iterations": 300,
+        "learning_rate": 0.07,
+        "depth": 5,
+        "l2_leaf_reg": 4.0,
+        "random_seed": 42,
+        "early_stopping_rounds": 15,
+        "thread_count": -1,
+        "verbose": false
+      },
+      "training_duration_seconds": 3.1337173000000007,
+      "regression_metrics": {
+        "overall_val_rmse": 3.7164585642701184,
+        "overall_val_mae": 1.9868228218855541,
+        "overall_val_r2": 0.9647269229152855,
+        "mean_residual": 0.11901139508680056,
+        "std_residual": 3.7145525366827434,
+        "max_abs_residual": 23.399022356567897
+      },
+      "provenance_breakdown": {
+        "synthetic_pmis": {
+          "count": 849,
+          "rmse": 1.1322725222998953,
+          "mae": 0.7528238379442187,
+          "r2": 0.9967449309071974,
+          "cand_ndcg_at_5": 0.999832285779514,
+          "int_ndcg_at_5": 0.9998727346286953
+        },
+        "llm_heuristic": {
+          "count": 302,
+          "rmse": 7.002656331189461,
+          "mae": 5.45591268071401,
+          "r2": 0.2793505959486047,
+          "cand_ndcg_at_5": 0.9808888602466194,
+          "int_ndcg_at_5": 0.9907902164068975
+        }
+      },
+      "candidate_ranking_metrics": {
+        "orientation": "candidate_centric (recommend internships to candidate)",
+        "evaluated_queries_count": 271,
+        "rich_queries_gte5_count": 27,
+        "ndcg_at_5": 0.9957080713646034,
+        "ndcg_at_10": 0.9966874728593398,
+        "rich_ndcg_at_5": 0.971902457636579,
+        "rich_ndcg_at_10": 0.9817327467133781,
+        "precision_at_5": 0.6223862238622386,
+        "precision_at_10": 0.6223862238622386,
+        "recall_at_5": 0.9694020954890521,
+        "recall_at_10": 0.9976378693769998,
+        "spearman_rho": 0.8016272777581491
+      },
+      "internship_ranking_metrics": {
+        "orientation": "internship_centric (rank candidates for internship)",
+        "evaluated_queries_count": 299,
+        "rich_queries_gte5_count": 51,
+        "ndcg_at_5": 0.9977767688852033,
+        "ndcg_at_10": 0.9979894329591428,
+        "rich_ndcg_at_5": 0.9958060313975532,
+        "rich_ndcg_at_10": 0.9970528266545702,
+        "precision_at_5": 0.6210144927536232,
+        "precision_at_10": 0.6090884960450178,
+        "recall_at_5": 0.9922599750185958,
+        "recall_at_10": 0.9991158267020336,
+        "spearman_rho": 0.8195723708513557
+      },
+      "prediction_contract_audit": {
+        "prediction_column": "predicted_score",
+        "pred_min": 10.818028844510827,
+        "pred_max": 90.19634461994511,
+        "violations_outside_0_100_count": 0,
+        "violations_outside_0_100_pct": 0.0
+      },
+      "cpu_inference_latency": {
+        "profile_1_single_pair_us": 2584.7840000000133,
+        "profile_2_candidate_batch50_ms": 2.556500000000028,
+        "profile_4_internship_batch500_ms": 3.521539000000189
+      },
+      "query_census": {
+        "candidate_centric": {
+          "train": {
+            "total_queries": 3734,
+            "singleton_queries": 272,
+            "multi_item_queries": 3462,
+            "rich_queries_gte5": 1563,
+            "group_size_mean": 5.101767541510444,
+            "group_size_median": 4.0
+          },
+          "validation": {
+            "total_queries": 626,
+            "singleton_queries": 355,
+            "multi_item_queries": 271,
+            "rich_queries_gte5": 27,
+            "group_size_mean": 1.8386581469648562,
+            "group_size_median": 1.0
+          }
+        },
+        "internship_centric": {
+          "train": {
+            "total_queries": 2500,
+            "singleton_queries": 414,
+            "multi_item_queries": 2086,
+            "rich_queries_gte5": 1543,
+            "group_size_mean": 7.62,
+            "group_size_median": 7.0
+          },
+          "validation": {
+            "total_queries": 453,
+            "singleton_queries": 154,
+            "multi_item_queries": 299,
+            "rich_queries_gte5": 51,
+            "group_size_mean": 2.54083885209713,
+            "group_size_median": 2.0
+          }
+        }
+      }
+    }
+  }
+}

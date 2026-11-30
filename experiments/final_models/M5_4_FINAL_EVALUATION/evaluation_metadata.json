@@ -1,0 +1,31 @@
+{
+  "milestone": "M5.4",
+  "timestamp_utc": "2026-11-22 17:53:57 UTC",
+  "selected_model": "EXP-09 (CatBoost Regressor, w_LLM=0.25)",
+  "reference_model": "EXP-03 (CatBoost Regressor, w_LLM=1.00)",
+  "test_partition": {
+    "file": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\data\\processed\\canonical\\splits\\test_pairs.parquet",
+    "sha256": "04db18a93cfc9754acc669b1522ee8be7225124b6cf8a90a4a6c2ec63595fb94",
+    "sample_count": 5332,
+    "candidate_count": 838,
+    "internship_count": 2158
+  },
+  "hardware_environment": {
+    "python_version": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
+    "platform": "win32"
+  },
+  "test_inference_runtime": {
+    "total_seconds": 0.017468199999711942,
+    "latency_us_per_pair": 3.276106526577634
+  },
+  "output_artifacts": {
+    "predictions": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\test_predictions.parquet",
+    "metrics": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\test_metrics.json",
+    "ranking": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\ranking_metrics.json",
+    "provenance": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\provenance_metrics.json",
+    "density": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\query_density_metrics.json",
+    "residual": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\residual_analysis.json",
+    "exp03_comparison": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\exp03_vs_exp09_test_comparison.json",
+    "bootstrap_ci": "c:\\Users\\suyas\\OneDrive\\Desktop\\pmis\\experiments\\final_models\\M5_4_FINAL_EVALUATION\\bootstrap_confidence_intervals.json"
+  }
+}

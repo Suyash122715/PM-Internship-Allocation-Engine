@@ -1,0 +1,36 @@
+{
+  "bootstrap_iterations": 1000,
+  "confidence_level": 0.95,
+  "seed": 42,
+  "resampling_units": {
+    "rmse_mae": "candidate_clustered_pairs",
+    "candidate_ndcg_at_5": "candidate_queries (N=811)",
+    "internship_ndcg_at_5": "internship_queries (N=1,404)"
+  },
+  "metrics": {
+    "rmse": {
+      "mean": 3.860123807416283,
+      "std": 0.20927455596339484,
+      "ci_95_lower": 3.4461616028217743,
+      "ci_95_upper": 4.254559310778686
+    },
+    "mae": {
+      "mean": 2.1648036237757085,
+      "std": 0.15629694642714584,
+      "ci_95_lower": 1.8570225727133507,
+      "ci_95_upper": 2.4817333558071177
+    },
+    "candidate_ndcg_at_5": {
+      "mean": 0.9935950425610983,
+      "std": 0.0008609544178393383,
+      "ci_95_lower": 0.9918363676725915,
+      "ci_95_upper": 0.9951717674884609
+    },
+    "internship_ndcg_at_5": {
+      "mean": 0.997165918927373,
+      "std": 0.0002432402575649082,
+      "ci_95_lower": 0.9966525524731044,
+      "ci_95_upper": 0.9976530443315168
+    }
+  }
+}

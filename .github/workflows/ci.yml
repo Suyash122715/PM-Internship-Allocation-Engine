@@ -1,0 +1,376 @@
+name: PMIS CI — Full Regression + PostgreSQL Integration
+
+on:
+  push:
+    branches: ["main", "release/**", "hotfix/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: "3.12"
+  # Non-secret CI defaults; actual production secrets are injected via GitHub Secrets
+  PMIS_ENV: "test"
+  DATABASE_URL: "sqlite:///pmis_ci.db"
+  TEST_DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/pmis_test"
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────────────────
+  # JOB 1: Lint & Static Analysis
+  # ─────────────────────────────────────────────────────────────────────────────
+  lint:
+    name: Lint / Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install flake8 mypy types-requests
+
+      - name: Run flake8 (style + unused imports)
+        run: |
+          flake8 src/ tests/ \
+            --max-line-length=120 \
+            --extend-ignore=E203,W503 \
+            --exclude=src/allocation/__pycache__,src/models/__pycache__ \
+            --count --statistics
+        continue-on-error: true  # Lint warnings are reported but do not block
+
+      - name: Check for obvious type errors with mypy (lenient)
+        run: |
+          mypy src/api/ src/database/ src/workers/ \
+            --ignore-missing-imports \
+            --no-strict-optional \
+            --warn-redundant-casts \
+            --no-error-summary
+        continue-on-error: true
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # JOB 2: Unit Tests (SQLite — no external services needed)
+  # ─────────────────────────────────────────────────────────────────────────────
+  unit-tests:
+    name: Unit Tests (SQLite)
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: |
+          python -m pytest tests/unit/ \
+            -v \
+            --tb=short \
+            --junitxml=reports/unit-results.xml \
+            -p no:warnings
+        env:
+          PMIS_ENV: test
+          DATABASE_URL: sqlite:///pmis_ci_unit.db
+
+      - name: Upload unit test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-results
+          path: reports/unit-results.xml
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # JOB 3: PostgreSQL Integration Tests (live PostgreSQL 16 service)
+  # ─────────────────────────────────────────────────────────────────────────────
+  postgres-integration:
+    name: PostgreSQL Integration Tests (live PG 16)
+    runs-on: ubuntu-latest
+    needs: unit-tests
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pmis_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies (including psycopg3)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install "psycopg[binary]"
+
+      - name: Wait for PostgreSQL to be healthy
+        run: |
+          until pg_isready -h localhost -p 5432 -U postgres -d pmis_test; do
+            echo "Waiting for PostgreSQL..."
+            sleep 2
+          done
+          echo "PostgreSQL is ready."
+
+      - name: Run Alembic migrations on fresh PostgreSQL database
+        run: |
+          python -m alembic upgrade head
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
+
+      - name: Confirm migration applied
+        run: |
+          python -m alembic current
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
+
+      - name: Run PostgreSQL integration tests (MUST NOT SKIP)
+        run: |
+          python -m pytest tests/integration/test_postgresql_production_integration.py \
+            tests/integration/test_m6_stage3_1_5_pg_concurrency.py \
+            -v \
+            --tb=long \
+            --junitxml=reports/pg-integration-results.xml \
+            -p no:warnings
+        env:
+          PMIS_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
+
+      - name: Confirm no PostgreSQL tests were skipped (gate)
+        run: |
+          python -c "
+          import xml.etree.ElementTree as ET
+          tree = ET.parse('reports/pg-integration-results.xml')
+          root = tree.getroot()
+          skipped = int(root.get('skipped', 0))
+          if skipped > 0:
+              print(f'GATE FAIL: {skipped} PostgreSQL test(s) were skipped.')
+              import sys; sys.exit(1)
+          print(f'GATE PASS: 0 skipped. All PostgreSQL tests executed.')
+          "
+
+      - name: Upload PostgreSQL test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pg-integration-results
+          path: reports/pg-integration-results.xml
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # JOB 4: Full Regression Suite
+  # ─────────────────────────────────────────────────────────────────────────────
+  full-regression:
+    name: Full Regression Suite
+    runs-on: ubuntu-latest
+    needs: postgres-integration
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pmis_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install all dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install "psycopg[binary]"
+
+      - name: Run Alembic migrations
+        run: python -m alembic upgrade head
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
+
+      - name: Run full regression suite
+        run: |
+          python -m pytest tests/ \
+            -v \
+            --tb=short \
+            --junitxml=reports/full-regression-results.xml \
+            -p no:warnings
+        env:
+          PMIS_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
+
+      - name: Upload full regression results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-regression-results
+          path: reports/full-regression-results.xml
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # JOB 5: Protected Asset Hash Verification (independent of DB environment)
+  # ─────────────────────────────────────────────────────────────────────────────
+  hash-verification:
+    name: Protected Asset Hash Verification
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Verify all 7 protected asset SHA-256 hashes
+        run: |
+          python - <<'PYEOF'
+          import hashlib
+          import sys
+          from pathlib import Path
+
+          PROTECTED_ASSETS = {
+              "EXP-09 Model": (
+                  "experiments/final_models/EXP-09-LLM-WEIGHT-025/model.cbm",
+                  "f2f3c88ff920851dbe133a60b1a48ce50b1b40744d83666fe08396bd7f94cdb9",
+              ),
+              "EXP-09 Preprocessor": (
+                  "experiments/final_models/EXP-09-LLM-WEIGHT-025/preprocessor.joblib",
+                  "00481da4905c7151cb3535bc24bbfa3e49b78f043667a6d9881d34597e4fd32c",
+              ),
+              "Test Split Pairs": (
+                  "data/processed/canonical/splits/test_pairs.parquet",
+                  "04db18a93cfc9754acc669b1522ee8be7225124b6cf8a90a4a6c2ec63595fb94",
+              ),
+              "Train Split Pairs": (
+                  "data/processed/canonical/splits/train_pairs.parquet",
+                  "40b1faa7228525b31fa3ca142221eacd9dc6599ba896a81568d3e4db98f94988",
+              ),
+              "Val Split Pairs": (
+                  "data/processed/canonical/splits/val_pairs.parquet",
+                  "d830c3b3d649a57f785ca86163fb704b24cccbd3607a99c5757e08211efeb76b",
+              ),
+              "Candidates Canonical": (
+                  "data/processed/canonical/candidates.parquet",
+                  "d4b3222b587d43ba40cb468f81a6473d1f765004f57fa1dc67550f4d2f4ee09a",
+              ),
+              "Internships Canonical": (
+                  "data/processed/canonical/internships.parquet",
+                  "9942928987dc7081cd0c790dd9735f999605df2763d05d59b44551e318a3c23d",
+              ),
+          }
+
+          all_pass = True
+          for name, (path, expected_hash) in PROTECTED_ASSETS.items():
+              p = Path(path)
+              if not p.exists():
+                  print(f"FAIL [{name}]: File missing at {path}")
+                  all_pass = False
+                  continue
+              actual_hash = hashlib.sha256(p.read_bytes()).hexdigest()
+              if actual_hash == expected_hash:
+                  print(f"PASS [{name}]: {actual_hash[:16]}…")
+              else:
+                  print(f"FAIL [{name}]:")
+                  print(f"  Expected: {expected_hash}")
+                  print(f"  Actual:   {actual_hash}")
+                  all_pass = False
+
+          if all_pass:
+              print("\nAll 7 protected asset hashes verified.")
+              sys.exit(0)
+          else:
+              print("\nHASH MISMATCH — protected assets have been tampered with.")
+              sys.exit(1)
+          PYEOF
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # JOB 6: End-to-End Demo Validation
+  # ─────────────────────────────────────────────────────────────────────────────
+  demo-validation:
+    name: End-to-End Demo Validation
+    runs-on: ubuntu-latest
+    needs: full-regression
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pmis_demo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install "psycopg[binary]" httpx
+
+      - name: Run Alembic migrations for demo database
+        run: python -m alembic upgrade head
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_demo
+
+      - name: Execute reproducible end-to-end demo
+        run: |
+          python scripts/demo_end_to_end.py \
+            --database-url postgresql://postgres:postgres@localhost:5432/pmis_demo \
+            --assert-pass
+        env:
+          PMIS_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_demo

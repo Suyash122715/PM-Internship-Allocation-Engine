@@ -45,6 +45,11 @@ from src.allocation.validators import (
     BlockingPair,
 )
 from src.allocation.explanations import ExplanationGenerator, CandidateExplanation
+from src.allocation.service import (
+    AllocationService,
+    IntegratedAllocationResult,
+    PipelineTimingMetrics,
+)
 
 __all__ = [
     "EducationTier",
@@ -79,4 +84,7 @@ __all__ = [
     "BlockingPair",
     "ExplanationGenerator",
     "CandidateExplanation",
+    "AllocationService",
+    "IntegratedAllocationResult",
+    "PipelineTimingMetrics",
 ]
