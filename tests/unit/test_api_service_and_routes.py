@@ -91,6 +91,17 @@ class TestApiHealthAndDocs:
         assert "/api/v1/allocations/runs/{run_id}/results" in spec["paths"]
 
 
+def _jwt_headers(client, role_str: str, user_id: str = "test-user", org_id: str | None = None) -> dict:
+    from src.api.security import Role, create_access_token
+    token = create_access_token(
+        user_id=user_id,
+        role=Role(role_str),
+        secret_key=client.app.state.api_config.jwt_secret_key,
+        organization_id=org_id,
+    )
+    return {"Authorization": f"Bearer {token}"}
+
+
 class TestApiAuthenticationAndRbac:
     """Verifies that all endpoints enforce role-based access control and reject invalid auth."""
 
@@ -102,20 +113,20 @@ class TestApiAuthenticationAndRbac:
 
     def test_submit_run_forbidden_for_applicant(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "APPLICANT", "X-User-Id": "cand-001"}
+        headers = _jwt_headers(client, "APPLICANT", "cand-001")
         res = client.post("/api/v1/allocations/runs", json={"scenario_id": "TEST"}, headers=headers)
         assert res.status_code == 403
         assert "does not have required permissions" in res.json()["error"]["message"]
 
     def test_submit_run_forbidden_for_employer(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "EMPLOYER", "X-User-Id": "emp-001"}
+        headers = _jwt_headers(client, "EMPLOYER", "emp-001")
         res = client.post("/api/v1/allocations/runs", json={"scenario_id": "TEST"}, headers=headers)
         assert res.status_code == 403
 
     def test_submit_run_allowed_for_scheme_admin(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "SCHEME_ADMIN", "X-User-Id": "admin-1"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN", "admin-1")
         payload = {
             "scenario_id": "SCEN-TEST-2026",
             "objective_weight_compatibility": 0.5,
@@ -130,7 +141,7 @@ class TestApiAuthenticationAndRbac:
 
     def test_submit_run_allowed_via_api_key(self, test_db):
         client = test_db["client"]
-        headers = {"X-API-Key": "pmis-admin-secret-key"}
+        headers = {"X-API-Key": client.app.state.api_config.admin_api_key}
         payload = {
             "scenario_id": "SCEN-APIKEY-TEST",
             "objective_weight_compatibility": 0.5,
@@ -147,7 +158,7 @@ class TestRunSubmissionValidationAndIdempotency:
 
     def test_invalid_weights_sum_rejected(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "SCHEME_ADMIN"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN")
         payload = {
             "scenario_id": "SCEN-INVALID",
             "objective_weight_compatibility": 0.6,
@@ -160,7 +171,7 @@ class TestRunSubmissionValidationAndIdempotency:
 
     def test_invalid_dereservation_mode_rejected(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "SCHEME_ADMIN"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN")
         payload = {
             "scenario_id": "SCEN-INVALID",
             "dereservation_mode": "unsupported_mode",
@@ -173,7 +184,7 @@ class TestRunSubmissionValidationAndIdempotency:
 
     def test_idempotent_submission_returns_same_run(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "SCHEME_ADMIN", "Idempotency-Key": "unique-idemp-key-12345"}
+        headers = {**_jwt_headers(client, "SCHEME_ADMIN"), "Idempotency-Key": "unique-idemp-key-12345"}
         payload = {
             "scenario_id": "SCEN-IDEMP",
             "objective_weight_compatibility": 0.5,
@@ -199,7 +210,7 @@ class TestRunStatusAndLookup:
 
     def test_get_existing_run_status(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "SCHEME_ADMIN"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN")
         payload = {
             "scenario_id": "SCEN-STATUS-TEST",
             "objective_weight_compatibility": 0.5,
@@ -220,7 +231,7 @@ class TestRunStatusAndLookup:
 
     def test_get_nonexistent_run_returns_404(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "SCHEME_ADMIN"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN")
         res = client.get("/api/v1/allocations/runs/non-existent-uuid-99999", headers=headers)
         assert res.status_code == 404
         assert res.json()["error"]["code"] == "RUN_NOT_FOUND"
@@ -231,7 +242,7 @@ class TestLifecycleGatedResultAccess:
 
     def test_results_unavailable_while_run_is_pending_or_running(self, test_db):
         client = test_db["client"]
-        headers = {"X-User-Role": "SCHEME_ADMIN"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN")
         # Create a run in PENDING status
         submit_res = client.post(
             "/api/v1/allocations/runs",
@@ -253,7 +264,7 @@ class TestLifecycleGatedResultAccess:
     def test_results_available_after_run_completion(self, test_db):
         client = test_db["client"]
         Session = test_db["session_factory"]
-        admin_headers = {"X-User-Role": "SCHEME_ADMIN"}
+        admin_headers = _jwt_headers(client, "SCHEME_ADMIN")
 
         # Manually insert a completed run with results in the test database
         with Session() as session:
@@ -326,7 +337,7 @@ class TestCandidateExplanationPrivacy:
             session.commit()
 
         # Applicant C-INTRUDER attempts to access C-TARGET
-        headers = {"X-User-Role": "APPLICANT", "X-User-Id": "C-INTRUDER"}
+        headers = _jwt_headers(client, "APPLICANT", "C-INTRUDER")
         res = client.get(
             f"/api/v1/allocations/runs/{run_id}/candidates/C-TARGET/explanation",
             headers=headers,
@@ -353,7 +364,7 @@ class TestCandidateExplanationPrivacy:
             session.commit()
 
         # Applicant C-SELF accesses own record
-        headers = {"X-User-Role": "APPLICANT", "X-User-Id": "C-SELF"}
+        headers = _jwt_headers(client, "APPLICANT", "C-SELF")
         res = client.get(
             f"/api/v1/allocations/runs/{run_id}/candidates/C-SELF/explanation",
             headers=headers,
@@ -383,7 +394,7 @@ class TestCandidateExplanationPrivacy:
             session.add(exp)
             session.commit()
 
-        headers = {"X-User-Role": "SCHEME_ADMIN"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN")
         res = client.get(
             f"/api/v1/allocations/runs/{run_id}/candidates/C-ANY/explanation",
             headers=headers,
@@ -416,7 +427,7 @@ class TestValidationReportEndpoint:
             session.add(val)
             session.commit()
 
-        headers = {"X-User-Role": "SCHEME_ADMIN"}
+        headers = _jwt_headers(client, "SCHEME_ADMIN")
         res = client.get(f"/api/v1/allocations/runs/{run_id}/validation", headers=headers)
         assert res.status_code == 200
         data = res.json()

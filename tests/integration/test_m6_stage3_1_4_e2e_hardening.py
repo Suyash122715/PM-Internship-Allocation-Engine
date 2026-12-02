@@ -84,7 +84,7 @@ class TestEndToEndHardeningAndCrashRecovery:
         worker_1 = hardening_env["worker_1"]
         worker_2 = hardening_env["worker_2"]
         sweeper = hardening_env["sweeper"]
-        admin_headers = {"X-User-Role": "SCHEME_ADMIN", "X-User-Id": "admin-super"}
+        admin_headers = {"X-API-Key": client.app.state.api_config.admin_api_key}
 
         t0 = datetime.now(timezone.utc)
 
@@ -190,15 +190,24 @@ class TestEndToEndHardeningAndCrashRecovery:
         assert "Vertical Social Category Quotas" in val_data["statutory_reservation_scope"]
         assert "Horizontal reservations" in val_data["statutory_reservation_scope"]
 
+        from src.api.security import Role, create_access_token
+        jwt_secret = client.app.state.api_config.jwt_secret_key
+
         # 10. Multi-Tenant Employer Result Access:
         # Employer ORG-TECH can view results
-        emp_headers = {"X-User-Role": "EMPLOYER", "X-User-Id": "emp-tech", "X-Organization-Id": "ORG-TECH"}
+        emp_token = create_access_token(
+            user_id="emp-tech", role=Role.EMPLOYER, organization_id="ORG-TECH", secret_key=jwt_secret
+        )
+        emp_headers = {"Authorization": f"Bearer {emp_token}"}
         emp_res = client.get(f"/api/v1/allocations/runs/{run_id}/results", headers=emp_headers)
         assert emp_res.status_code == 200
         assert len(emp_res.json()["results"]) == 2
 
         # Employer ORG-OTHER attempting to view results -> blocked
-        other_emp_headers = {"X-User-Role": "EMPLOYER", "X-User-Id": "emp-other", "X-Organization-Id": "ORG-OTHER"}
+        other_token = create_access_token(
+            user_id="emp-other", role=Role.EMPLOYER, organization_id="ORG-OTHER", secret_key=jwt_secret
+        )
+        other_emp_headers = {"Authorization": f"Bearer {other_token}"}
         other_emp_res = client.get(f"/api/v1/allocations/runs/{run_id}/results", headers=other_emp_headers)
         assert other_emp_res.status_code == 200
         assert len(other_emp_res.json()["results"]) == 0  # Zero results belonging to ORG-OTHER
@@ -208,7 +217,8 @@ class TestEndToEndHardeningAndCrashRecovery:
         assert cross_res.status_code == 403
 
         # 11. Candidate Privacy Check:
-        cand_headers = {"X-User-Role": "APPLICANT", "X-User-Id": "C-HARD-1"}
+        cand_token = create_access_token(user_id="C-HARD-1", role=Role.APPLICANT, secret_key=jwt_secret)
+        cand_headers = {"Authorization": f"Bearer {cand_token}"}
         own_exp = client.get(f"/api/v1/allocations/runs/{run_id}/candidates/C-HARD-1/explanation", headers=cand_headers)
         assert own_exp.status_code == 200
         assert own_exp.json()["candidate_id"] == "C-HARD-1"

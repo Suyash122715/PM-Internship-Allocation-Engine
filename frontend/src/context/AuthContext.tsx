@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { AuthSession } from '../types/api';
+import { clearTrackedRunIds } from '../utils/runHistory';
 
 const SESSION_STORAGE_KEY = 'pmis_admin_session';
 
@@ -33,7 +34,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(null);
 
   const signIn = useCallback((nextSession: AuthSession) => {
-    setSession(nextSession);
+    setSession((prev) => {
+      if (
+        !prev ||
+        prev.userId !== nextSession.userId ||
+        prev.role !== nextSession.role ||
+        prev.organizationId !== nextSession.organizationId
+      ) {
+        clearTrackedRunIds();
+      }
+      return nextSession;
+    });
     setSessionExpiredMessage(null);
     try {
       window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
@@ -43,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(() => {
+    clearTrackedRunIds();
     setSession(null);
     setSessionExpiredMessage(null);
     try {
@@ -53,6 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const markSessionExpired = useCallback((message?: string) => {
+    clearTrackedRunIds();
     setSession(null);
     setSessionExpiredMessage(
       message || 'Your session credentials were rejected or expired (HTTP 401). Please sign in again.',

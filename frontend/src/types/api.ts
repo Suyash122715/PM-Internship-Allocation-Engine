@@ -1,6 +1,28 @@
 export type UserRole = 'SCHEME_ADMIN' | 'SYSTEM_AUDITOR' | 'EMPLOYER' | 'APPLICANT';
 
-export type AuthMethod = 'api_key' | 'bearer_role';
+export type AuthMethod = 'api_key' | 'bearer_jwt';
+
+export interface WhoAmIResponse {
+  user_id: string;
+  role: UserRole;
+  organization_id: string | null;
+}
+
+export interface TokenIssueRequest {
+  user_id: string;
+  role: UserRole;
+  organization_id?: string | null;
+  expires_in_seconds?: number;
+}
+
+export interface TokenIssueResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user_id: string;
+  role: UserRole;
+  organization_id: string | null;
+}
 
 export interface AuthSession {
   method: AuthMethod;
@@ -50,6 +72,7 @@ export interface AllocationRunSubmitRequest {
   objective_weight_compatibility: number;
   objective_weight_diversity: number;
   objective_weight_preference: number;
+  data_source?: 'auto' | 'database' | 'payload';
   candidates?: Array<Record<string, unknown>> | null;
   internships?: Array<Record<string, unknown>> | null;
   preferences?: Array<Record<string, unknown>> | null;
@@ -130,4 +153,146 @@ export interface AllocationValidationResponse {
   quota_violations_count: number;
   statutory_reservation_scope: string;
   validation_details: Record<string, unknown> | null;
+}
+
+export interface StudentProfileUpsertRequest {
+  full_name: string;
+  age: number;
+  annual_family_income_inr: number;
+  govt_job_family_member: boolean;
+  highest_education_level: string;
+  institution_type?: string | null;
+  degree_name?: string | null;
+  social_category: string;
+  home_state?: string | null;
+  home_district?: string | null;
+  willing_to_relocate: boolean;
+  primary_skills: string[];
+  experience_months: number;
+  gpa_or_percentage: number;
+}
+
+export interface StudentProfileResponse extends StudentProfileUpsertRequest {
+  student_id: string;
+  statutory_eligible: boolean;
+  statutory_failure_reasons: string[];
+  updated_at: string;
+}
+
+export interface StudentCatalogItemResponse {
+  internship_id: string;
+  organization_name: string;
+  title: string;
+  description: string;
+  min_education_tier: string;
+  total_openings: number;
+  work_location_district: string | null;
+  work_location_state: string | null;
+  is_remote: boolean;
+  required_skills: string[];
+  monthly_stipend_inr: number;
+  duration_months: number;
+  is_eligible: boolean | null;
+  eligibility_reasons: string[];
+}
+
+export interface StudentCatalogResponse {
+  profile_complete: boolean;
+  internships: StudentCatalogItemResponse[];
+  pagination: PaginationMetadata;
+}
+
+export interface EligibilityCheckResponse {
+  student_id: string;
+  internship_id: string;
+  is_eligible: boolean;
+  failure_reasons: string[];
+  statutory_scope: string;
+}
+
+export interface StudentPreferenceEntry {
+  internship_id: string;
+  preference_rank: number;
+}
+
+export interface StudentPreferenceItemResponse {
+  preference_rank: number;
+  internship_id: string;
+  title: string;
+  organization_name: string;
+  work_location_district: string | null;
+  work_location_state: string | null;
+  is_remote: boolean;
+  min_education_tier: string;
+  monthly_stipend_inr: number;
+  duration_months: number;
+  is_active: boolean;
+  is_eligible: boolean;
+  eligibility_reasons: string[];
+}
+
+export interface StudentPreferencesResponse {
+  student_id: string;
+  max_preferences: number;
+  locked_by_run_id?: string | null;
+  preferences: StudentPreferenceItemResponse[];
+}
+
+export interface CompanyInternshipCreateRequest {
+  internship_id?: string;
+  organization_name: string;
+  title: string;
+  description?: string;
+  min_education_tier: string;
+  total_openings: number;
+  work_location_district?: string | null;
+  work_location_state?: string | null;
+  is_remote: boolean;
+  required_skills: string[];
+  social_category_quotas: Record<string, number>;
+  monthly_stipend_inr: number;
+  duration_months: number;
+  is_active: boolean;
+}
+
+export interface CompanyInternshipUpdateRequest {
+  organization_name?: string;
+  title?: string;
+  description?: string;
+  min_education_tier?: string;
+  total_openings?: number;
+  work_location_district?: string | null;
+  work_location_state?: string | null;
+  is_remote?: boolean;
+  required_skills?: string[];
+  social_category_quotas?: Record<string, number>;
+  monthly_stipend_inr?: number;
+  duration_months?: number;
+  is_active?: boolean;
+}
+
+export interface InternshipListingResponse {
+  internship_id: string;
+  organization_id: string;
+  organization_name: string;
+  title: string;
+  description: string;
+  min_education_tier: string;
+  total_openings: number;
+  work_location_district: string | null;
+  work_location_state: string | null;
+  is_remote: boolean;
+  required_skills: string[];
+  social_category_quotas: Record<string, number>;
+  monthly_stipend_inr: number;
+  duration_months: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CompanyInternshipListResponse {
+  organization_id: string;
+  internships: InternshipListingResponse[];
+  pagination: PaginationMetadata;
 }

@@ -76,10 +76,21 @@ class AllocationApiService:
         else:
             target_run_id = generate_uuid()
 
+        from src.api.services.snapshot_builder import build_market_payload_from_request
+
         # Build market state payload for immutable snapshotting
-        candidates_raw = request.candidates or []
-        internships_raw = request.internships or []
-        preferences_raw = request.preferences or []
+        market = build_market_payload_from_request(
+            self.session,
+            data_source=request.data_source,
+            candidates=request.candidates,
+            internships=request.internships,
+            preferences=request.preferences,
+            candidate_ids_filter=request.candidate_ids_filter,
+            internship_ids_filter=request.internship_ids_filter,
+        )
+        candidates_raw = market.candidates
+        internships_raw = market.internships
+        preferences_raw = market.preferences
 
         scenario_dict = {
             "scenario_id": request.scenario_id,
@@ -97,6 +108,7 @@ class AllocationApiService:
             scenario_dict.update(request.scenario_overrides)
 
         payload = {
+            "data_source": market.data_source,
             "candidates": candidates_raw,
             "internships": internships_raw,
             "preferences": preferences_raw,
@@ -188,23 +200,55 @@ class AllocationApiService:
         if run.status != "COMPLETED":
             raise RunStillInProgressError(run_id, run.status)
 
+        from src.database.models import (
+            CandidateExplanationRecord,
+            CompatibilityScoreRecord,
+            InternshipListingRecord,
+        )
+
         # Build results query
         stmt = select(AllocationResult).where(AllocationResult.run_id == run_id)
 
-        # Role-based scoping: EMPLOYER can only view results for their organization
+        # Role-based scoping: EMPLOYER can only view results for their organization's internships
         if principal.role == Role.EMPLOYER:
             if not principal.organization_id:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Forbidden: Employer principal lacks organization_id context.",
                 )
-            # If employer explicitly passes an internship_id, it must match their organization
-            if internship_id and internship_id != principal.organization_id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Forbidden: You cannot access results for an internship belonging to another organization.",
+            owned_ids = set(
+                self.session.execute(
+                    select(InternshipListingRecord.internship_id).where(
+                        InternshipListingRecord.organization_id == principal.organization_id
+                    )
                 )
-            stmt = stmt.where(AllocationResult.internship_id == principal.organization_id)
+                .scalars()
+                .all()
+            )
+            collision_org = self.session.execute(
+                select(InternshipListingRecord.organization_id).where(
+                    InternshipListingRecord.internship_id == principal.organization_id
+                )
+            ).scalar_one_or_none()
+            legacy_ids = (
+                {principal.organization_id}
+                if (collision_org is None or collision_org == principal.organization_id)
+                else set()
+            )
+            allowed_ids = owned_ids | legacy_ids
+
+            if internship_id:
+                if internship_id in owned_ids:
+                    stmt = stmt.where(AllocationResult.internship_id == internship_id)
+                elif internship_id == principal.organization_id and principal.organization_id in legacy_ids:
+                    stmt = stmt.where(AllocationResult.internship_id.in_(sorted(allowed_ids)))
+                else:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Forbidden: You cannot access results for an internship belonging to another organization.",
+                    )
+            else:
+                stmt = stmt.where(AllocationResult.internship_id.in_(sorted(allowed_ids)))
         elif internship_id:
             stmt = stmt.where(AllocationResult.internship_id == internship_id)
 
@@ -223,10 +267,43 @@ class AllocationApiService:
         paged_stmt = stmt.order_by(AllocationResult.candidate_id.asc()).offset(offset).limit(page_size)
         db_results = list(self.session.execute(paged_stmt).scalars().all())
 
+        result_pairs = {(r.candidate_id, r.internship_id) for r in db_results}
+        score_map: Dict[Tuple[str, str], float] = {}
+        pref_rank_map: Dict[str, Optional[int]] = {}
+        if result_pairs:
+            cand_ids = sorted({cid for cid, _ in result_pairs})
+            int_ids = sorted({iid for _, iid in result_pairs})
+            score_rows = self.session.execute(
+                select(
+                    CompatibilityScoreRecord.candidate_id,
+                    CompatibilityScoreRecord.internship_id,
+                    CompatibilityScoreRecord.compatibility_score,
+                ).where(
+                    CompatibilityScoreRecord.run_id == run_id,
+                    CompatibilityScoreRecord.candidate_id.in_(cand_ids),
+                    CompatibilityScoreRecord.internship_id.in_(int_ids),
+                )
+            ).all()
+            score_map = {(cid, iid): float(sc) for cid, iid, sc in score_rows}
+
+            if principal.role != Role.EMPLOYER:
+                exp_rows = self.session.execute(
+                    select(
+                        CandidateExplanationRecord.candidate_id,
+                        CandidateExplanationRecord.preference_rank,
+                    ).where(
+                        CandidateExplanationRecord.run_id == run_id,
+                        CandidateExplanationRecord.candidate_id.in_(cand_ids),
+                    )
+                ).all()
+                pref_rank_map = {cid: rank for cid, rank in exp_rows}
+
         results_items = [
             AllocationResultItem(
                 candidate_id=r.candidate_id,
                 internship_id=r.internship_id,
+                preference_rank=pref_rank_map.get(r.candidate_id) if principal.role != Role.EMPLOYER else None,
+                compatibility_score=score_map.get((r.candidate_id, r.internship_id)),
                 quota_compartment=r.allocated_category,
                 is_reassigned=r.is_reassigned,
                 allocated_at=r.created_at.isoformat() if r.created_at else None,
@@ -308,7 +385,35 @@ class AllocationApiService:
             assigned_internship_id = assigned_internship_id or alloc_res.internship_id
             quota_comp = alloc_res.allocated_category
 
+        from src.database.models import CompatibilityScoreRecord, InternshipListingRecord
+
         is_matched = assigned_internship_id is not None
+        assigned_org: Optional[str] = None
+        compat_score: Optional[float] = None
+
+        if assigned_internship_id:
+            if run.snapshot and isinstance(run.snapshot.snapshot_payload, dict):
+                for item in run.snapshot.snapshot_payload.get("internships") or []:
+                    if isinstance(item, dict) and item.get("internship_id") == assigned_internship_id:
+                        assigned_org = item.get("organization_name")
+                        break
+            if not assigned_org:
+                assigned_org = self.session.execute(
+                    select(InternshipListingRecord.organization_name).where(
+                        InternshipListingRecord.internship_id == assigned_internship_id
+                    )
+                ).scalar_one_or_none()
+
+            score_val = self.session.execute(
+                select(CompatibilityScoreRecord.compatibility_score).where(
+                    CompatibilityScoreRecord.run_id == run_id,
+                    CompatibilityScoreRecord.candidate_id == candidate_id,
+                    CompatibilityScoreRecord.internship_id == assigned_internship_id,
+                )
+            ).scalar_one_or_none()
+            if score_val is not None:
+                compat_score = float(score_val)
+
         rejection_details = []
         if rec.rejection_reasons:
             if isinstance(rec.rejection_reasons, list):
@@ -321,8 +426,10 @@ class AllocationApiService:
             run_id=run_id,
             is_matched=is_matched,
             assigned_internship_id=assigned_internship_id,
+            assigned_organization=assigned_org,
             assigned_preference_rank=assigned_rank,
             quota_compartment=quota_comp,
+            compatibility_score=compat_score,
             narrative=rec.narrative,
             rejection_details=rejection_details,
         )

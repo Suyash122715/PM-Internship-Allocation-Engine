@@ -161,21 +161,40 @@ jobs:
             -p no:warnings
         env:
           PMIS_ENV: test
+          PMIS_REQUIRE_PG: "1"
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_test
 
       - name: Confirm no PostgreSQL tests were skipped (gate)
         run: |
-          python -c "
+          python - <<'PYEOF'
+          import sys
           import xml.etree.ElementTree as ET
-          tree = ET.parse('reports/pg-integration-results.xml')
+
+          tree = ET.parse("reports/pg-integration-results.xml")
           root = tree.getroot()
-          skipped = int(root.get('skipped', 0))
+          suites = [root] if root.tag == "testsuite" else root.findall(".//testsuite")
+          if not suites:
+              print("GATE FAIL: No testsuite elements found in JUnit XML.")
+              sys.exit(1)
+
+          total_tests = sum(int(s.get("tests", 0)) for s in suites)
+          skipped = sum(int(s.get("skipped", 0)) for s in suites)
+          failures = sum(int(s.get("failures", 0)) for s in suites)
+          errors = sum(int(s.get("errors", 0)) for s in suites)
+
+          print(f"PG JUnit summary: tests={total_tests}, skipped={skipped}, failures={failures}, errors={errors}")
+          if total_tests <= 0:
+              print("GATE FAIL: Zero PostgreSQL tests were collected/executed.")
+              sys.exit(1)
           if skipped > 0:
-              print(f'GATE FAIL: {skipped} PostgreSQL test(s) were skipped.')
-              import sys; sys.exit(1)
-          print(f'GATE PASS: 0 skipped. All PostgreSQL tests executed.')
-          "
+              print(f"GATE FAIL: {skipped} PostgreSQL test(s) were skipped.")
+              sys.exit(1)
+          if failures > 0 or errors > 0:
+              print(f"GATE FAIL: failures={failures}, errors={errors}.")
+              sys.exit(1)
+          print(f"GATE PASS: {total_tests} PostgreSQL tests executed with 0 skipped.")
+          PYEOF
 
       - name: Upload PostgreSQL test results
         uses: actions/upload-artifact@v4
@@ -374,3 +393,32 @@ jobs:
         env:
           PMIS_ENV: test
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pmis_demo
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # JOB 7: Frontend Tests & Production Build
+  # ─────────────────────────────────────────────────────────────────────────────
+  frontend-ci:
+    name: Frontend Tests & Build
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run frontend unit & integration tests
+        run: npm run test
+        working-directory: frontend
+
+      - name: Run frontend production build
+        run: npm run build
+        working-directory: frontend

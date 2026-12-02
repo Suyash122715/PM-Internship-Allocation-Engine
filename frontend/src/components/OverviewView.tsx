@@ -37,7 +37,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
       setHealth(h);
       setReadiness(r);
 
-      const trackedIds = getTrackedRunIds();
+      const trackedIds = getTrackedRunIds(session);
       const loadedRuns: AllocationRunStatusResponse[] = [];
       const notFound: string[] = [];
 
@@ -87,7 +87,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
     setLookupError(null);
     try {
       await apiClient.getRunStatus(trimmed, session);
-      addTrackedRunId(trimmed);
+      addTrackedRunId(trimmed, session);
       setLookupId('');
       await loadDashboard();
     } catch (err) {
@@ -100,7 +100,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
   };
 
   const handleClearHistory = () => {
-    clearTrackedRunIds();
+    clearTrackedRunIds(session);
     setRuns([]);
     setMissingRunIds([]);
   };
@@ -164,7 +164,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
             </span>
           </div>
           <div className="card-meta">
-            Schema OK: {readiness?.components.database.schema_ok ? 'Yes' : 'No'}
+            Schema OK: {readiness?.components?.database?.schema_ok ? 'Yes' : 'No'}
             {readiness?.reason ? ` • ${readiness.reason}` : ''}
           </div>
         </div>
@@ -172,7 +172,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
         <div className="card">
           <div className="card-label">Outbox Queue</div>
           <div className="card-value">
-            {readiness?.components.outbox_queue.pending_events ?? '—'} pending
+            {readiness?.components?.outbox_queue?.pending_events ?? '—'} pending
           </div>
           <div className="card-meta">
             Status: {readiness?.components.outbox_queue.status ?? 'UNKNOWN'}

@@ -1,19 +1,25 @@
 import React, { useState } from 'react';
 import { ApiClientError, PmisApiClient } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import type { AuthMethod, AuthSession, UserRole } from '../types/api';
+import type { AuthMethod, AuthSession } from '../types/api';
 
 interface LoginViewProps {
   apiClient: PmisApiClient;
+  onNavigateLanding?: () => void;
+  onNavigateStudentRegister?: () => void;
+  onNavigateCompanyRegister?: () => void;
 }
 
-export function LoginView({ apiClient }: LoginViewProps) {
+export function LoginView({
+  apiClient,
+  onNavigateLanding,
+  onNavigateStudentRegister,
+  onNavigateCompanyRegister,
+}: LoginViewProps) {
   const { signIn, sessionExpiredMessage, clearExpiredMessage } = useAuth();
   const [authMethod, setAuthMethod] = useState<AuthMethod>('api_key');
   const [apiKey, setApiKey] = useState('');
-  const [role, setRole] = useState<UserRole>('SCHEME_ADMIN');
-  const [userId, setUserId] = useState('');
-  const [organizationId, setOrganizationId] = useState('');
+  const [bearerJwt, setBearerJwt] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -22,52 +28,47 @@ export function LoginView({ apiClient }: LoginViewProps) {
     setError(null);
     clearExpiredMessage();
 
-    let candidateSession: AuthSession;
+    let probeSession: AuthSession;
     if (authMethod === 'api_key') {
       const trimmedKey = apiKey.trim();
       if (!trimmedKey) {
         setError('API key is required.');
         return;
       }
-      candidateSession = {
+      probeSession = {
         method: 'api_key',
         role: 'SCHEME_ADMIN',
-        userId: 'admin-service',
+        userId: 'pending-verification',
         credential: trimmedKey,
       };
     } else {
-      const trimmedUser = userId.trim();
-      if (!trimmedUser) {
-        setError('User ID is required.');
+      const trimmedJwt = bearerJwt.trim();
+      if (!trimmedJwt) {
+        setError('Signed Bearer JWT is required.');
         return;
       }
-      if (role === 'EMPLOYER' && !organizationId.trim()) {
-        setError('Organization / Internship ID is required for EMPLOYER role.');
-        return;
-      }
-      const orgPart = role === 'EMPLOYER' ? `:${organizationId.trim()}` : '';
-      candidateSession = {
-        method: 'bearer_role',
-        role,
-        userId: trimmedUser,
-        organizationId: role === 'EMPLOYER' ? organizationId.trim() : undefined,
-        credential: `${role}:${trimmedUser}${orgPart}`,
+      probeSession = {
+        method: 'bearer_jwt',
+        role: 'APPLICANT',
+        userId: 'pending-verification',
+        credential: trimmedJwt,
       };
     }
 
     setIsSubmitting(true);
     try {
-      // Verify credentials against the backend authenticate_user guard.
-      // Expect 404 RUN_NOT_FOUND for valid credentials, or 401 for invalid credentials.
-      await apiClient.getRunStatus('__auth_verify__', candidateSession);
-      signIn(candidateSession);
+      // Verify credentials cryptographically via GET /api/v1/auth/me.
+      // Role, userId, and organizationId are taken strictly from the server response.
+      const verified = await apiClient.whoami(probeSession);
+      signIn({
+        method: probeSession.method,
+        role: verified.role,
+        userId: verified.user_id,
+        organizationId: verified.organization_id ?? undefined,
+        credential: probeSession.credential,
+      });
     } catch (err) {
       if (err instanceof ApiClientError) {
-        if (err.status === 404) {
-          // Authenticated successfully; probe ID simply does not exist.
-          signIn(candidateSession);
-          return;
-        }
         if (err.isUnauthorized) {
           setError(`Authentication failed: ${err.message}`);
           return;
@@ -83,13 +84,37 @@ export function LoginView({ apiClient }: LoginViewProps) {
 
   return (
     <div className="login-shell">
-      <div className="login-card" role="region" aria-labelledby="login-heading">
+      <div style={{ position: 'fixed', top: '1rem', left: '1rem', right: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', pointerEvents: 'auto' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <span className="emblem-pill">GOVERNMENT OF INDIA</span>
+          <span style={{ fontWeight: 700, color: 'var(--navy)' }}>PMIS Central Gateway</span>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {onNavigateLanding && (
+            <button type="button" className="btn btn-outline btn-small" onClick={onNavigateLanding}>
+              Home
+            </button>
+          )}
+          {onNavigateStudentRegister && (
+            <button type="button" className="btn btn-secondary btn-small" onClick={onNavigateStudentRegister}>
+              Student Register
+            </button>
+          )}
+          {onNavigateCompanyRegister && (
+            <button type="button" className="btn btn-outline btn-small" onClick={onNavigateCompanyRegister}>
+              Company Portal
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="login-card" role="region" aria-labelledby="login-heading" style={{ marginTop: '2rem' }}>
         <div className="login-header">
           <span className="badge badge-info">SIH25033 • PMIS Engine</span>
-          <h1 id="login-heading">Administrative Console Sign In</h1>
+          <h1 id="login-heading">Portal Gateway Sign In</h1>
           <p className="muted">
-            Authenticate against the PMIS FastAPI service. Credentials are held in session storage
-            only and never embedded in client configuration.
+            Authenticate with a server-verified Admin API Key or a signed HS256 Bearer JWT.
+            Credentials are stored in session memory only and never hardcoded.
           </p>
         </div>
 
@@ -123,11 +148,11 @@ export function LoginView({ apiClient }: LoginViewProps) {
                 <input
                   type="radio"
                   name="authMethod"
-                  value="bearer_role"
-                  checked={authMethod === 'bearer_role'}
-                  onChange={() => setAuthMethod('bearer_role')}
+                  value="bearer_jwt"
+                  checked={authMethod === 'bearer_jwt'}
+                  onChange={() => setAuthMethod('bearer_jwt')}
                 />
-                <span>Role Bearer Token</span>
+                <span>Signed Bearer JWT</span>
               </label>
             </div>
           </fieldset>
@@ -146,55 +171,37 @@ export function LoginView({ apiClient }: LoginViewProps) {
               />
             </div>
           ) : (
-            <>
-              <div className="field">
-                <label htmlFor="role-select">Role</label>
-                <select
-                  id="role-select"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as UserRole)}
-                >
-                  <option value="SCHEME_ADMIN">SCHEME_ADMIN</option>
-                  <option value="SYSTEM_AUDITOR">SYSTEM_AUDITOR</option>
-                  <option value="EMPLOYER">EMPLOYER</option>
-                  <option value="APPLICANT">APPLICANT</option>
-                </select>
-              </div>
-
-              <div className="field">
-                <label htmlFor="user-id-input">
-                  {role === 'APPLICANT' ? 'Candidate ID' : 'User ID'}
-                </label>
-                <input
-                  id="user-id-input"
-                  type="text"
-                  placeholder={role === 'APPLICANT' ? 'e.g. DEMO-SYNTHETIC-CAND-001' : 'e.g. admin-01'}
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  required
-                />
-              </div>
-
-              {role === 'EMPLOYER' && (
-                <div className="field">
-                  <label htmlFor="org-id-input">Organization / Internship ID</label>
-                  <input
-                    id="org-id-input"
-                    type="text"
-                    placeholder="e.g. DEMO-SYNTHETIC-INT-TECH"
-                    value={organizationId}
-                    onChange={(e) => setOrganizationId(e.target.value)}
-                    required
-                  />
-                </div>
-              )}
-            </>
+            <div className="field">
+              <label htmlFor="jwt-input">Signed Bearer JWT</label>
+              <textarea
+                id="jwt-input"
+                rows={3}
+                autoComplete="off"
+                placeholder="Paste signed HS256 JWT issued by /api/v1/auth/token"
+                value={bearerJwt}
+                onChange={(e) => setBearerJwt(e.target.value)}
+                required
+              />
+            </div>
           )}
 
           <button type="submit" className="btn btn-primary btn-full" disabled={isSubmitting}>
             {isSubmitting ? 'Verifying Credentials...' : 'Sign In'}
           </button>
         </form>
+
+        {onNavigateLanding && (
+          <div style={{ marginTop: '1.25rem', textAlign: 'center', fontSize: '0.85rem' }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-small"
+              onClick={onNavigateLanding}
+              style={{ width: '100%' }}
+            >
+              ← Back to PMIS Public Website
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

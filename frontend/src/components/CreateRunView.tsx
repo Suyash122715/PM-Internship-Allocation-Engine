@@ -24,6 +24,7 @@ function generateIdempotencyKey(): string {
 export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) {
   const { session } = useAuth();
   const [scenarioId, setScenarioId] = useState('SCEN-NATIONAL-2026');
+  const [dataSource, setDataSource] = useState<'auto' | 'database' | 'payload'>('auto');
   const [dereservationMode, setDereservationMode] = useState<'rematch' | 'local_refill' | 'full_rematch'>('rematch');
   const [weightCompat, setWeightCompat] = useState('0.5');
   const [weightDiv, setWeightDiv] = useState('0.3');
@@ -42,6 +43,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
 
   const [submission, setSubmission] = useState<AllocationRunSubmissionResponse | null>(null);
   const [liveStatus, setLiveStatus] = useState<AllocationRunStatusResponse | null>(null);
+  const [pollError, setPollError] = useState<string | null>(null);
   const pollTimerRef = useRef<number | null>(null);
 
   const isAdmin = session?.role === 'SCHEME_ADMIN';
@@ -64,14 +66,19 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       try {
         const status = await apiClient.getRunStatus(runId, session);
         setLiveStatus(status);
+        setPollError(null);
         if (status.status === 'COMPLETED' || status.status === 'FAILED') {
           if (pollTimerRef.current !== null) {
             window.clearInterval(pollTimerRef.current);
             pollTimerRef.current = null;
           }
         }
-      } catch {
-        // Keep last known status; user can also refresh manually
+      } catch (err) {
+        setPollError(
+          err instanceof ApiClientError
+            ? `Status poll warning (${err.code}): ${err.message}`
+            : 'Unable to refresh run status from backend.',
+        );
       }
     };
 
@@ -83,6 +90,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
 
   const handleLoadSyntheticDemo = () => {
     const demo = buildSyntheticDemoSubmitPayload();
+    setDataSource('payload');
     setScenarioId(demo.scenario_id);
     setDereservationMode(demo.dereservation_mode);
     setWeightCompat(String(demo.objective_weight_compatibility));
@@ -144,7 +152,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       preferences?: Array<Record<string, unknown>>;
     } = {};
 
-    if (marketJson.trim().length > 0) {
+    if (dataSource !== 'database' && marketJson.trim().length > 0) {
       try {
         const obj = JSON.parse(marketJson);
         if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
@@ -161,6 +169,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
     setValidationError(null);
     return {
       scenario_id: trimmedScenario,
+      data_source: dataSource,
       dereservation_mode: dereservationMode,
       generate_explanations: generateExplanations,
       validate_matching: validateMatching,
@@ -169,9 +178,9 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       objective_weight_compatibility: wc,
       objective_weight_diversity: wd,
       objective_weight_preference: wp,
-      candidates: parsedMarket.candidates ?? null,
-      internships: parsedMarket.internships ?? null,
-      preferences: parsedMarket.preferences ?? null,
+      candidates: dataSource === 'database' ? null : (parsedMarket.candidates ?? null),
+      internships: dataSource === 'database' ? null : (parsedMarket.internships ?? null),
+      preferences: dataSource === 'database' ? null : (parsedMarket.preferences ?? null),
     };
   };
 
@@ -198,7 +207,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       const res = await apiClient.submitAllocationRun(payload, session, idempotencyKey);
       setSubmission(res);
       setConfirmOpen(false);
-      addTrackedRunId(res.run_id);
+      addTrackedRunId(res.run_id, session);
       startPolling(res.run_id);
     } catch (err) {
       setConfirmOpen(false);
@@ -219,6 +228,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
     }
     setSubmission(null);
     setLiveStatus(null);
+    setPollError(null);
     setSubmitError(null);
     setIdempotencyKey(generateIdempotencyKey());
   };
@@ -250,8 +260,9 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       </div>
 
       <div className="alert alert-info">
-        <strong>Synthetic Demo Notice:</strong> When using the demo preset, all records use{' '}
-        <code>DEMO-SYNTHETIC-*</code> identifiers and must not be mistaken for official PMIS data.
+        <strong>Synthetic Demo &amp; Engine Policy Notice:</strong> When using the demo preset, all records use{' '}
+        <code>DEMO-SYNTHETIC-*</code> identifiers. Objective weight fields satisfy the backend{' '}
+        <code>AllocationRunSubmitRequest</code> schema (sum = 1.0); inside the allocation engine, candidate preference rank never alters employer priority (<code>w_pref = 0</code>) to preserve strategy-proof Deferred Acceptance, and horizontal reservations (Women, PwD) remain deferred.
       </div>
 
       {validationError && (
@@ -279,6 +290,12 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
               Prepare Another Run
             </button>
           </div>
+
+          {pollError && (
+            <div className="alert alert-warning" role="alert">
+              {pollError}
+            </div>
+          )}
 
           {liveStatus && (
             <div className="status-box">
@@ -325,6 +342,19 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
             onChange={(e) => setScenarioId(e.target.value)}
             required
           />
+        </div>
+
+        <div className="field">
+          <label htmlFor="data-source">Market Data Source</label>
+          <select
+            id="data-source"
+            value={dataSource}
+            onChange={(e) => setDataSource(e.target.value as 'auto' | 'database' | 'payload')}
+          >
+            <option value="auto">Auto (Payload if JSON provided, else Live DB)</option>
+            <option value="database">Persisted Database (Registered Students &amp; Companies)</option>
+            <option value="payload">Custom / Synthetic JSON Payload</option>
+          </select>
         </div>
 
         <div className="field">

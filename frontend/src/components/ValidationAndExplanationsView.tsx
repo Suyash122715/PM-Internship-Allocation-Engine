@@ -168,7 +168,7 @@ export function ValidationAndExplanationsView({
                       </span>
                     </div>
                     <div className="card-meta">
-                      Stability: {validation.is_stable ? 'Stable (0 blocking pairs)' : `${validation.blocking_pair_count} blocking pair(s)`}
+                      Run Stability Audit: {validation.is_stable ? '0 blocking pairs in this run (within enforced vertical scope)' : `${validation.blocking_pair_count} blocking pair(s)`}
                     </div>
                   </div>
 
@@ -269,6 +269,11 @@ export function ValidationAndExplanationsView({
                   <div className="stat-chip">
                     Compartment: <strong>{explanation.quota_compartment ?? '—'}</strong>
                   </div>
+                  {explanation.compatibility_score != null && (
+                    <div className="stat-chip">
+                      Advisory Compatibility: <strong>{explanation.compatibility_score.toFixed(1)}</strong> (prediction only, not selection probability)
+                    </div>
+                  )}
                 </div>
 
                 {explanation.rejection_details.length > 0 && (

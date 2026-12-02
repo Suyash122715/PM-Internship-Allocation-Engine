@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pmis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or shell}
+      POSTGRES_DB: ${POSTGRES_DB:-pmis}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pmis} -d ${POSTGRES_DB:-pmis}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pmis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pmis}
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PMIS_ENV: ${PMIS_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pmis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pmis}
+      PMIS_ADMIN_API_KEY: ${PMIS_ADMIN_API_KEY:?Set >=32-char PMIS_ADMIN_API_KEY}
+      PMIS_JWT_SECRET: ${PMIS_JWT_SECRET:?Set >=32-char PMIS_JWT_SECRET}
+      PMIS_CORS_ORIGINS: ${PMIS_CORS_ORIGINS:-http://localhost:8080}
+      PMIS_LOG_LEVEL: ${PMIS_LOG_LEVEL:-INFO}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PMIS_ENV: ${PMIS_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pmis}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pmis}
+      PMIS_ADMIN_API_KEY: ${PMIS_ADMIN_API_KEY:?Set >=32-char PMIS_ADMIN_API_KEY}
+      PMIS_JWT_SECRET: ${PMIS_JWT_SECRET:?Set >=32-char PMIS_JWT_SECRET}
+      PMIS_CORS_ORIGINS: ${PMIS_CORS_ORIGINS:-http://localhost:8080}
+      PMIS_LOG_LEVEL: ${PMIS_LOG_LEVEL:-INFO}
+      PMIS_WORKER_POLL_SECONDS: ${PMIS_WORKER_POLL_SECONDS:-2.0}
+      PMIS_WORKER_LEASE_SECONDS: ${PMIS_WORKER_LEASE_SECONDS:-60}
+    command: ["python", "-m", "src.workers.main"]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+
+volumes:
+  pg_data:

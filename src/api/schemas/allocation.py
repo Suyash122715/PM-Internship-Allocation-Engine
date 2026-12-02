@@ -28,6 +28,10 @@ class AllocationRunSubmitRequest(BaseModel):
     objective_weight_preference: float = Field(default=0.2, ge=0.0, le=1.0)
 
     # Optional self-contained market data payload for testing or batch submission
+    data_source: str = Field(
+        default="auto",
+        description="Market data source: 'auto' (payload if provided else persisted DB tables), 'database', or 'payload'.",
+    )
     candidates: Optional[List[Dict[str, Any]]] = Field(default=None, description="Candidate profiles")
     internships: Optional[List[Dict[str, Any]]] = Field(default=None, description="Internship listings")
     preferences: Optional[List[Dict[str, Any]]] = Field(default=None, description="Candidate preference rankings")

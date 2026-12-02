@@ -26,7 +26,7 @@
 | **M5.4: Final Model Evaluation** | Single-pass evaluation of frozen selected model on quarantined test set (Test RMSE: 0.1764, Test $R^2$: 0.3957) | **COMPLETED** | M5.3 | `docs/M5_4_FINAL_TEST_EVALUATION_REPORT.md` |
 | **M6: Backend API & Service Layer** | FastAPI service, PostgreSQL models, Alembic migrations, background worker, transactional outbox, production hardening | **COMPLETED** | M3, M4, M5 | `src/api/`, `src/database/`, `src/workers/`, `docs/M6_STAGE_3_1_4_INTEGRATION_HARDENING_REPORT.md` |
 | **M7: Frontend Dashboard** | React 19 + TypeScript administrative console (`frontend/`), auth, run submission, results, validation & explanations | **COMPLETED** | M6 | `frontend/`, `docs/M7_FRONTEND_DASHBOARD_REPORT.md` |
-| **M8: Full Integration & Docker** | Docker Compose containerization, end-to-end integration tests, final audit | **PENDING** | M6, M7 | `deployment/`, `docker-compose.yml` |
+| **M8: Full Integration & Docker** | Cryptographic HS256 JWT auth, Docker Compose (`api`, `worker`, `postgres`, `frontend`), full-stack integration & release validation | **COMPLETED** | M6, M7 | `docker-compose.yml`, `Dockerfile.backend`, `frontend/Dockerfile`, `docs/M8_FULLSTACK_INTEGRATION_DEPLOYMENT_REPORT.md` |
 
 ---
 

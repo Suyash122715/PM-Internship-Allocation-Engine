@@ -22,7 +22,7 @@ describe('PMIS Administrative Dashboard', () => {
   it('rejects empty API key and handles 401 unauthorized login clearly', async () => {
     const user = userEvent.setup();
     const mockClient = {
-      getRunStatus: vi.fn().mockRejectedValue(new ApiClientError('Invalid API Key.', 401, 'HTTP_401')),
+      whoami: vi.fn().mockRejectedValue(new ApiClientError('Invalid API Key.', 401, 'HTTP_401')),
     } as unknown as PmisApiClient;
 
     renderWithAuth(mockClient);
@@ -38,7 +38,7 @@ describe('PMIS Administrative Dashboard', () => {
     });
   });
 
-  it('signs in when backend returns 404 on auth probe and shows overview health, readiness, empty & error/retry states', async () => {
+  it('signs in via /auth/me verification and shows overview health, readiness, empty & error/retry states', async () => {
     const user = userEvent.setup();
     const getHealth = vi
       .fn()
@@ -59,12 +59,14 @@ describe('PMIS Administrative Dashboard', () => {
         outbox_queue: { status: 'UP', pending_events: 0, oldest_pending_seconds: null },
       },
     });
-    const getRunStatus = vi
-      .fn()
-      .mockRejectedValue(new ApiClientError('Not found', 404, 'RUN_NOT_FOUND'));
+    const whoami = vi.fn().mockResolvedValue({
+      user_id: 'admin-service',
+      role: 'SCHEME_ADMIN',
+      organization_id: null,
+    });
 
     const mockClient = {
-      getRunStatus,
+      whoami,
       getHealth,
       getReadiness,
     } as unknown as PmisApiClient;
@@ -96,22 +98,25 @@ describe('PMIS Administrative Dashboard', () => {
       status_url: '/api/v1/allocations/runs/run-demo-202',
       idempotency_key: 'pmis-ui-key',
     });
-    const getRunStatus = vi
-      .fn()
-      .mockRejectedValueOnce(new ApiClientError('Not found', 404, 'RUN_NOT_FOUND'))
-      .mockResolvedValue({
-        run_id: 'run-demo-202',
-        status: 'COMPLETED',
-        progress_percent: 100,
-        submitted_at: '2026-11-30T00:00:00Z',
-        started_at: '2026-11-30T00:00:01Z',
-        completed_at: '2026-11-30T00:00:02Z',
-        phase_progress: null,
-        timing_metrics: null,
-        error_message: null,
-      });
+    const whoami = vi.fn().mockResolvedValue({
+      user_id: 'admin-service',
+      role: 'SCHEME_ADMIN',
+      organization_id: null,
+    });
+    const getRunStatus = vi.fn().mockResolvedValue({
+      run_id: 'run-demo-202',
+      status: 'COMPLETED',
+      progress_percent: 100,
+      submitted_at: '2026-11-30T00:00:00Z',
+      started_at: '2026-11-30T00:00:01Z',
+      completed_at: '2026-11-30T00:00:02Z',
+      phase_progress: null,
+      timing_metrics: null,
+      error_message: null,
+    });
 
     const mockClient = {
+      whoami,
       getRunStatus,
       getHealth: vi.fn().mockResolvedValue({
         status: 'HEALTHY',
@@ -167,11 +172,11 @@ describe('PMIS Administrative Dashboard', () => {
     window.sessionStorage.setItem(
       'pmis_admin_session',
       JSON.stringify({
-        method: 'bearer_role',
+        method: 'bearer_jwt',
         role: 'EMPLOYER',
         userId: 'emp-01',
         organizationId: 'DEMO-SYNTHETIC-INT-TECH',
-        credential: 'EMPLOYER:emp-01:DEMO-SYNTHETIC-INT-TECH',
+        credential: 'signed.jwt.token',
       }),
     );
 
@@ -246,10 +251,10 @@ describe('PMIS Administrative Dashboard', () => {
     window.sessionStorage.setItem(
       'pmis_admin_session',
       JSON.stringify({
-        method: 'bearer_role',
+        method: 'bearer_jwt',
         role: 'SYSTEM_AUDITOR',
         userId: 'auditor-01',
-        credential: 'SYSTEM_AUDITOR:auditor-01',
+        credential: 'signed.auditor.jwt',
       }),
     );
 

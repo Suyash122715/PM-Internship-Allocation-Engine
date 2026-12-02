@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from src.database.repository import AllocationRepository
 from src.api.services.allocation_service import AllocationApiService
+from src.api.services.portal_service import PortalApiService
 from src.api.security import UserPrincipal, authenticate_user, require_roles, Role
 
 
@@ -39,3 +40,10 @@ def get_allocation_api_service(
 ) -> AllocationApiService:
     """Provides an AllocationApiService instance."""
     return AllocationApiService(session)
+
+
+def get_portal_api_service(
+    session: Session = Depends(get_db_session),
+) -> PortalApiService:
+    """Provides a PortalApiService instance for student/company workflows."""
+    return PortalApiService(session)

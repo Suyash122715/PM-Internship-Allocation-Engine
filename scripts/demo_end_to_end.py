@@ -159,10 +159,9 @@ def run_demo(database_url: str | None = None, assert_pass: bool = False) -> int:
             assert health_res.status_code == 200
             assert ready_res.status_code == 200 and ready_res.json()["ready"] is True
 
-        # 2. Submit Allocation Run via REST API
+        # 2. Authenticate as Admin via API Key & Mint Scoped Applicant JWT
         admin_headers = {
-            "X-User-Role": "SCHEME_ADMIN",
-            "X-User-Id": "demo-admin",
+            "X-API-Key": api_cfg.admin_api_key,
             "Idempotency-Key": f"demo-run-{os.getpid()}",
         }
         submit_res = client.post(
@@ -210,12 +209,18 @@ def run_demo(database_url: str | None = None, assert_pass: bool = False) -> int:
             print(f"      - {item['candidate_id']} -> {item['internship_id']} "
                   f"(compartment={item['quota_compartment']})")
 
-        # 5. Verify Validation Report & Candidate Explanation
+        # 5. Verify Validation Report & Candidate Explanation (using signed JWT)
         val_res = client.get(f"/api/v1/allocations/runs/{run_id}/validation", headers=admin_headers)
         assert val_res.status_code == 200
         val_body = val_res.json()
 
-        cand_headers = {"X-User-Role": "APPLICANT", "X-User-Id": "DEMO-SYNTHETIC-CAND-001"}
+        tok_res = client.post(
+            "/api/v1/auth/token",
+            json={"user_id": "DEMO-SYNTHETIC-CAND-001", "role": "APPLICANT"},
+            headers={"X-API-Key": api_cfg.admin_api_key},
+        )
+        assert tok_res.status_code == 200
+        cand_headers = {"Authorization": f"Bearer {tok_res.json()['access_token']}"}
         exp_res = client.get(
             f"/api/v1/allocations/runs/{run_id}/candidates/DEMO-SYNTHETIC-CAND-001/explanation",
             headers=cand_headers,

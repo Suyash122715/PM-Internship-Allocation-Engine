@@ -43,13 +43,16 @@ DEFAULT_PG_URL = os.getenv("TEST_DATABASE_URL", "postgresql://postgres:postgres@
 
 @pytest.fixture(scope="module")
 def pg_live_engine():
-    """Provides a PostgreSQL engine if live instance is reachable; otherwise skips cleanly."""
+    """Provides a PostgreSQL engine if live instance is reachable; fails loudly in CI/PG mode."""
     if not check_postgres_connection(DEFAULT_PG_URL):
-        pytest.skip(
+        msg = (
             f"Live PostgreSQL instance unavailable at '{DEFAULT_PG_URL}'. "
-            "PostgreSQL runtime concurrency and trigger tests skipped. "
+            "PostgreSQL runtime concurrency and trigger tests require a live PG instance. "
             "Run 'docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:16-alpine' to enable."
         )
+        if os.getenv("CI", "").lower() == "true" or os.getenv("PMIS_REQUIRE_PG") == "1":
+            raise RuntimeError(f"POSTGRESQL REQUIRED: {msg}")
+        pytest.skip(msg)
 
     engine = create_engine(DEFAULT_PG_URL, pool_pre_ping=True)
     Base.metadata.create_all(engine)

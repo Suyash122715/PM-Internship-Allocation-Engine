@@ -70,7 +70,7 @@ class TestApiWorkerEndToEndLifecycle:
     def test_full_lifecycle_submission_to_results(self, api_worker_env):
         client = api_worker_env["client"]
         worker = api_worker_env["worker"]
-        headers = {"X-User-Role": "SCHEME_ADMIN", "X-User-Id": "admin-main"}
+        headers = {"X-API-Key": client.app.state.api_config.admin_api_key}
 
         # 1. Define complete market state payload
         payload = {
@@ -165,7 +165,13 @@ class TestApiWorkerEndToEndLifecycle:
         assert "CAND-02" in allocated_candidate_ids
 
         # 9. Step 8: Retrieve candidate explanation
-        cand_headers = {"X-User-Role": "APPLICANT", "X-User-Id": "CAND-01"}
+        from src.api.security import Role, create_access_token
+        cand_token = create_access_token(
+            user_id="CAND-01",
+            role=Role.APPLICANT,
+            secret_key=client.app.state.api_config.jwt_secret_key,
+        )
+        cand_headers = {"Authorization": f"Bearer {cand_token}"}
         exp_res = client.get(
             f"/api/v1/allocations/runs/{run_id}/candidates/CAND-01/explanation",
             headers=cand_headers,

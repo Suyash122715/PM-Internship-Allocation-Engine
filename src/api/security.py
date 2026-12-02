@@ -1,15 +1,25 @@
 """
 API Security and Role-Based Access Control (RBAC)
 =================================================
-Defines user principals, roles, credential extraction, and authorization guards
-strictly adhering to the PMIS Stage 3.0 governance rules.
-Enforces constant-time secret comparison and prohibits hardcoded production keys.
+Defines user principals, roles, cryptographic HMAC-SHA256 JWT issuance/verification,
+constant-time API key verification, and server-side authorization guards.
+
+Security Invariants:
+- Unsigned role headers (e.g. X-User-Role) are NEVER trusted.
+- Unsigned bearer strings (e.g. Bearer ADMIN:user) are NEVER trusted.
+- Every Bearer token must carry a valid HMAC-SHA256 signature and non-expired `exp` claim.
+- Production environments reject weak/default secrets via APIConfig.
 """
 
 from __future__ import annotations
+import base64
+import hashlib
+import hmac
+import json
 import secrets
+import time
 from enum import Enum
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from dataclasses import dataclass, field
 
 from fastapi import Header, HTTPException, Request, Security, status
@@ -35,90 +45,141 @@ class UserPrincipal:
     scopes: List[str] = field(default_factory=list)
 
 
+def _b64url_encode(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(data: str) -> bytes:
+    padding = "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode((data + padding).encode("ascii"))
+
+
+def create_access_token(
+    *,
+    user_id: str,
+    role: Role,
+    secret_key: str,
+    organization_id: Optional[str] = None,
+    expires_in_seconds: int = 3600,
+) -> str:
+    """
+    Mints a cryptographically signed HS256 JWT containing user_id, role,
+    optional organization_id, and expiration timestamp.
+    """
+    if not secret_key:
+        raise ValueError("JWT secret key must not be empty.")
+    now = int(time.time())
+    header = {"alg": "HS256", "typ": "JWT"}
+    payload: Dict[str, Any] = {
+        "sub": user_id,
+        "role": role.value,
+        "iat": now,
+        "exp": now + max(1, int(expires_in_seconds)),
+    }
+    if organization_id:
+        payload["org_id"] = organization_id
+
+    header_b64 = _b64url_encode(json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    payload_b64 = _b64url_encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    sig = hmac.new(secret_key.encode("utf-8"), signing_input, hashlib.sha256).digest()
+    return f"{header_b64}.{payload_b64}.{_b64url_encode(sig)}"
+
+
+def verify_access_token(token: str, secret_key: str) -> UserPrincipal:
+    """
+    Verifies an HS256 JWT signature, expiration, and claims.
+    Raises HTTPException(401) on any tampering, expiry, or malformed payload.
+    """
+    if not secret_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Server JWT verification key is not configured.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    parts = token.strip().split(".")
+    if len(parts) != 3:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid bearer token format.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    header_b64, payload_b64, sig_b64 = parts
+    try:
+        header = json.loads(_b64url_decode(header_b64).decode("utf-8"))
+        if header.get("alg") != "HS256":
+            raise ValueError("Unsupported JWT algorithm")
+        signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+        expected_sig = hmac.new(secret_key.encode("utf-8"), signing_input, hashlib.sha256).digest()
+        actual_sig = _b64url_decode(sig_b64)
+        if not hmac.compare_digest(expected_sig, actual_sig):
+            raise ValueError("Signature mismatch")
+
+        payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+        exp = payload.get("exp")
+        if not isinstance(exp, (int, float)) or time.time() >= float(exp):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Bearer token has expired.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        role = Role(str(payload.get("role", "")).upper().strip())
+        sub = str(payload.get("sub", "")).strip()
+        if not sub:
+            raise ValueError("Missing subject")
+        org_id = payload.get("org_id")
+        if org_id is not None:
+            org_id = str(org_id).strip() or None
+        return UserPrincipal(user_id=sub, role=role, organization_id=org_id)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or tampered bearer token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
 def authenticate_user(
     request: Request,
     authorization: Optional[HTTPAuthorizationCredentials] = Security(security_bearer),
     x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
-    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
-    x_user_id: Optional[str] = Header(None, alias="X-User-Id"),
-    x_org_id: Optional[str] = Header(None, alias="X-Organization-Id"),
 ) -> UserPrincipal:
     """
-    Authenticates incoming request and establishes UserPrincipal.
-    Supports:
-    1. Direct role headers (primary for microservice / gateway / automated tests): X-User-Role + X-User-Id
-    2. API Key authentication: constant-time comparison against configured admin_api_key
-    3. Bearer token format: Bearer <role>:<user_id>[:org_id]
+    Authenticates incoming request and establishes a verified UserPrincipal.
+    Accepts ONLY:
+    1. X-API-Key verified in constant time against app.state.api_config.admin_api_key
+    2. Signed HS256 Bearer JWT verified against app.state.api_config.jwt_secret_key
     """
     cfg = getattr(request.app.state, "api_config", None)
-    is_prod = getattr(cfg, "env", "development") == "production"
+    expected_api_key = getattr(cfg, "admin_api_key", None)
+    jwt_secret = getattr(cfg, "jwt_secret_key", None) or ""
 
-    # 1. Direct role headers (only allowed when role matches recognized enum)
-    if x_user_role:
-        role_str = x_user_role.upper().strip()
-        try:
-            role = Role(role_str)
-            return UserPrincipal(
-                user_id=x_user_id or f"user-{role_str.lower()}",
-                role=role,
-                organization_id=x_org_id,
-            )
-        except ValueError:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=f"Invalid user role: '{x_user_role}'",
-            )
-
-    # 2. X-API-Key authentication
+    # 1. X-API-Key authentication (constant-time)
     if x_api_key:
-        expected_key = getattr(cfg, "admin_api_key", None)
-        if expected_key and secrets.compare_digest(x_api_key, expected_key):
+        if expected_api_key and secrets.compare_digest(x_api_key, expected_api_key):
             return UserPrincipal(
                 user_id="admin-service",
                 role=Role.SCHEME_ADMIN,
                 scopes=["all"],
             )
-        # In non-production test environments only, allow test-admin-key / legacy test key
-        if not is_prod and (x_api_key in ("test-admin-key", "pmis-admin-secret-key") or x_api_key.startswith("admin-")):
-            return UserPrincipal(
-                user_id="admin-service",
-                role=Role.SCHEME_ADMIN,
-                scopes=["all"],
-            )
-
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid API Key.",
         )
 
-    # 3. Bearer Token format
+    # 2. Signed Bearer JWT authentication
     if authorization and authorization.credentials:
-        token = authorization.credentials.strip()
-        if ":" in token:
-            parts = token.split(":")
-            role_part = parts[0].upper().strip()
-            user_part = parts[1] if len(parts) > 1 else "user"
-            org_part = parts[2] if len(parts) > 2 else None
-            try:
-                role = Role(role_part)
-                return UserPrincipal(user_id=user_part, role=role, organization_id=org_part)
-            except ValueError:
-                pass
-        elif not is_prod and token.lower() in ("admin", "admin-token"):
-            return UserPrincipal(user_id="admin", role=Role.SCHEME_ADMIN)
-        elif not is_prod and token.lower() in ("auditor", "auditor-token"):
-            return UserPrincipal(user_id="auditor", role=Role.SYSTEM_AUDITOR)
-
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired bearer token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        return verify_access_token(authorization.credentials, jwt_secret)
 
     # Missing credentials entirely
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Missing authentication credentials. Provide Bearer token, X-API-Key, or X-User-Role header.",
+        detail="Missing authentication credentials. Provide a signed Bearer JWT or valid X-API-Key.",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
@@ -129,7 +190,10 @@ def require_roles(*allowed_roles: Role):
         if principal.role not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Access forbidden: User role '{principal.role.value}' does not have required permissions. Required: {[r.value for r in allowed_roles]}",
+                detail=(
+                    f"Access forbidden: User role '{principal.role.value}' does not have required "
+                    f"permissions. Required: {[r.value for r in allowed_roles]}"
+                ),
             )
         return principal
     return role_checker

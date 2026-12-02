@@ -6,8 +6,21 @@ import type {
   AllocationValidationResponse,
   AuthSession,
   CandidateExplanationResponse,
+  CompanyInternshipCreateRequest,
+  CompanyInternshipListResponse,
+  CompanyInternshipUpdateRequest,
+  EligibilityCheckResponse,
   HealthResponse,
+  InternshipListingResponse,
   ReadinessResponse,
+  StudentCatalogResponse,
+  StudentPreferenceEntry,
+  StudentPreferencesResponse,
+  StudentProfileResponse,
+  StudentProfileUpsertRequest,
+  TokenIssueRequest,
+  TokenIssueResponse,
+  WhoAmIResponse,
 } from '../types/api';
 
 export class ApiClientError extends Error {
@@ -133,6 +146,21 @@ export class PmisApiClient {
     return this.request<ReadinessResponse>('/ready', {}, null, [503]);
   }
 
+  whoami(session: AuthSession): Promise<WhoAmIResponse> {
+    return this.request<WhoAmIResponse>('/api/v1/auth/me', {}, session);
+  }
+
+  issueToken(body: TokenIssueRequest, session: AuthSession): Promise<TokenIssueResponse> {
+    return this.request<TokenIssueResponse>(
+      '/api/v1/auth/token',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+      session,
+    );
+  }
+
   submitAllocationRun(
     payload: AllocationRunSubmitRequest,
     session: AuthSession,
@@ -200,6 +228,124 @@ export class PmisApiClient {
     return this.request<CandidateExplanationResponse>(
       `/api/v1/allocations/runs/${encodeURIComponent(runId)}/candidates/${encodeURIComponent(candidateId)}/explanation`,
       {},
+      session,
+    );
+  }
+
+  getStudentProfile(session: AuthSession): Promise<StudentProfileResponse> {
+    return this.request<StudentProfileResponse>('/api/v1/students/me/profile', {}, session);
+  }
+
+  upsertStudentProfile(
+    payload: StudentProfileUpsertRequest,
+    session: AuthSession,
+  ): Promise<StudentProfileResponse> {
+    return this.request<StudentProfileResponse>(
+      '/api/v1/students/me/profile',
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+      session,
+    );
+  }
+
+  getStudentCatalog(
+    session: AuthSession,
+    params: {
+      search?: string;
+      state?: string;
+      remoteOnly?: boolean;
+      eligibleOnly?: boolean;
+      page?: number;
+      pageSize?: number;
+    } = {},
+  ): Promise<StudentCatalogResponse> {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.state) qs.set('state', params.state);
+    if (params.remoteOnly != null) qs.set('remote_only', String(params.remoteOnly));
+    if (params.eligibleOnly != null) qs.set('eligible_only', String(params.eligibleOnly));
+    if (params.page) qs.set('page', String(params.page));
+    if (params.pageSize) qs.set('page_size', String(params.pageSize));
+    const query = qs.toString();
+    return this.request<StudentCatalogResponse>(
+      `/api/v1/students/me/internships${query ? `?${query}` : ''}`,
+      {},
+      session,
+    );
+  }
+
+  checkStudentEligibility(
+    internshipId: string,
+    session: AuthSession,
+  ): Promise<EligibilityCheckResponse> {
+    return this.request<EligibilityCheckResponse>(
+      `/api/v1/students/me/eligibility/${encodeURIComponent(internshipId)}`,
+      {},
+      session,
+    );
+  }
+
+  getStudentPreferences(session: AuthSession): Promise<StudentPreferencesResponse> {
+    return this.request<StudentPreferencesResponse>('/api/v1/students/me/preferences', {}, session);
+  }
+
+  saveStudentPreferences(
+    preferences: StudentPreferenceEntry[],
+    session: AuthSession,
+  ): Promise<StudentPreferencesResponse> {
+    return this.request<StudentPreferencesResponse>(
+      '/api/v1/students/me/preferences',
+      {
+        method: 'PUT',
+        body: JSON.stringify({ preferences }),
+      },
+      session,
+    );
+  }
+
+  listCompanyInternships(
+    session: AuthSession,
+    params: { includeInactive?: boolean; page?: number; pageSize?: number } = {},
+  ): Promise<CompanyInternshipListResponse> {
+    const qs = new URLSearchParams();
+    if (params.includeInactive != null) qs.set('include_inactive', String(params.includeInactive));
+    if (params.page) qs.set('page', String(params.page));
+    if (params.pageSize) qs.set('page_size', String(params.pageSize));
+    const query = qs.toString();
+    return this.request<CompanyInternshipListResponse>(
+      `/api/v1/companies/me/internships${query ? `?${query}` : ''}`,
+      {},
+      session,
+    );
+  }
+
+  createCompanyInternship(
+    payload: CompanyInternshipCreateRequest,
+    session: AuthSession,
+  ): Promise<InternshipListingResponse> {
+    return this.request<InternshipListingResponse>(
+      '/api/v1/companies/me/internships',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      session,
+    );
+  }
+
+  updateCompanyInternship(
+    internshipId: string,
+    payload: CompanyInternshipUpdateRequest,
+    session: AuthSession,
+  ): Promise<InternshipListingResponse> {
+    return this.request<InternshipListingResponse>(
+      `/api/v1/companies/me/internships/${encodeURIComponent(internshipId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
       session,
     );
   }

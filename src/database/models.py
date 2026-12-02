@@ -23,6 +23,7 @@ from sqlalchemy import (
     Text,
     JSON,
     TypeDecorator,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -248,3 +249,92 @@ class DeadLetterEvent(Base):
     retry_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     payload: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
     failed_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+
+class StudentProfile(Base):
+    """
+    Registered student / applicant profile persisted for statutory eligibility checks
+    and preference submission. Distinct from allocation_snapshots.
+    """
+    __tablename__ = "student_profiles"
+
+    student_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    age: Mapped[int] = mapped_column(Integer, nullable=False)
+    annual_family_income_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    govt_job_family_member: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    highest_education_level: Mapped[str] = mapped_column(String(64), nullable=False)
+    institution_type: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, default="Normal")
+    degree_name: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    social_category: Mapped[str] = mapped_column(String(32), nullable=False, default="GEN")
+    home_state: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    home_district: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    willing_to_relocate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    primary_skills: Mapped[List[str]] = mapped_column(JSON, nullable=False, default=list)
+    experience_months: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    gpa_or_percentage: Mapped[float] = mapped_column(Float, nullable=False, default=65.0)
+    created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+    preferences: Mapped[List[StudentPreferenceRecord]] = relationship(
+        "StudentPreferenceRecord",
+        back_populates="student",
+        cascade="all, delete-orphan",
+        order_by="StudentPreferenceRecord.preference_rank.asc()",
+    )
+
+
+class InternshipListingRecord(Base):
+    """
+    Employer-owned internship listing participating in the PMIS catalog.
+    Organization ownership is enforced strictly via organization_id.
+    """
+    __tablename__ = "internship_listings"
+
+    internship_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    organization_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    min_education_tier: Mapped[str] = mapped_column(String(64), nullable=False)
+    total_openings: Mapped[int] = mapped_column(Integer, nullable=False)
+    work_location_district: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    work_location_state: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    is_remote: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    required_skills: Mapped[List[str]] = mapped_column(JSON, nullable=False, default=list)
+    social_category_quotas: Mapped[Dict[str, int]] = mapped_column(JSON, nullable=False, default=dict)
+    monthly_stipend_inr: Mapped[float] = mapped_column(Float, nullable=False, default=5000.0)
+    duration_months: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+    __table_args__ = (
+        Index("ix_internship_listings_org_active", "organization_id", "is_active"),
+    )
+
+
+class StudentPreferenceRecord(Base):
+    """
+    Ranked candidate preference choice (up to 5 per student).
+    """
+    __tablename__ = "student_preferences"
+
+    preference_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("student_profiles.student_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    internship_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("internship_listings.internship_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    preference_rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+    student: Mapped[StudentProfile] = relationship("StudentProfile", back_populates="preferences")
+    internship: Mapped[InternshipListingRecord] = relationship("InternshipListingRecord")
+
+    __table_args__ = (
+        UniqueConstraint("student_id", "internship_id", name="uq_student_pref_internship"),
+        UniqueConstraint("student_id", "preference_rank", name="uq_student_pref_rank"),
+    )
