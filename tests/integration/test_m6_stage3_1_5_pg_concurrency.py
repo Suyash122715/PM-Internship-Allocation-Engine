@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Tuple
 
 import pytest
-from sqlalchemy import create_engine, text, select, update, func
+from sqlalchemy import create_engine, inspect, text, select, update, func
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import NullPool
 
@@ -129,26 +129,28 @@ def pg_engine():
         echo=False,
     )
 
-    # Apply schema — use alembic if available
-    try:
-        import subprocess, sys
-        env = os.environ.copy()
-        env["DATABASE_URL"] = PG_URL
-        result = subprocess.run(
-            [sys.executable, "-m", "alembic", "upgrade", "head"],
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=30,
+    # Apply schema — ensure Alembic migrations are at head and tables/triggers exist
+    import subprocess, sys
+    env = os.environ.copy()
+    env["DATABASE_URL"] = PG_URL
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"alembic upgrade failed:\n{result.stderr}")
+
+    if not inspect(engine).has_table("allocation_runs"):
+        raise RuntimeError(
+            "Database has alembic_version stamped but core tables are missing. "
+            "Ensure prior fixtures did not call Base.metadata.drop_all() on an Alembic-managed database."
         )
-        if result.returncode != 0:
-            raise RuntimeError(f"alembic upgrade failed:\n{result.stderr}")
-    except (ImportError, FileNotFoundError):
-        Base.metadata.create_all(engine)
 
     yield engine
 
-    Base.metadata.drop_all(engine)
     engine.dispose()
 
 
@@ -156,6 +158,27 @@ def pg_engine():
 def pg_session_factory(pg_engine):
     """Session factory that uses the live PostgreSQL engine."""
     return sessionmaker(bind=pg_engine, expire_on_commit=False)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_pg_queue_state(pg_session_factory):
+    """
+    Ensures each test starts with no leftover claimable AllocationRun or PENDING OutboxEvent rows
+    from earlier tests, without violating allocation_snapshots append-only triggers.
+    """
+    with pg_session_factory() as s:
+        s.execute(
+            update(AllocationRun)
+            .where(AllocationRun.status.in_(["PENDING", "QUEUED", "RUNNING"]))
+            .values(status="CANCELLED", worker_id=None, leased_until=None)
+        )
+        s.execute(
+            update(OutboxEvent)
+            .where(OutboxEvent.status.in_(["PENDING", "CLAIMED"]))
+            .values(status="DISPATCHED")
+        )
+        s.commit()
+    yield
 
 
 @pytest.fixture
@@ -175,23 +198,26 @@ def pg_repo(pg_session):
 def _make_run(session: Session, num_candidates: int = 2, num_internships: int = 1) -> AllocationRun:
     """Helper: creates and commits a minimal PENDING AllocationRun with snapshot."""
     repo = AllocationRepository(session)
+    scenario_id = f"SCEN-PG-{uuid.uuid4().hex[:8]}"
     run = repo.create_run_with_snapshot(
-        num_candidates=num_candidates,
-        num_internships=num_internships,
-        snapshot_hash=f"hash-{uuid.uuid4().hex[:8]}",
+        candidate_count=num_candidates,
+        internship_count=num_internships,
+        scenario_id=scenario_id,
         snapshot_payload={
             "candidates": [
-                {"id": f"C{i}", "name": f"Candidate {i}", "social_category": "GEN",
-                 "skills": ["python"], "education_level": "bachelor",
-                 "cgpa": 7.5, "district_code": "MH01"}
+                {"candidate_id": f"C{i}", "name": f"Candidate {i}", "social_category": "GEN",
+                 "primary_skills": ["python"], "highest_education_level": "Graduate_Technical",
+                 "gpa_or_percentage": 75.0}
                 for i in range(num_candidates)
             ],
             "internships": [
-                {"id": f"I{i}", "title": f"Internship {i}", "organization_id": "ORG-01",
-                 "district_code": "MH01", "total_seats": 2,
+                {"internship_id": f"I{i}", "title": f"Internship {i}", "organization_name": "ORG-01",
+                 "min_education_tier": "Graduate_Technical", "total_openings": 2,
                  "social_category_quotas": {"GEN": 2}}
                 for i in range(num_internships)
             ],
+            "preferences": [],
+            "scenario": {"scenario_id": scenario_id},
         },
     )
     session.commit()
@@ -386,7 +412,7 @@ class TestStaleWorkerFencing:
             s.commit()
 
         # Original worker tries to commit with the stale token — must fail
-        with pytest.raises((StaleWorkerFencingError, Exception)) as exc_info:
+        with pytest.raises(StaleWorkerFencingError):
             with pg_session_factory() as s:
                 repo = AllocationRepository(s)
                 repo.commit_allocation_results(
@@ -404,7 +430,6 @@ class TestStaleWorkerFencing:
                     timing_metrics={},
                     summary_statistics={"total_allocated": 0},
                 )
-        assert exc_info is not None  # Stale worker was rejected
 
     def test_d2_valid_fencing_token_allows_commit(self, pg_session_factory):
         """A worker holding the current fencing token can commit results successfully."""
@@ -458,11 +483,11 @@ class TestSnapshotImmutabilityPostgreSQL:
         with pg_session_factory() as s:
             with pytest.raises(Exception) as exc_info:
                 s.execute(text(
-                    "UPDATE allocation_snapshots SET snapshot_hash = 'tampered' "
+                    "UPDATE allocation_snapshots SET input_sha256 = 'tampered' "
                     "WHERE run_id = :rid"
                 ), {"rid": run_id})
                 s.commit()
-            assert exc_info is not None
+            assert "immutable" in str(exc_info.value).lower() or "append-only" in str(exc_info.value).lower()
 
     def test_e2_raw_sql_delete_aborted_by_trigger(self, pg_session_factory):
         """PostgreSQL trigger must abort raw SQL DELETE on allocation_snapshots."""
@@ -476,7 +501,7 @@ class TestSnapshotImmutabilityPostgreSQL:
                     "DELETE FROM allocation_snapshots WHERE run_id = :rid"
                 ), {"rid": run_id})
                 s.commit()
-            assert exc_info is not None
+            assert "immutable" in str(exc_info.value).lower() or "append-only" in str(exc_info.value).lower()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -672,6 +697,7 @@ class TestWorkerRecoveryAfterLeaseExpiry:
         worker_a = AllocationWorker(session_factory=pg_session_factory, worker_id="recovery-wa")
         claimed_a = worker_a.claim_next_run(lease_seconds=1)  # 1-second lease
         assert claimed_a is not None
+        assert claimed_a[0] == run_id
         token_a = claimed_a[1]
 
         # Expire the lease by setting leased_until to the past
@@ -690,6 +716,7 @@ class TestWorkerRecoveryAfterLeaseExpiry:
         assert claimed_b is not None, (
             "Second worker could not reclaim expired-lease run"
         )
+        assert claimed_b[0] == run_id
         token_b = claimed_b[1]
         assert token_b > token_a, (
             f"Second worker's fencing token ({token_b}) must be greater than first worker's ({token_a})"

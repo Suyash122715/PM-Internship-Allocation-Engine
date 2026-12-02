@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import socket
 import pytest
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, inspect, select, text, update
 from sqlalchemy.orm import sessionmaker
 
 from src.database.config import DatabaseConfig, get_session_factory
@@ -55,9 +55,12 @@ def pg_live_engine():
         pytest.skip(msg)
 
     engine = create_engine(DEFAULT_PG_URL, pool_pre_ping=True)
-    Base.metadata.create_all(engine)
+    had_schema = inspect(engine).has_table("allocation_runs")
+    if not had_schema:
+        Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    if not had_schema:
+        Base.metadata.drop_all(engine)
     engine.dispose()
 
 
@@ -79,6 +82,11 @@ class TestPostgreSQLLiveConcurrencyAndGuards:
     def test_live_skip_locked_claiming(self, pg_live_engine):
         Session = sessionmaker(bind=pg_live_engine)
         with Session() as session:
+            session.execute(
+                update(AllocationRun)
+                .where(AllocationRun.status.in_(["PENDING", "QUEUED"]))
+                .values(status="CANCELLED")
+            )
             repo = AllocationRepository(session)
             run = repo.create_run_with_snapshot(1, 1, "S-PG", {"key": "val"})
             session.commit()
