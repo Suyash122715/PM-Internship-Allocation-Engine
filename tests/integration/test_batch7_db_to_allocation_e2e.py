@@ -285,6 +285,8 @@ def test_full_db_company_student_to_allocation_and_portal_outcomes(batch7_env):
     assert admin_body["total_candidates"] == 2
     assert admin_body["matched_candidates"] == 1
     assert admin_body["unmatched_candidates"] == 1
+    assert admin_body["total_openings"] == 3
+    assert admin_body["vacant_seats"] == 2
     assert len(admin_body["results"]) == 1
     matched_row = admin_body["results"][0]
     assert matched_row["internship_id"] == "INT-ALPHA-TECH"
@@ -301,12 +303,12 @@ def test_full_db_company_student_to_allocation_and_portal_outcomes(batch7_env):
     assert val_json["is_quota_compliant"] is True
     assert val_json["is_stable"] is True
 
-    # 10. Student outcome verification (1 matched, 1 explicitly unmatched)
+    # 10. Student outcome verification via both explanation & dedicated /students/me/allocations endpoint
     matched_hdrs = stu_1_headers if matched_cand_id == "STU-B7-001" else stu_2_headers
     unmatched_hdrs = stu_2_headers if matched_cand_id == "STU-B7-001" else stu_1_headers
 
     exp_matched = client.get(
-        f"/api/v1/allocations/runs/{run_id}/candidates/{matched_cand_id}/explanation",
+        f"/api/v1/students/me/allocations/{run_id}",
         headers=matched_hdrs,
     )
     assert exp_matched.status_code == 200
@@ -318,7 +320,7 @@ def test_full_db_company_student_to_allocation_and_portal_outcomes(batch7_env):
     assert em["compatibility_score"] is not None
 
     exp_unmatched = client.get(
-        f"/api/v1/allocations/runs/{run_id}/candidates/{unmatched_cand_id}/explanation",
+        f"/api/v1/students/me/allocations/{run_id}",
         headers=unmatched_hdrs,
     )
     assert exp_unmatched.status_code == 200
@@ -327,8 +329,8 @@ def test_full_db_company_student_to_allocation_and_portal_outcomes(batch7_env):
     assert eu["assigned_internship_id"] is None
     assert len(eu["narrative"]) > 10
 
-    # 11. Company Alpha sees candidate allocated to INT-ALPHA-TECH (multi-listing org scope)
-    comp_alpha_res = client.get(f"/api/v1/allocations/runs/{run_id}/results", headers=emp_alpha_headers)
+    # 11. Company Alpha sees candidate allocated to INT-ALPHA-TECH via /companies/me/allocations endpoint
+    comp_alpha_res = client.get(f"/api/v1/companies/me/allocations/{run_id}", headers=emp_alpha_headers)
     assert comp_alpha_res.status_code == 200
     comp_alpha_items = comp_alpha_res.json()["results"]
     assert len(comp_alpha_items) == 1
@@ -383,3 +385,107 @@ def test_explicit_database_mode_rejects_empty_tables(batch7_env):
     )
     assert res.status_code == 422
     assert res.json()["error"]["code"] == "EMPTY_DATABASE_MARKET"
+
+
+def test_ineligible_student_excluded_and_post_snapshot_portal_edits_isolated(batch7_env):
+    client = batch7_env["client"]
+    worker = batch7_env["worker"]
+    secret = batch7_env["jwt_secret"]
+    admin_headers = {"X-API-Key": batch7_env["admin_key"]}
+
+    emp_hdr = _auth_headers(secret, Role.EMPLOYER, "emp-iso", "ORG-ISO")
+    stu_elig = _auth_headers(secret, Role.APPLICANT, "STU-ELIG-ISO")
+    stu_inelig = _auth_headers(secret, Role.APPLICANT, "STU-INELIG-ISO")
+
+    assert client.post(
+        "/api/v1/companies/me/internships",
+        headers=emp_hdr,
+        json={
+            "internship_id": "INT-ISO-1",
+            "organization_name": "Original Org Name",
+            "title": "ISO Engineer",
+            "min_education_tier": "Graduate_Technical",
+            "total_openings": 2,
+            "is_remote": True,
+            "required_skills": ["Python"],
+            "social_category_quotas": {"GEN": 2},
+            "monthly_stipend_inr": 6000.0,
+            "duration_months": 6,
+            "is_active": True,
+        },
+    ).status_code == 201
+
+    assert client.put(
+        "/api/v1/students/me/profile",
+        headers=stu_elig,
+        json={
+            "full_name": "Eligible Student",
+            "age": 22,
+            "annual_family_income_inr": 200000.0,
+            "govt_job_family_member": False,
+            "highest_education_level": "Graduate_Technical",
+            "institution_type": "Normal",
+            "social_category": "GEN",
+            "willing_to_relocate": True,
+            "primary_skills": ["Python"],
+        },
+    ).status_code == 200
+
+    assert client.put(
+        "/api/v1/students/me/profile",
+        headers=stu_inelig,
+        json={
+            "full_name": "Ineligible Student",
+            "age": 22,
+            "annual_family_income_inr": 950000.0,
+            "govt_job_family_member": False,
+            "highest_education_level": "Graduate_Technical",
+            "institution_type": "Normal",
+            "social_category": "GEN",
+            "willing_to_relocate": True,
+            "primary_skills": ["Python"],
+        },
+    ).status_code == 200
+
+    assert client.put(
+        "/api/v1/students/me/preferences",
+        headers=stu_elig,
+        json={"preferences": [{"internship_id": "INT-ISO-1", "preference_rank": 1}]},
+    ).status_code == 200
+
+    sub = client.post(
+        "/api/v1/allocations/runs",
+        headers=admin_headers,
+        json={"scenario_id": "SCEN-ISO", "data_source": "database"},
+    )
+    assert sub.status_code == 202
+    run_id = sub.json()["run_id"]
+
+    # Mutate internship listing AFTER snapshot commit
+    assert client.put(
+        "/api/v1/companies/me/internships/INT-ISO-1",
+        headers=emp_hdr,
+        json={"organization_name": "Mutated Org Name", "total_openings": 9, "is_active": False},
+    ).status_code == 200
+
+    claim = worker.claim_next_run(lease_seconds=30)
+    assert claim is not None and claim[0] == run_id
+    worker.execute_run(run_id=claim[0], fencing_token=claim[1], enable_watchdog=False)
+
+    # Committed outcome reflects original snapshot (1 eligible student, 2 openings, Original Org Name)
+    stu_out = client.get(f"/api/v1/students/me/allocations/{run_id}", headers=stu_elig)
+    assert stu_out.status_code == 200
+    assert stu_out.json()["is_matched"] is True
+    assert stu_out.json()["assigned_organization"] == "Original Org Name"
+
+    comp_out = client.get(f"/api/v1/companies/me/allocations/{run_id}", headers=emp_hdr)
+    assert comp_out.status_code == 200
+    assert comp_out.json()["total_candidates"] == 1
+    assert comp_out.json()["total_openings"] == 2
+    assert comp_out.json()["vacant_seats"] == 1
+
+    # Cross-student access blocked with 403
+    assert client.get(
+        f"/api/v1/allocations/runs/{run_id}/candidates/STU-ELIG-ISO/explanation",
+        headers=stu_inelig,
+    ).status_code == 403

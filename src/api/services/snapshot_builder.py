@@ -14,7 +14,8 @@ from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.allocation.schemas import EducationTier, SocialCategory
+from src.allocation.eligibility import EligibilityEngine
+from src.allocation.schemas import CandidateProfile, EducationTier, SocialCategory
 from src.api.errors import APIError
 from src.database.models import (
     AllocationRun,
@@ -35,7 +36,49 @@ class SnapshotMarketBuildResult:
     data_source: str
 
 
-def _serialize_candidate_profile(profile: StudentProfile) -> Dict[str, Any]:
+def _validate_and_serialize_candidate(profile: StudentProfile, eligibility_engine: EligibilityEngine) -> Optional[Dict[str, Any]]:
+    if int(profile.age) < 1 or int(profile.age) > 100:
+        raise APIError(
+            message=f"Student profile '{profile.student_id}' has invalid age={profile.age}.",
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="INVALID_STUDENT_PROFILE",
+        )
+    if float(profile.annual_family_income_inr) < 0.0:
+        raise APIError(
+            message=f"Student profile '{profile.student_id}' has negative annual_family_income_inr.",
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="INVALID_STUDENT_PROFILE",
+        )
+    if EducationTier.tier_rank(profile.highest_education_level) == 0:
+        raise APIError(
+            message=(
+                f"Student profile '{profile.student_id}' has unsupported "
+                f"highest_education_level='{profile.highest_education_level}'."
+            ),
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="INVALID_STUDENT_PROFILE",
+        )
+
+    social_cat = SocialCategory.normalize(profile.social_category or "GEN")
+    cand_dc = CandidateProfile(
+        candidate_id=profile.student_id,
+        age=int(profile.age),
+        annual_family_income_inr=float(profile.annual_family_income_inr),
+        govt_job_family_member=bool(profile.govt_job_family_member),
+        highest_education_level=str(profile.highest_education_level),
+        institution_type=profile.institution_type or "Normal",
+        degree_name=profile.degree_name,
+        social_category=social_cat,
+        home_state=profile.home_state,
+        home_district=profile.home_district,
+        willing_to_relocate=bool(profile.willing_to_relocate),
+        primary_skills=tuple(profile.primary_skills or []),
+        experience_months=int(profile.experience_months or 0),
+        gpa_or_percentage=float(profile.gpa_or_percentage if profile.gpa_or_percentage is not None else 65.0),
+    )
+    if not eligibility_engine.check_candidate_statutory_eligibility(cand_dc).is_eligible:
+        return None
+
     return {
         "candidate_id": profile.student_id,
         "age": int(profile.age),
@@ -44,7 +87,7 @@ def _serialize_candidate_profile(profile: StudentProfile) -> Dict[str, Any]:
         "highest_education_level": str(profile.highest_education_level),
         "institution_type": profile.institution_type or "Normal",
         "degree_name": profile.degree_name,
-        "social_category": SocialCategory.normalize(profile.social_category or "GEN"),
+        "social_category": social_cat,
         "is_aspirational_district": False,
         "willing_to_relocate": bool(profile.willing_to_relocate),
         "home_state": profile.home_state,
@@ -54,7 +97,7 @@ def _serialize_candidate_profile(profile: StudentProfile) -> Dict[str, Any]:
         "pwd_type": None,
         "primary_skills": list(profile.primary_skills or []),
         "experience_months": int(profile.experience_months or 0),
-        "gpa_or_percentage": float(profile.gpa_or_percentage or 65.0),
+        "gpa_or_percentage": float(profile.gpa_or_percentage if profile.gpa_or_percentage is not None else 65.0),
     }
 
 
@@ -132,22 +175,29 @@ def _load_database_market(
         int_stmt = int_stmt.where(InternshipListingRecord.internship_id.in_(list(internship_ids_filter)))
     listings = session.execute(int_stmt).scalars().all()
 
-    if require_non_empty and (not profiles or not listings):
+    eligibility_engine = EligibilityEngine()
+    candidates_raw: List[Dict[str, Any]] = []
+    for p in profiles:
+        serialized = _validate_and_serialize_candidate(p, eligibility_engine)
+        if serialized is not None:
+            candidates_raw.append(serialized)
+
+    internships_raw = [_validate_and_serialize_listing(r) for r in listings]
+
+    if require_non_empty and (not candidates_raw or not internships_raw):
         raise APIError(
             message=(
-                "Database-backed allocation requires at least one saved student profile "
+                "Database-backed allocation requires at least one statutorily eligible student profile "
                 "and one active company internship listing."
             ),
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             code="EMPTY_DATABASE_MARKET",
             details=[
                 f"student_profiles_found={len(profiles)}",
-                f"active_internships_found={len(listings)}",
+                f"eligible_students_found={len(candidates_raw)}",
+                f"active_internships_found={len(internships_raw)}",
             ],
         )
-
-    candidates_raw = [_serialize_candidate_profile(p) for p in profiles]
-    internships_raw = [_validate_and_serialize_listing(r) for r in listings]
 
     cand_id_set = {c["candidate_id"] for c in candidates_raw}
     int_id_set = {i["internship_id"] for i in internships_raw}

@@ -10,7 +10,8 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
 
-from src.api.dependencies import get_portal_api_service
+from src.api.dependencies import get_allocation_api_service, get_portal_api_service
+from src.api.schemas.allocation import CandidateExplanationResponse
 from src.api.schemas.portal import (
     EligibilityCheckResponse,
     StudentCatalogResponse,
@@ -20,6 +21,7 @@ from src.api.schemas.portal import (
     StudentProfileUpsertRequest,
 )
 from src.api.security import Role, UserPrincipal, require_roles
+from src.api.services.allocation_service import AllocationApiService
 from src.api.services.portal_service import PortalApiService
 
 router = APIRouter(prefix="/students", tags=["Students"])
@@ -118,3 +120,21 @@ def save_my_preferences(
     service: PortalApiService = Depends(get_portal_api_service),
 ) -> StudentPreferencesResponse:
     return service.save_student_preferences(principal, request)
+
+
+@router.get(
+    "/me/allocations/{run_id}",
+    response_model=CandidateExplanationResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get Authenticated Student's Allocation Outcome",
+)
+def get_my_allocation_outcome(
+    run_id: str,
+    principal: UserPrincipal = Depends(require_roles(Role.APPLICANT)),
+    service: AllocationApiService = Depends(get_allocation_api_service),
+) -> CandidateExplanationResponse:
+    return service.get_candidate_explanation(
+        run_id=run_id,
+        candidate_id=principal.user_id,
+        principal=principal,
+    )

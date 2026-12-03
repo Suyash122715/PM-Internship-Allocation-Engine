@@ -311,19 +311,40 @@ class AllocationApiService:
             for r in db_results
         ]
 
-        # Extract summary statistics from run or compute
+        # Extract summary statistics from run or compute accurately from snapshot
         stats = run.summary_statistics or {}
         snapshot = run.snapshot
-        total_candidates = snapshot.candidate_count if snapshot else total_records
-        total_openings = snapshot.internship_count if snapshot else 0
+        total_candidates = stats.get(
+            "total_candidates",
+            snapshot.candidate_count if snapshot else total_records,
+        )
+        matched_candidates = stats.get(
+            "matched_candidates",
+            stats.get("total_allocated", total_records),
+        )
+        unmatched_candidates = stats.get(
+            "unmatched_candidates",
+            stats.get("total_unmatched", max(total_candidates - matched_candidates, 0)),
+        )
+        snapshot_openings = 0
+        if snapshot and isinstance(snapshot.snapshot_payload, dict):
+            snapshot_openings = sum(
+                int(i.get("total_openings") or i.get("capacity") or 0)
+                for i in (snapshot.snapshot_payload.get("internships") or [])
+                if isinstance(i, dict)
+            )
+        elif snapshot:
+            snapshot_openings = snapshot.internship_count
+        total_openings = stats.get("total_openings", snapshot_openings)
+        vacant_seats = stats.get("vacant_seats", max(total_openings - matched_candidates, 0))
 
         return AllocationResultsResponse(
             run_id=run.run_id,
-            total_candidates=stats.get("total_candidates", total_candidates),
-            matched_candidates=stats.get("matched_candidates", total_records),
-            unmatched_candidates=stats.get("unmatched_candidates", max(total_candidates - total_records, 0)),
-            total_openings=stats.get("total_openings", total_openings),
-            vacant_seats=stats.get("vacant_seats", 0),
+            total_candidates=total_candidates,
+            matched_candidates=matched_candidates,
+            unmatched_candidates=unmatched_candidates,
+            total_openings=total_openings,
+            vacant_seats=vacant_seats,
             results=results_items,
             pagination=PaginationMetadata(
                 current_page=page,

@@ -279,11 +279,19 @@ class AllocationWorker:
                 else {}
             )
 
+            total_openings = sum(int(i.total_openings) for i in internships.values())
+            matched_count = len(pipeline_result.match_result.allocation_records)
+            unmatched_count = len(pipeline_result.match_result.unmatched_candidates)
+            vacant_count = max(total_openings - matched_count, 0)
             summary_statistics = {
                 "total_candidates": len(candidates),
                 "total_internships": len(internships),
-                "total_allocated": len(pipeline_result.match_result.allocation_records),
-                "total_unmatched": len(pipeline_result.match_result.unmatched_candidates),
+                "total_openings": total_openings,
+                "total_allocated": matched_count,
+                "matched_candidates": matched_count,
+                "total_unmatched": unmatched_count,
+                "unmatched_candidates": unmatched_count,
+                "vacant_seats": vacant_count,
             }
 
             # Check if watchdog encountered an error (e.g. lease lost / fencing token superseded)
