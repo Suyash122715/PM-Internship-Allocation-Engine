@@ -156,6 +156,7 @@ jobs:
           python -m pytest tests/integration/test_postgresql_production_integration.py \
             tests/integration/test_m6_stage3_1_5_pg_concurrency.py \
             tests/integration/test_pg_portal_to_allocation_e2e.py \
+            tests/integration/test_pg_offer_lifecycle.py \
             -v \
             --tb=long \
             --junitxml=reports/pg-integration-results.xml \

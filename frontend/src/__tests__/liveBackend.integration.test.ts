@@ -324,13 +324,24 @@ describe.runIf(Boolean(LIVE_URL))('Frontend <-> Live FastAPI + Worker Full-Stack
     expect(dbStudentExp.is_matched).toBe(true);
     expect(dbStudentExp.assigned_internship_id).toBe(listingId);
     expect(dbStudentExp.assigned_preference_rank).toBe(1);
+    expect(dbStudentExp.offer_status).toBe('OFFERED');
 
-    // Employer (Tech Corp) sees candidate allocated to listingId even though listingId !== organizationId
+    // Batch 8: Accept offer via live API, check idempotency & post-accept decline rejection (409)
+    const acceptedOffer = await client.acceptStudentOffer(dbSub.run_id, applicantSession);
+    expect(acceptedOffer.status).toBe('ACCEPTED');
+    const acceptedDup = await client.acceptStudentOffer(dbSub.run_id, applicantSession);
+    expect(acceptedDup.status).toBe('ACCEPTED');
+    expect(acceptedDup.version).toBe(acceptedOffer.version);
+    await expectHttpStatus(client.declineStudentOffer(dbSub.run_id, applicantSession, 'Too late'), 409);
+
+    // Employer (Tech Corp) sees candidate allocated to listingId with ACCEPTED offer status
     const dbEmpResults = await client.getRunResults(dbSub.run_id, employerSession);
     expect(dbEmpResults.results.length).toBe(1);
     expect(dbEmpResults.results[0].candidate_id).toBe('DEMO-SYNTHETIC-CAND-001');
     expect(dbEmpResults.results[0].internship_id).toBe(listingId);
     expect(dbEmpResults.results[0].compatibility_score).not.toBeNull();
+    expect(dbEmpResults.results[0].offer_status).toBe('ACCEPTED');
+    expect(dbEmpResults.offer_summary?.ACCEPTED).toBe(1);
 
     // Unrelated Employer (Ops Ltd) sees 0 results and is blocked with 403 on Tech Corp's listingId
     const dbOpsResults = await client.getRunResults(dbSub.run_id, employerOpsSession);

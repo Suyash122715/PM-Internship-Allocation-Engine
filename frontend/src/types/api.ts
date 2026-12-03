@@ -116,6 +116,10 @@ export interface AllocationResultItem {
   quota_compartment: string | null;
   is_reassigned: boolean;
   allocated_at: string | null;
+  offer_id?: string | null;
+  offer_status?: string | null;
+  offer_expires_at?: string | null;
+  offer_decided_at?: string | null;
 }
 
 export interface AllocationResultsResponse {
@@ -125,6 +129,7 @@ export interface AllocationResultsResponse {
   unmatched_candidates: number;
   total_openings: number;
   vacant_seats: number;
+  offer_summary?: Record<string, number> | null;
   results: AllocationResultItem[];
   pagination: PaginationMetadata;
 }
@@ -139,8 +144,30 @@ export interface CandidateExplanationResponse {
   quota_compartment: string | null;
   priority_score: number | null;
   compatibility_score: number | null;
+  offer_id?: string | null;
+  offer_status?: string | null;
+  offer_expires_at?: string | null;
+  offer_decided_at?: string | null;
+  offer_decision_reason?: string | null;
   narrative: string;
   rejection_details: Array<Record<string, unknown>>;
+}
+
+export interface AllocationOfferResponse {
+  offer_id: string;
+  run_id: string;
+  candidate_id: string;
+  internship_id: string;
+  organization_name: string | null;
+  allocated_category: string;
+  status: 'OFFERED' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'REPLACED' | string;
+  expires_at: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  superseded_by_offer_id: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface AllocationValidationResponse {

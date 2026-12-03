@@ -1,4 +1,5 @@
 import type {
+  AllocationOfferResponse,
   AllocationResultsResponse,
   AllocationRunStatusResponse,
   AllocationRunSubmissionResponse,
@@ -345,6 +346,37 @@ export class PmisApiClient {
       {
         method: 'PUT',
         body: JSON.stringify(payload),
+      },
+      session,
+    );
+  }
+
+  getStudentOffer(runId: string, session: AuthSession): Promise<AllocationOfferResponse> {
+    return this.request<AllocationOfferResponse>(
+      `/api/v1/students/me/allocations/${encodeURIComponent(runId)}/offer`,
+      {},
+      session,
+    );
+  }
+
+  acceptStudentOffer(runId: string, session: AuthSession): Promise<AllocationOfferResponse> {
+    return this.request<AllocationOfferResponse>(
+      `/api/v1/students/me/allocations/${encodeURIComponent(runId)}/offer/accept`,
+      { method: 'POST' },
+      session,
+    );
+  }
+
+  declineStudentOffer(
+    runId: string,
+    session: AuthSession,
+    reason?: string,
+  ): Promise<AllocationOfferResponse> {
+    return this.request<AllocationOfferResponse>(
+      `/api/v1/students/me/allocations/${encodeURIComponent(runId)}/offer/decline`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason || null }),
       },
       session,
     );

@@ -90,6 +90,10 @@ class AllocationResultItem(BaseModel):
     quota_compartment: Optional[str] = None
     is_reassigned: bool = False
     allocated_at: Optional[str] = None
+    offer_id: Optional[str] = None
+    offer_status: Optional[str] = None
+    offer_expires_at: Optional[str] = None
+    offer_decided_at: Optional[str] = None
 
 
 class AllocationResultsResponse(BaseModel):
@@ -100,6 +104,7 @@ class AllocationResultsResponse(BaseModel):
     unmatched_candidates: int
     total_openings: int
     vacant_seats: int
+    offer_summary: Optional[Dict[str, int]] = None
     results: List[AllocationResultItem]
     pagination: PaginationMetadata
 
@@ -115,8 +120,67 @@ class CandidateExplanationResponse(BaseModel):
     quota_compartment: Optional[str] = None
     priority_score: Optional[float] = None
     compatibility_score: Optional[float] = None
+    offer_id: Optional[str] = None
+    offer_status: Optional[str] = None
+    offer_expires_at: Optional[str] = None
+    offer_decided_at: Optional[str] = None
+    offer_decision_reason: Optional[str] = None
     narrative: str
     rejection_details: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class AllocationOfferResponse(BaseModel):
+    """Detailed offer lifecycle representation for a candidate allocation."""
+    offer_id: str
+    run_id: str
+    candidate_id: str
+    internship_id: str
+    organization_name: Optional[str] = None
+    allocated_category: str
+    status: str
+    expires_at: Optional[str] = None
+    decided_at: Optional[str] = None
+    decision_reason: Optional[str] = None
+    superseded_by_offer_id: Optional[str] = None
+    version: int
+    created_at: str
+    updated_at: str
+
+
+class OfferDeclineRequest(BaseModel):
+    """Optional candidate reason when declining an actionable allocation offer."""
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class OfferAuditEventResponse(BaseModel):
+    """Single immutable audit event for an allocation offer transition."""
+    audit_id: int
+    offer_id: str
+    run_id: str
+    candidate_id: str
+    internship_id: str
+    event_type: str
+    previous_status: Optional[str] = None
+    new_status: str
+    actor_role: str
+    actor_user_id: str
+    reason: Optional[str] = None
+    metadata_json: Optional[Dict[str, Any]] = None
+    created_at: str
+
+
+class OfferAuditTrailResponse(BaseModel):
+    """Ordered audit trail for a candidate offer within a run."""
+    run_id: str
+    candidate_id: str
+    events: List[OfferAuditEventResponse]
+
+
+class OfferExpirySweepResponse(BaseModel):
+    """Summary returned when expiring overdue actionable offers for a run."""
+    run_id: str
+    expired_count: int
+    expired_offer_ids: List[str]
 
 
 class AllocationValidationResponse(BaseModel):

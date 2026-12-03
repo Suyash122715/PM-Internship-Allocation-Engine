@@ -9,23 +9,27 @@ from __future__ import annotations
 import math
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
 from src.database.models import (
+    AllocationOffer,
     AllocationRun,
     AllocationSnapshot,
     AllocationResult,
     CandidateExplanationRecord,
+    InternshipListingRecord,
     ValidationReportRecord,
     generate_uuid,
     utc_now,
 )
+from src.database.offer_repository import OfferRepository
 from src.database.repository import AllocationRepository
 from src.api.schemas.allocation import (
+    AllocationOfferResponse,
     AllocationRunSubmitRequest,
     AllocationRunSubmissionResponse,
     AllocationRunStatusResponse,
@@ -33,6 +37,9 @@ from src.api.schemas.allocation import (
     AllocationResultsResponse,
     CandidateExplanationResponse,
     AllocationValidationResponse,
+    OfferAuditEventResponse,
+    OfferAuditTrailResponse,
+    OfferExpirySweepResponse,
 )
 from src.api.schemas.common import PaginationMetadata
 from src.api.security import UserPrincipal, Role
@@ -50,6 +57,67 @@ class AllocationApiService:
     def __init__(self, session: Session):
         self.session = session
         self.repo = AllocationRepository(session)
+        self.offer_repo = OfferRepository(session)
+
+    def _get_allowed_employer_internship_ids(
+        self, principal: UserPrincipal
+    ) -> Tuple[set[str], set[str], set[str]]:
+        if not principal.organization_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Forbidden: Employer principal lacks organization_id context.",
+            )
+        owned_ids = set(
+            self.session.execute(
+                select(InternshipListingRecord.internship_id).where(
+                    InternshipListingRecord.organization_id == principal.organization_id
+                )
+            )
+            .scalars()
+            .all()
+        )
+        collision_org = self.session.execute(
+            select(InternshipListingRecord.organization_id).where(
+                InternshipListingRecord.internship_id == principal.organization_id
+            )
+        ).scalar_one_or_none()
+        legacy_ids = (
+            {principal.organization_id}
+            if (collision_org is None or collision_org == principal.organization_id)
+            else set()
+        )
+        return owned_ids, legacy_ids, (owned_ids | legacy_ids)
+
+    def _resolve_organization_name(self, run: AllocationRun, internship_id: str) -> Optional[str]:
+        if run.snapshot and isinstance(run.snapshot.snapshot_payload, dict):
+            for item in run.snapshot.snapshot_payload.get("internships") or []:
+                if isinstance(item, dict) and item.get("internship_id") == internship_id:
+                    if item.get("organization_name"):
+                        return str(item.get("organization_name"))
+                    break
+        return self.session.execute(
+            select(InternshipListingRecord.organization_name).where(
+                InternshipListingRecord.internship_id == internship_id
+            )
+        ).scalar_one_or_none()
+
+    def _to_offer_response(self, run: AllocationRun, offer: AllocationOffer) -> AllocationOfferResponse:
+        return AllocationOfferResponse(
+            offer_id=offer.offer_id,
+            run_id=offer.run_id,
+            candidate_id=offer.candidate_id,
+            internship_id=offer.internship_id,
+            organization_name=self._resolve_organization_name(run, offer.internship_id),
+            allocated_category=offer.allocated_category,
+            status=offer.status,
+            expires_at=offer.expires_at.isoformat() if offer.expires_at else None,
+            decided_at=offer.decided_at.isoformat() if offer.decided_at else None,
+            decision_reason=offer.decision_reason,
+            superseded_by_offer_id=offer.superseded_by_offer_id,
+            version=offer.version,
+            created_at=offer.created_at.isoformat(),
+            updated_at=offer.updated_at.isoformat(),
+        )
 
     def submit_allocation_run(
         self,
@@ -210,32 +278,9 @@ class AllocationApiService:
         stmt = select(AllocationResult).where(AllocationResult.run_id == run_id)
 
         # Role-based scoping: EMPLOYER can only view results for their organization's internships
+        allowed_ids: Optional[set[str]] = None
         if principal.role == Role.EMPLOYER:
-            if not principal.organization_id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Forbidden: Employer principal lacks organization_id context.",
-                )
-            owned_ids = set(
-                self.session.execute(
-                    select(InternshipListingRecord.internship_id).where(
-                        InternshipListingRecord.organization_id == principal.organization_id
-                    )
-                )
-                .scalars()
-                .all()
-            )
-            collision_org = self.session.execute(
-                select(InternshipListingRecord.organization_id).where(
-                    InternshipListingRecord.internship_id == principal.organization_id
-                )
-            ).scalar_one_or_none()
-            legacy_ids = (
-                {principal.organization_id}
-                if (collision_org is None or collision_org == principal.organization_id)
-                else set()
-            )
-            allowed_ids = owned_ids | legacy_ids
+            owned_ids, legacy_ids, allowed_ids = self._get_allowed_employer_internship_ids(principal)
 
             if internship_id:
                 if internship_id in owned_ids:
@@ -298,18 +343,36 @@ class AllocationApiService:
                 ).all()
                 pref_rank_map = {cid: rank for cid, rank in exp_rows}
 
-        results_items = [
-            AllocationResultItem(
-                candidate_id=r.candidate_id,
-                internship_id=r.internship_id,
-                preference_rank=pref_rank_map.get(r.candidate_id) if principal.role != Role.EMPLOYER else None,
-                compatibility_score=score_map.get((r.candidate_id, r.internship_id)),
-                quota_compartment=r.allocated_category,
-                is_reassigned=r.is_reassigned,
-                allocated_at=r.created_at.isoformat() if r.created_at else None,
+        all_run_offers = self.offer_repo.get_offers_for_run(run_id)
+        for off in all_run_offers:
+            self.offer_repo.sync_expiry_if_overdue(off)
+        offer_by_cand = {o.candidate_id: o for o in all_run_offers}
+
+        results_items = []
+        for r in db_results:
+            off = offer_by_cand.get(r.candidate_id)
+            results_items.append(
+                AllocationResultItem(
+                    candidate_id=r.candidate_id,
+                    internship_id=r.internship_id,
+                    preference_rank=pref_rank_map.get(r.candidate_id) if principal.role != Role.EMPLOYER else None,
+                    compatibility_score=score_map.get((r.candidate_id, r.internship_id)),
+                    quota_compartment=r.allocated_category,
+                    is_reassigned=r.is_reassigned,
+                    allocated_at=r.created_at.isoformat() if r.created_at else None,
+                    offer_id=off.offer_id if off else None,
+                    offer_status=off.status if off else None,
+                    offer_expires_at=off.expires_at.isoformat() if off and off.expires_at else None,
+                    offer_decided_at=off.decided_at.isoformat() if off and off.decided_at else None,
+                )
             )
-            for r in db_results
-        ]
+
+        scoped_offers = (
+            [o for o in all_run_offers if allowed_ids is not None and o.internship_id in allowed_ids]
+            if principal.role == Role.EMPLOYER
+            else all_run_offers
+        )
+        offer_summary = OfferRepository.summarize_statuses(scoped_offers) if scoped_offers else None
 
         # Extract summary statistics from run or compute accurately from snapshot
         stats = run.summary_statistics or {}
@@ -345,6 +408,7 @@ class AllocationApiService:
             unmatched_candidates=unmatched_candidates,
             total_openings=total_openings,
             vacant_seats=vacant_seats,
+            offer_summary=offer_summary,
             results=results_items,
             pagination=PaginationMetadata(
                 current_page=page,
@@ -442,6 +506,10 @@ class AllocationApiService:
             elif isinstance(rec.rejection_reasons, dict):
                 rejection_details = [{"key": k, "value": v} for k, v in rec.rejection_reasons.items()]
 
+        offer = self.offer_repo.get_offer(run_id, candidate_id)
+        if offer is not None:
+            self.offer_repo.sync_expiry_if_overdue(offer)
+
         return CandidateExplanationResponse(
             candidate_id=candidate_id,
             run_id=run_id,
@@ -451,8 +519,160 @@ class AllocationApiService:
             assigned_preference_rank=assigned_rank,
             quota_compartment=quota_comp,
             compatibility_score=compat_score,
+            offer_id=offer.offer_id if offer else None,
+            offer_status=offer.status if offer else None,
+            offer_expires_at=offer.expires_at.isoformat() if offer and offer.expires_at else None,
+            offer_decided_at=offer.decided_at.isoformat() if offer and offer.decided_at else None,
+            offer_decision_reason=offer.decision_reason if offer else None,
             narrative=rec.narrative,
             rejection_details=rejection_details,
+        )
+
+    def _require_completed_run(self, run_id: str) -> AllocationRun:
+        run = self.repo.get_run(run_id)
+        if not run:
+            raise RunNotFoundError(run_id)
+        if run.status == "FAILED":
+            raise RunFailedError(run_id, run.error_message)
+        if run.status != "COMPLETED":
+            raise RunStillInProgressError(run_id, run.status)
+        return run
+
+    def get_offer_for_principal(
+        self,
+        run_id: str,
+        candidate_id: str,
+        principal: UserPrincipal,
+    ) -> AllocationOfferResponse:
+        if principal.role == Role.APPLICANT and principal.user_id != candidate_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Forbidden: You are not authorized to access offers for candidate '{candidate_id}'.",
+            )
+        run = self._require_completed_run(run_id)
+        offer = self.offer_repo.get_offer(run_id, candidate_id)
+        if offer is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No offer found for candidate '{candidate_id}' in run '{run_id}'.",
+            )
+        if principal.role == Role.EMPLOYER:
+            _, _, allowed_ids = self._get_allowed_employer_internship_ids(principal)
+            if offer.internship_id not in allowed_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Forbidden: You cannot access an offer belonging to another organization.",
+                )
+        self.offer_repo.sync_expiry_if_overdue(offer)
+        return self._to_offer_response(run, offer)
+
+    def accept_student_offer(
+        self,
+        run_id: str,
+        principal: UserPrincipal,
+        *,
+        now: Optional[datetime] = None,
+    ) -> AllocationOfferResponse:
+        if principal.role != Role.APPLICANT:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Forbidden: Only the allocated applicant can accept an offer.",
+            )
+        run = self._require_completed_run(run_id)
+        offer, _ = self.offer_repo.accept_offer(
+            run_id=run_id,
+            candidate_id=principal.user_id,
+            actor_role=principal.role.value,
+            actor_user_id=principal.user_id,
+            now=now,
+        )
+        return self._to_offer_response(run, offer)
+
+    def decline_student_offer(
+        self,
+        run_id: str,
+        principal: UserPrincipal,
+        *,
+        reason: Optional[str] = None,
+        now: Optional[datetime] = None,
+    ) -> AllocationOfferResponse:
+        if principal.role != Role.APPLICANT:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Forbidden: Only the allocated applicant can decline an offer.",
+            )
+        run = self._require_completed_run(run_id)
+        offer, _ = self.offer_repo.decline_offer(
+            run_id=run_id,
+            candidate_id=principal.user_id,
+            actor_role=principal.role.value,
+            actor_user_id=principal.user_id,
+            reason=reason,
+            now=now,
+        )
+        return self._to_offer_response(run, offer)
+
+    def get_offer_audit_for_principal(
+        self,
+        run_id: str,
+        candidate_id: str,
+        principal: UserPrincipal,
+    ) -> OfferAuditTrailResponse:
+        if principal.role == Role.APPLICANT and principal.user_id != candidate_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Forbidden: You are not authorized to access offer audit logs for '{candidate_id}'.",
+            )
+        self._require_completed_run(run_id)
+        events = self.offer_repo.get_audit_trail(run_id, candidate_id)
+        if principal.role == Role.EMPLOYER:
+            _, _, allowed_ids = self._get_allowed_employer_internship_ids(principal)
+            if not events or any(ev.internship_id not in allowed_ids for ev in events):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Forbidden: You cannot access offer audit logs belonging to another organization.",
+                )
+        return OfferAuditTrailResponse(
+            run_id=run_id,
+            candidate_id=candidate_id,
+            events=[
+                OfferAuditEventResponse(
+                    audit_id=ev.audit_id,
+                    offer_id=ev.offer_id,
+                    run_id=ev.run_id,
+                    candidate_id=ev.candidate_id,
+                    internship_id=ev.internship_id,
+                    event_type=ev.event_type,
+                    previous_status=ev.previous_status,
+                    new_status=ev.new_status,
+                    actor_role=ev.actor_role,
+                    actor_user_id=ev.actor_user_id,
+                    reason=ev.reason,
+                    metadata_json=ev.metadata_json,
+                    created_at=ev.created_at.isoformat(),
+                )
+                for ev in events
+            ],
+        )
+
+    def expire_overdue_offers_for_run(
+        self,
+        run_id: str,
+        principal: UserPrincipal,
+        *,
+        now: Optional[datetime] = None,
+    ) -> OfferExpirySweepResponse:
+        self._require_completed_run(run_id)
+        expired = self.offer_repo.expire_overdue_offers(
+            run_id=run_id,
+            actor_role=principal.role.value,
+            actor_user_id=principal.user_id,
+            now=now,
+        )
+        return OfferExpirySweepResponse(
+            run_id=run_id,
+            expired_count=len(expired),
+            expired_offer_ids=[o.offer_id for o in expired],
         )
 
     def get_run_validation(self, run_id: str) -> AllocationValidationResponse:

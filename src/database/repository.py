@@ -9,6 +9,7 @@ mandatory zero-row rollback enforcement, and transactional outbox management.
 from __future__ import annotations
 import hashlib
 import json
+import os
 from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -16,12 +17,14 @@ from sqlalchemy import select, update, func, text
 from sqlalchemy.orm import Session
 
 from src.database.models import (
+    AllocationOffer,
     AllocationRun,
     AllocationSnapshot,
     AllocationResult,
     CompatibilityScoreRecord,
     ValidationReportRecord,
     CandidateExplanationRecord,
+    OfferAuditEvent,
     OutboxEvent,
     DeadLetterEvent,
     generate_uuid,
@@ -307,17 +310,76 @@ class AllocationRepository:
             )
 
         # Step 3: Insert Derived Entities inside the same transaction
+        result_rows: List[AllocationResult] = []
         for r in results_data:
-            self.session.add(
-                AllocationResult(
-                    run_id=run_id,
-                    candidate_id=r["candidate_id"],
-                    internship_id=r["internship_id"],
-                    allocated_category=r["allocated_category"],
-                    is_reassigned=r.get("is_reassigned", False),
-                    created_at=current_time,
-                )
+            res_row = AllocationResult(
+                run_id=run_id,
+                candidate_id=r["candidate_id"],
+                internship_id=r["internship_id"],
+                allocated_category=r["allocated_category"],
+                is_reassigned=r.get("is_reassigned", False),
+                created_at=current_time,
             )
+            self.session.add(res_row)
+            result_rows.append(res_row)
+
+        if result_rows:
+            self.session.flush()
+            ttl_hours = int(os.getenv("PMIS_DEFAULT_OFFER_TTL_HOURS", "168"))
+            expires_at = current_time + timedelta(hours=ttl_hours) if ttl_hours > 0 else None
+            for res_row in result_rows:
+                offer_id = generate_uuid()
+                self.session.add(
+                    AllocationOffer(
+                        offer_id=offer_id,
+                        run_id=run_id,
+                        result_id=res_row.result_id,
+                        candidate_id=res_row.candidate_id,
+                        internship_id=res_row.internship_id,
+                        allocated_category=res_row.allocated_category,
+                        status="OFFERED",
+                        expires_at=expires_at,
+                        version=1,
+                        created_at=current_time,
+                        updated_at=current_time,
+                    )
+                )
+                self.session.add(
+                    OfferAuditEvent(
+                        offer_id=offer_id,
+                        run_id=run_id,
+                        candidate_id=res_row.candidate_id,
+                        internship_id=res_row.internship_id,
+                        event_type="OFFER_ISSUED",
+                        previous_status=None,
+                        new_status="OFFERED",
+                        actor_role="SYSTEM_WORKER",
+                        actor_user_id="allocation-worker",
+                        reason="Offer issued upon atomic allocation commit.",
+                        metadata_json={
+                            "allocated_category": res_row.allocated_category,
+                            "expires_at": expires_at.isoformat() if expires_at else None,
+                        },
+                        created_at=current_time,
+                    )
+                )
+                self.session.add(
+                    OutboxEvent(
+                        event_id=generate_uuid(),
+                        run_id=run_id,
+                        event_type="OFFER_ISSUED",
+                        payload={
+                            "offer_id": offer_id,
+                            "run_id": run_id,
+                            "candidate_id": res_row.candidate_id,
+                            "internship_id": res_row.internship_id,
+                            "status": "OFFERED",
+                            "expires_at": expires_at.isoformat() if expires_at else None,
+                        },
+                        status="PENDING",
+                        created_at=current_time,
+                    )
+                )
 
         for s in scores_data:
             self.session.add(

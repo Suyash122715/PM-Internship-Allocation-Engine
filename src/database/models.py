@@ -101,6 +101,12 @@ class AllocationRun(Base):
     outbox_events: Mapped[List[OutboxEvent]] = relationship(
         "OutboxEvent", back_populates="run", cascade="all, delete-orphan"
     )
+    offers: Mapped[List[AllocationOffer]] = relationship(
+        "AllocationOffer", back_populates="run", cascade="all, delete-orphan"
+    )
+    offer_audit_events: Mapped[List[OfferAuditEvent]] = relationship(
+        "OfferAuditEvent", back_populates="run", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         Index("ix_allocation_runs_lease_check", "status", "leased_until"),
@@ -338,3 +344,74 @@ class StudentPreferenceRecord(Base):
         UniqueConstraint("student_id", "internship_id", name="uq_student_pref_internship"),
         UniqueConstraint("student_id", "preference_rank", name="uq_student_pref_rank"),
     )
+
+
+OFFER_STATUSES = ("OFFERED", "ACCEPTED", "DECLINED", "EXPIRED", "REPLACED")
+
+
+class AllocationOffer(Base):
+    """
+    Post-allocation offer lifecycle record tracking candidate decision state,
+    acceptance deadline, capacity commitment, and audit version.
+    """
+    __tablename__ = "allocation_offers"
+
+    offer_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    result_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("allocation_results.result_id", ondelete="CASCADE"), nullable=True
+    )
+    candidate_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    internship_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    allocated_category: Mapped[str] = mapped_column(String(32), nullable=False, default="GEN")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="OFFERED", index=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(AwareDateTime, nullable=True, index=True)
+    decided_at: Mapped[Optional[datetime]] = mapped_column(AwareDateTime, nullable=True)
+    decision_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    superseded_by_offer_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+    run: Mapped[AllocationRun] = relationship("AllocationRun", back_populates="offers")
+    audit_events: Mapped[List[OfferAuditEvent]] = relationship(
+        "OfferAuditEvent",
+        back_populates="offer",
+        cascade="all, delete-orphan",
+        order_by="OfferAuditEvent.audit_id.asc()",
+    )
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "candidate_id", name="uq_allocation_offers_run_cand"),
+        Index("ix_allocation_offers_run_int_status", "run_id", "internship_id", "status"),
+    )
+
+
+class OfferAuditEvent(Base):
+    """
+    Append-only audit log recording every allocation offer lifecycle state transition.
+    """
+    __tablename__ = "offer_audit_events"
+
+    audit_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    offer_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_offers.offer_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    candidate_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    internship_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    previous_status: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
+    new_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    actor_role: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+    offer: Mapped[AllocationOffer] = relationship("AllocationOffer", back_populates="audit_events")
+    run: Mapped[AllocationRun] = relationship("AllocationRun", back_populates="offer_audit_events")

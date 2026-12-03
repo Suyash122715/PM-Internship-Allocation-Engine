@@ -184,8 +184,45 @@ function createMockClient() {
       quota_compartment: 'GEN',
       priority_score: 0.9,
       compatibility_score: 88.4,
+      offer_id: 'offer-live-1',
+      offer_status: 'OFFERED',
+      offer_expires_at: '2026-12-10T00:00:00Z',
+      offer_decided_at: null,
+      offer_decision_reason: null,
       narrative: 'Matched to INT-LIVE-01 under GEN merit.',
       rejection_details: [],
+    }),
+    acceptStudentOffer: vi.fn().mockResolvedValue({
+      offer_id: 'offer-live-1',
+      run_id: 'run-live-1',
+      candidate_id: 'DEMO-SYNTHETIC-CAND-001',
+      internship_id: 'INT-LIVE-01',
+      organization_name: 'Demo Tech Org',
+      allocated_category: 'GEN',
+      status: 'ACCEPTED',
+      expires_at: '2026-12-10T00:00:00Z',
+      decided_at: '2026-12-03T10:00:00Z',
+      decision_reason: null,
+      superseded_by_offer_id: null,
+      version: 2,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-03T10:00:00Z',
+    }),
+    declineStudentOffer: vi.fn().mockResolvedValue({
+      offer_id: 'offer-live-1',
+      run_id: 'run-live-1',
+      candidate_id: 'DEMO-SYNTHETIC-CAND-001',
+      internship_id: 'INT-LIVE-01',
+      organization_name: 'Demo Tech Org',
+      allocated_category: 'GEN',
+      status: 'DECLINED',
+      expires_at: '2026-12-10T00:00:00Z',
+      decided_at: '2026-12-03T10:00:00Z',
+      decision_reason: 'Withdrawn',
+      superseded_by_offer_id: null,
+      version: 2,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-03T10:00:00Z',
     }),
     listCompanyInternships: vi.fn().mockResolvedValue({
       organization_id: 'ORG-DEMO-TECH',
@@ -380,7 +417,7 @@ describe('PMIS Batch 6 Integrated Frontend & Session Safety', () => {
       expect(screen.getByText(/saved 2 ranked preference\(s\)/i)).toBeInTheDocument();
     });
 
-    // Fetch live Allocation Outcome
+    // Fetch live Allocation Outcome & test Accept Offer lifecycle control
     await user.click(screen.getByRole('button', { name: /allocation outcome/i }));
     await user.type(screen.getByLabelText(/completed allocation run id/i), 'run-live-1');
     await user.click(screen.getByRole('button', { name: /fetch live allocation outcome/i }));
@@ -388,6 +425,37 @@ describe('PMIS Batch 6 Integrated Frontend & Session Safety', () => {
     await waitFor(() => {
       expect(screen.getByText(/live backend result: matched/i)).toBeInTheDocument();
       expect(screen.getByText(/matched to int-live-01 under gen merit/i)).toBeInTheDocument();
+      expect(screen.getByTestId('offer-status-value')).toHaveTextContent('OFFERED');
+      expect(screen.getByText(/acceptance deadline:/i)).toBeInTheDocument();
+    });
+
+    (mockClient.getCandidateExplanation as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      candidate_id: 'DEMO-SYNTHETIC-CAND-001',
+      run_id: 'run-live-1',
+      is_matched: true,
+      assigned_internship_id: 'INT-LIVE-01',
+      assigned_organization: 'Demo Tech Org',
+      assigned_preference_rank: 1,
+      quota_compartment: 'GEN',
+      priority_score: 0.9,
+      compatibility_score: 88.4,
+      offer_id: 'offer-live-1',
+      offer_status: 'ACCEPTED',
+      offer_expires_at: '2026-12-10T00:00:00Z',
+      offer_decided_at: '2026-12-03T10:00:00Z',
+      offer_decision_reason: null,
+      narrative: 'Matched to INT-LIVE-01 under GEN merit.',
+      rejection_details: [],
+    });
+
+    await user.click(screen.getByRole('button', { name: /^accept offer$/i }));
+    await waitFor(() => {
+      expect(mockClient.acceptStudentOffer).toHaveBeenCalledWith(
+        'run-live-1',
+        expect.objectContaining({ role: 'APPLICANT' }),
+      );
+      expect(screen.getByTestId('offer-status-value')).toHaveTextContent('ACCEPTED');
+      expect(screen.getByText(/offer accepted: decision recorded atomically/i)).toBeInTheDocument();
     });
   });
 

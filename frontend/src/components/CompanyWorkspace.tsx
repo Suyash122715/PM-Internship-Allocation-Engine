@@ -785,12 +785,19 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                   </div>
                 ) : (
                   <div className="table-wrap">
+                    {liveResults.offer_summary && (
+                      <div className="alert alert-info" style={{ marginBottom: '0.75rem' }}>
+                        <strong>Organization Offer Lifecycle Summary:</strong>{' '}
+                        Offered: {liveResults.offer_summary.OFFERED ?? 0} • Accepted: {liveResults.offer_summary.ACCEPTED ?? 0} • Declined: {liveResults.offer_summary.DECLINED ?? 0} • Expired: {liveResults.offer_summary.EXPIRED ?? 0}
+                      </div>
+                    )}
                     <table>
                       <thead>
                         <tr>
                           <th>Candidate Ref ID</th>
                           <th>Allocated Internship ID</th>
                           <th>Quota Compartment</th>
+                          <th>Offer Status</th>
                           <th>Compatibility (Advisory)</th>
                           <th>Reassigned</th>
                           <th>Allocated At</th>
@@ -802,6 +809,21 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                             <td><code>{item.candidate_id}</code></td>
                             <td><code>{item.internship_id ?? '—'}</code></td>
                             <td>{item.quota_compartment ?? '—'}</td>
+                            <td>
+                              <span
+                                className={`badge ${
+                                  item.offer_status === 'ACCEPTED'
+                                    ? 'badge-eligible'
+                                    : item.offer_status === 'DECLINED' ||
+                                      item.offer_status === 'EXPIRED' ||
+                                      item.offer_status === 'REPLACED'
+                                      ? 'badge-ineligible'
+                                      : 'badge-fit'
+                                }`}
+                              >
+                                {item.offer_status ?? 'OFFERED'}
+                              </span>
+                            </td>
                             <td>
                               {item.compatibility_score != null ? (
                                 <span className="badge badge-fit">{item.compatibility_score.toFixed(1)} (Advisory)</span>

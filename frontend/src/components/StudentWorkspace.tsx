@@ -95,6 +95,11 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
   const [explanation, setExplanation] = useState<CandidateExplanationResponse | null>(null);
   const [expLoading, setExpLoading] = useState(false);
   const [expError, setExpError] = useState<string | null>(null);
+  const [offerActionLoading, setOfferActionLoading] = useState(false);
+  const [offerActionError, setOfferActionError] = useState<string | null>(null);
+  const [offerActionSuccess, setOfferActionSuccess] = useState<string | null>(null);
+  const [declineConfirmOpen, setDeclineConfirmOpen] = useState(false);
+  const [declineReason, setDeclineReason] = useState('');
 
   const hydrateProfileForm = (p: StudentProfileResponse) => {
     setFullName(p.full_name);
@@ -375,6 +380,8 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
     if (!session || !targetRunId.trim()) return;
     setExpLoading(true);
     setExpError(null);
+    setOfferActionError(null);
+    setOfferActionSuccess(null);
     try {
       const res = await apiClient.getCandidateExplanation(
         targetRunId.trim(),
@@ -393,6 +400,82 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
       setExpLoading(false);
     }
   }, [apiClient, session]);
+
+  const handleAcceptOffer = async () => {
+    if (!session || !explanation) return;
+    setOfferActionLoading(true);
+    setOfferActionError(null);
+    setOfferActionSuccess(null);
+    try {
+      const updatedOffer = await apiClient.acceptStudentOffer(explanation.run_id, session);
+      const refreshed = await apiClient.getCandidateExplanation(
+        explanation.run_id,
+        session.userId,
+        session,
+      );
+      setExplanation(refreshed);
+      setOfferActionSuccess(`Offer ${updatedOffer.status}: Decision recorded atomically.`);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setOfferActionError(`${err.code}: ${err.message}`);
+      } else {
+        setOfferActionError('Unable to accept offer.');
+      }
+      try {
+        const refreshed = await apiClient.getCandidateExplanation(
+          explanation.run_id,
+          session.userId,
+          session,
+        );
+        setExplanation(refreshed);
+      } catch {
+        // Retain explicit error banner above if refresh also fails.
+      }
+    } finally {
+      setOfferActionLoading(false);
+    }
+  };
+
+  const handleConfirmDeclineOffer = async () => {
+    if (!session || !explanation) return;
+    setOfferActionLoading(true);
+    setOfferActionError(null);
+    setOfferActionSuccess(null);
+    try {
+      const updatedOffer = await apiClient.declineStudentOffer(
+        explanation.run_id,
+        session,
+        declineReason.trim() || undefined,
+      );
+      setDeclineConfirmOpen(false);
+      setDeclineReason('');
+      const refreshed = await apiClient.getCandidateExplanation(
+        explanation.run_id,
+        session.userId,
+        session,
+      );
+      setExplanation(refreshed);
+      setOfferActionSuccess(`Offer ${updatedOffer.status}: Your decision has been recorded.`);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setOfferActionError(`${err.code}: ${err.message}`);
+      } else {
+        setOfferActionError('Unable to decline offer.');
+      }
+      try {
+        const refreshed = await apiClient.getCandidateExplanation(
+          explanation.run_id,
+          session.userId,
+          session,
+        );
+        setExplanation(refreshed);
+      } catch {
+        // Retain explicit error banner above if refresh also fails.
+      }
+    } finally {
+      setOfferActionLoading(false);
+    }
+  };
 
   return (
     <div className="workspace-shell">
@@ -1078,19 +1161,134 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                   <p className="narrative-text" style={{ margin: 0 }}>{explanation.narrative}</p>
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" className="btn btn-secondary" disabled>
-                    Accept Offer (Unavailable — Planned Feature)
-                  </button>
-                  <button type="button" className="btn btn-outline" disabled>
-                    Decline Offer (Unavailable — Planned Feature)
-                  </button>
-                </div>
+                {explanation.is_matched && (
+                  <div className="panel" style={{ marginTop: '1rem', background: '#fff' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                      <div>
+                        <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>
+                          OFFER LIFECYCLE STATUS
+                        </span>
+                        <strong data-testid="offer-status-value">
+                          {explanation.offer_status ?? 'OFFERED'}
+                        </strong>
+                        {explanation.offer_expires_at && (
+                          <div className="muted" style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>
+                            Acceptance Deadline: {new Date(explanation.offer_expires_at).toLocaleString()}
+                          </div>
+                        )}
+                        {explanation.offer_decided_at && (
+                          <div className="muted" style={{ fontSize: '0.8rem', marginTop: '0.15rem' }}>
+                            Decided At: {new Date(explanation.offer_decided_at).toLocaleString()}
+                          </div>
+                        )}
+                      </div>
+                      <span
+                        className={`badge ${
+                          explanation.offer_status === 'ACCEPTED'
+                            ? 'badge-eligible'
+                            : explanation.offer_status === 'DECLINED' ||
+                              explanation.offer_status === 'EXPIRED' ||
+                              explanation.offer_status === 'REPLACED'
+                              ? 'badge-ineligible'
+                              : 'badge-fit'
+                        }`}
+                      >
+                        {explanation.offer_status ?? 'OFFERED'}
+                      </span>
+                    </div>
+
+                    {offerActionError && (
+                      <div className="alert alert-danger" role="alert" style={{ marginTop: '0.75rem' }}>
+                        {offerActionError}
+                      </div>
+                    )}
+
+                    {offerActionSuccess && (
+                      <div className="alert alert-success" role="status" style={{ marginTop: '0.75rem' }}>
+                        {offerActionSuccess}
+                      </div>
+                    )}
+
+                    {(explanation.offer_status == null || explanation.offer_status === 'OFFERED') ? (
+                      <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          disabled={offerActionLoading}
+                          onClick={() => void handleAcceptOffer()}
+                        >
+                          {offerActionLoading ? 'Submitting...' : 'Accept Offer'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-outline"
+                          disabled={offerActionLoading}
+                          onClick={() => {
+                            setOfferActionError(null);
+                            setDeclineConfirmOpen(true);
+                          }}
+                        >
+                          Decline Offer
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
+                        This offer is in final/non-actionable state <code>{explanation.offer_status}</code>.
+                        {explanation.offer_decision_reason ? ` Reason: ${explanation.offer_decision_reason}` : ''}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
         )}
       </main>
+
+      {declineConfirmOpen && explanation && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="decline-offer-title">
+          <div className="modal-card">
+            <h3 id="decline-offer-title" style={{ color: 'var(--navy)', marginTop: 0 }}>
+              Confirm Decline Offer
+            </h3>
+            <p>
+              Are you sure you want to decline internship <strong>{explanation.assigned_internship_id}</strong>? Declining
+              cannot be undone once recorded.
+            </p>
+            <div className="form-group" style={{ marginBottom: '1rem' }}>
+              <label className="label" htmlFor="decline-reason-input">
+                Optional Reason
+              </label>
+              <input
+                id="decline-reason-input"
+                type="text"
+                className="input"
+                placeholder="e.g., Accepted another opportunity"
+                value={declineReason}
+                onChange={(e) => setDeclineReason(e.target.value)}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={offerActionLoading}
+                onClick={() => setDeclineConfirmOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={offerActionLoading}
+                onClick={() => void handleConfirmDeclineOffer()}
+              >
+                {offerActionLoading ? 'Declining...' : 'Confirm Decline'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL: INTERNSHIP DETAILS + STATUTORY ELIGIBILITY */}
       {selectedInternship && (

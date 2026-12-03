@@ -11,12 +11,15 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Header, Query, status
 
 from src.api.schemas.allocation import (
+    AllocationOfferResponse,
     AllocationRunSubmitRequest,
     AllocationRunSubmissionResponse,
     AllocationRunStatusResponse,
     AllocationResultsResponse,
     CandidateExplanationResponse,
     AllocationValidationResponse,
+    OfferAuditTrailResponse,
+    OfferExpirySweepResponse,
 )
 from src.api.schemas.common import ErrorResponse
 from src.api.services.allocation_service import AllocationApiService
@@ -154,3 +157,51 @@ def get_run_validation(
 ) -> AllocationValidationResponse:
     """Retrieves validation report certifying match stability and statutory compliance."""
     return service.get_run_validation(run_id)
+
+
+@router.get(
+    "/runs/{run_id}/offers/{candidate_id}",
+    response_model=AllocationOfferResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get Offer Status for Candidate in Run",
+)
+def get_offer_status(
+    run_id: str,
+    candidate_id: str,
+    principal: UserPrincipal = Depends(
+        require_roles(Role.APPLICANT, Role.EMPLOYER, Role.SCHEME_ADMIN, Role.SYSTEM_AUDITOR)
+    ),
+    service: AllocationApiService = Depends(get_allocation_api_service),
+) -> AllocationOfferResponse:
+    return service.get_offer_for_principal(run_id, candidate_id, principal)
+
+
+@router.get(
+    "/runs/{run_id}/offers/{candidate_id}/audit",
+    response_model=OfferAuditTrailResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get Offer Lifecycle Audit Trail",
+)
+def get_offer_audit_trail(
+    run_id: str,
+    candidate_id: str,
+    principal: UserPrincipal = Depends(
+        require_roles(Role.APPLICANT, Role.EMPLOYER, Role.SCHEME_ADMIN, Role.SYSTEM_AUDITOR)
+    ),
+    service: AllocationApiService = Depends(get_allocation_api_service),
+) -> OfferAuditTrailResponse:
+    return service.get_offer_audit_for_principal(run_id, candidate_id, principal)
+
+
+@router.post(
+    "/runs/{run_id}/offers/expire",
+    response_model=OfferExpirySweepResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Expire Overdue Actionable Offers for Run",
+)
+def expire_overdue_offers(
+    run_id: str,
+    principal: UserPrincipal = Depends(require_roles(Role.SCHEME_ADMIN)),
+    service: AllocationApiService = Depends(get_allocation_api_service),
+) -> OfferExpirySweepResponse:
+    return service.expire_overdue_offers_for_run(run_id, principal)
