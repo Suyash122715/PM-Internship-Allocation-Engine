@@ -229,6 +229,50 @@ class OfferRepository:
             self.session.commit()
         return overdue
 
+    def _lock_internship_offers_for_candidate(
+        self,
+        run_id: str,
+        candidate_id: str,
+    ) -> Tuple[AllocationOffer, List[AllocationOffer]]:
+        """
+        Loads all AllocationOffer rows for the candidate's (run_id, internship_id) in
+        deterministic offer_id order with FOR UPDATE on PostgreSQL, preventing lock-order
+        deadlocks when multiple concurrent candidates act on the same internship.
+        """
+        internship_id = self.session.execute(
+            select(AllocationOffer.internship_id).where(
+                AllocationOffer.run_id == run_id,
+                AllocationOffer.candidate_id == candidate_id,
+            )
+        ).scalar_one_or_none()
+        if internship_id is None:
+            raise APIError(
+                message=f"No offer found for candidate '{candidate_id}' in run '{run_id}'.",
+                status_code=status.HTTP_404_NOT_FOUND,
+                code="OFFER_NOT_FOUND",
+            )
+
+        int_stmt = (
+            select(AllocationOffer)
+            .where(
+                AllocationOffer.run_id == run_id,
+                AllocationOffer.internship_id == internship_id,
+            )
+            .order_by(AllocationOffer.offer_id.asc())
+        )
+        if self._is_postgresql():
+            int_stmt = int_stmt.with_for_update()
+
+        internship_offers = list(self.session.execute(int_stmt).scalars().all())
+        offer = next((o for o in internship_offers if o.candidate_id == candidate_id), None)
+        if offer is None:
+            raise APIError(
+                message=f"No offer found for candidate '{candidate_id}' in run '{run_id}'.",
+                status_code=status.HTTP_404_NOT_FOUND,
+                code="OFFER_NOT_FOUND",
+            )
+        return offer, internship_offers
+
     def accept_offer(
         self,
         run_id: str,
@@ -244,13 +288,7 @@ class OfferRepository:
         Enforces expiry, state-transition rules, and internship seat capacity under PG row locks.
         """
         current_time = _ensure_utc(now) or utc_now()
-        offer = self.get_offer(run_id, candidate_id, for_update=True)
-        if offer is None:
-            raise APIError(
-                message=f"No offer found for candidate '{candidate_id}' in run '{run_id}'.",
-                status_code=status.HTTP_404_NOT_FOUND,
-                code="OFFER_NOT_FOUND",
-            )
+        offer, internship_offers = self._lock_internship_offers_for_candidate(run_id, candidate_id)
 
         if self.sync_expiry_if_overdue(offer, now=current_time):
             raise APIError(
@@ -285,19 +323,6 @@ class OfferRepository:
                 status_code=status.HTTP_409_CONFLICT,
                 code="OFFER_NOT_ACTIONABLE",
             )
-
-        # Lock all offers for this (run_id, internship_id) deterministically to prevent overcommitment
-        int_stmt = (
-            select(AllocationOffer)
-            .where(
-                AllocationOffer.run_id == run_id,
-                AllocationOffer.internship_id == offer.internship_id,
-            )
-            .order_by(AllocationOffer.offer_id.asc())
-        )
-        if self._is_postgresql():
-            int_stmt = int_stmt.with_for_update()
-        internship_offers = list(self.session.execute(int_stmt).scalars().all())
 
         capacity = _snapshot_internship_capacity(self.session, run_id, offer.internship_id)
         if capacity is not None:
@@ -347,13 +372,7 @@ class OfferRepository:
         Returns `(offer, idempotent)` where `idempotent=True` if already DECLINED.
         """
         current_time = _ensure_utc(now) or utc_now()
-        offer = self.get_offer(run_id, candidate_id, for_update=True)
-        if offer is None:
-            raise APIError(
-                message=f"No offer found for candidate '{candidate_id}' in run '{run_id}'.",
-                status_code=status.HTTP_404_NOT_FOUND,
-                code="OFFER_NOT_FOUND",
-            )
+        offer, _ = self._lock_internship_offers_for_candidate(run_id, candidate_id)
 
         if self.sync_expiry_if_overdue(offer, now=current_time):
             raise APIError(

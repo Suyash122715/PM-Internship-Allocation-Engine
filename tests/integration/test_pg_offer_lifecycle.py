@@ -382,6 +382,7 @@ def test_pg16_concurrent_acceptance_idempotency_capacity_and_expiry(pg_offer_env
 
     cap_results: List[str] = []
     cap_errors: List[str] = []
+    cap_unexpected: List[Exception] = []
 
     def _race_accept(cand_id: str):
         try:
@@ -395,6 +396,8 @@ def test_pg16_concurrent_acceptance_idempotency_capacity_and_expiry(pg_offer_env
                 cap_results.append(offer.candidate_id)
         except APIError as exc:
             cap_errors.append(exc.code)
+        except Exception as exc:
+            cap_unexpected.append(exc)
 
     r1 = threading.Thread(target=_race_accept, args=(ctx["cand_2"],))
     r2 = threading.Thread(target=_race_accept, args=("PG-COMPETE-CAND",))
@@ -403,6 +406,7 @@ def test_pg16_concurrent_acceptance_idempotency_capacity_and_expiry(pg_offer_env
     r1.join(timeout=15)
     r2.join(timeout=15)
 
+    assert not cap_unexpected, f"Unexpected race error(s): {cap_unexpected}"
     assert len(cap_results) == 1
     assert cap_errors == ["CAPACITY_EXCEEDED"]
 
