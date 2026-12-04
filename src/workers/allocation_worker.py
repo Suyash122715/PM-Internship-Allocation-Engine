@@ -16,12 +16,8 @@ from sqlalchemy import select, update, func, text
 from sqlalchemy.orm import sessionmaker, Session
 
 from src.logging_config import get_logger
-
-_log = get_logger("pmis.workers.allocation_worker")
-
 from src.database.models import (
     AllocationRun,
-    AllocationSnapshot,
     DeadLetterEvent,
     OutboxEvent,
     utc_now,
@@ -35,7 +31,6 @@ from src.database.repository import (
 from src.models.inference_service import CompatibilityScoringService
 from src.allocation.service import AllocationService, IntegratedAllocationResult
 from src.workers.exceptions import (
-    WorkerError,
     SnapshotIntegrityError,
     StaleWorkerError,
     PayloadDeserializationError,
@@ -45,6 +40,8 @@ from src.workers.snapshot_validator import (
     deserialize_snapshot,
 )
 from src.workers.lease_manager import LeaseWatchdog
+
+_log = get_logger("pmis.workers.allocation_worker")
 
 
 def generate_worker_id() -> str:
@@ -230,7 +227,9 @@ class AllocationWorker:
                 {
                     "candidate_id": record.candidate_id,
                     "internship_id": record.internship_id,
-                    "allocated_category": getattr(record, "quota_compartment", getattr(record, "allocated_category", "GEN")),
+                    "allocated_category": getattr(
+                        record, "quota_compartment", getattr(record, "allocated_category", "GEN")
+                    ),
                     "is_reassigned": getattr(record, "is_reassigned", False),
                 }
                 for record in pipeline_result.match_result.allocation_records
@@ -249,20 +248,38 @@ class AllocationWorker:
             ]
 
             val = pipeline_result.validation_report
+            is_quota_ok = (
+                getattr(val, "is_quota_compliant", getattr(val, "capacity_satisfied", True))
+                if val
+                else True
+            )
+            has_bp = (
+                getattr(val, "has_blocking_pairs", len(val.blocking_pairs) > 0)
+                if val and hasattr(val, "blocking_pairs")
+                else False
+            )
+            quota_violations_cnt = (
+                len(getattr(val, "quota_violations", getattr(val, "violations", [])))
+                if val
+                else 0
+            )
             validation_data = {
                 "is_valid": val.is_valid if val else True,
-                "is_quota_compliant": getattr(val, "is_quota_compliant", getattr(val, "capacity_satisfied", True)) if val else True,
+                "is_quota_compliant": is_quota_ok,
                 "is_stable": val.is_stable if val else True,
-                "has_blocking_pairs": getattr(val, "has_blocking_pairs", len(val.blocking_pairs) > 0) if val and hasattr(val, "blocking_pairs") else False,
+                "has_blocking_pairs": has_bp,
                 "blocking_pair_count": len(val.blocking_pairs) if val and val.blocking_pairs else 0,
-                "quota_violations_count": len(getattr(val, "quota_violations", getattr(val, "violations", []))) if val else 0,
+                "quota_violations_count": quota_violations_cnt,
                 "validation_details": {"violations": val.violations} if val and hasattr(val, "violations") else None,
             }
 
             explanations_data = []
             if pipeline_result.candidate_explanations:
                 for c_id, exp in pipeline_result.candidate_explanations.items():
-                    assigned_id = getattr(exp, "allocated_internship_id", None) or getattr(exp, "assigned_internship_id", None)
+                    assigned_id = (
+                        getattr(exp, "allocated_internship_id", None)
+                        or getattr(exp, "assigned_internship_id", None)
+                    )
                     pref_rank = getattr(exp, "preference_rank", None) or getattr(exp, "assigned_preference_rank", None)
                     rejections = getattr(exp, "rejection_reasons", None) or getattr(exp, "rejection_details", {})
                     explanations_data.append({
@@ -446,13 +463,26 @@ class AllocationWorker:
 
             rep_repo = CaseCReplacementRepository(session)
             for rid in target_run_ids:
-                res = rep_repo.process_pending_vacancies(
-                    rid,
-                    actor_role="SYSTEM_WORKER",
-                    actor_user_id=self.worker_id,
-                    raise_if_disabled=False,
-                    now=now,
-                )
+                try:
+                    res = rep_repo.process_pending_vacancies(
+                        rid,
+                        actor_role="SYSTEM_WORKER",
+                        actor_user_id=self.worker_id,
+                        raise_if_disabled=False,
+                        now=now,
+                    )
+                except Exception as exc:
+                    session.rollback()
+                    _log.error(
+                        "Case C vacancy batch processing failed for run",
+                        run_id=rid,
+                        worker_id=self.worker_id,
+                        failure_category="CASE_C_REPLACEMENT_ERROR",
+                        error_type=type(exc).__name__,
+                    )
+                    if run_id is not None:
+                        raise
+                    continue
                 if res.processed_vacancies > 0:
                     summaries.append(
                         {

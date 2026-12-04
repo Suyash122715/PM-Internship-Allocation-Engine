@@ -45,7 +45,10 @@ class RunNotFoundError(APIError):
 class RunStillInProgressError(APIError):
     def __init__(self, run_id: str, current_status: str):
         super().__init__(
-            message=f"Allocation run '{run_id}' is still in progress (status: '{current_status}'). Results are not yet available.",
+            message=(
+                f"Allocation run '{run_id}' is still in progress (status: '{current_status}'). "
+                f"Results are not yet available."
+            ),
             status_code=status.HTTP_400_BAD_REQUEST,
             code="RUN_STILL_IN_PROGRESS",
         )

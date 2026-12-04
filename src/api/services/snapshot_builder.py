@@ -8,7 +8,7 @@ pipeline schemas without modifying the protected allocation engine.
 
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
 from fastapi import status
 from sqlalchemy import select
@@ -36,7 +36,10 @@ class SnapshotMarketBuildResult:
     data_source: str
 
 
-def _validate_and_serialize_candidate(profile: StudentProfile, eligibility_engine: EligibilityEngine) -> Optional[Dict[str, Any]]:
+def _validate_and_serialize_candidate(
+    profile: StudentProfile,
+    eligibility_engine: EligibilityEngine,
+) -> Optional[Dict[str, Any]]:
     if int(profile.age) < 1 or int(profile.age) > 100:
         raise APIError(
             message=f"Student profile '{profile.student_id}' has invalid age={profile.age}.",
@@ -111,7 +114,10 @@ def _validate_and_serialize_listing(rec: InternshipListingRecord) -> Dict[str, A
 
     if EducationTier.tier_rank(rec.min_education_tier) == 0:
         raise APIError(
-            message=f"Active internship listing '{rec.internship_id}' has unsupported min_education_tier='{rec.min_education_tier}'.",
+            message=(
+                f"Active internship listing '{rec.internship_id}' has unsupported "
+                f"min_education_tier='{rec.min_education_tier}'."
+            ),
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             code="INVALID_INTERNSHIP_LISTING",
         )

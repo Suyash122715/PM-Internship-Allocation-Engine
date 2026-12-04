@@ -5,7 +5,7 @@ Shared pagination, error, and health check schemas.
 """
 
 from __future__ import annotations
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 from pydantic import BaseModel, Field
 
 

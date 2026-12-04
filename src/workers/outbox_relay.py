@@ -7,10 +7,9 @@ idempotent task claiming, retry tracking, and dead-letter routing.
 """
 
 from __future__ import annotations
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from typing import Callable, Dict, List, Optional, Any
 
-from sqlalchemy import select, update, text
 from sqlalchemy.orm import sessionmaker
 
 from src.database.models import OutboxEvent, DeadLetterEvent, utc_now
@@ -110,7 +109,9 @@ class OutboxRelay:
                             DeadLetterEvent(
                                 event_id=ev_to_update.event_id,
                                 run_id=ev_to_update.run_id,
-                                failure_reason=error_reason or "Max retry attempts exhausted without successful dispatch",
+                                failure_reason=(
+                                    error_reason or "Max retry attempts exhausted without successful dispatch"
+                                ),
                                 retry_attempts=ev_to_update.retry_count,
                                 payload=ev_to_update.payload,
                                 failed_at=current_time,

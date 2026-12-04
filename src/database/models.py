@@ -128,7 +128,9 @@ class AllocationSnapshot(Base):
     __tablename__ = "allocation_snapshots"
 
     snapshot_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
-    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), unique=True, nullable=False)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), unique=True, nullable=False
+    )
     input_sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     candidate_count: Mapped[int] = mapped_column(Integer, nullable=False)
     internship_count: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -146,7 +148,9 @@ class AllocationResult(Base):
     __tablename__ = "allocation_results"
 
     result_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     candidate_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     internship_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     allocated_category: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -168,7 +172,9 @@ class CompatibilityScoreRecord(Base):
     __tablename__ = "compatibility_scores"
 
     score_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     candidate_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     internship_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     compatibility_score: Mapped[float] = mapped_column(Float, nullable=False)
@@ -191,7 +197,9 @@ class ValidationReportRecord(Base):
     __tablename__ = "validation_reports"
 
     report_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), unique=True, nullable=False)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), unique=True, nullable=False
+    )
     is_valid: Mapped[bool] = mapped_column(Boolean, nullable=False)
     is_quota_compliant: Mapped[bool] = mapped_column(Boolean, nullable=False)
     is_stable: Mapped[bool] = mapped_column(Boolean, nullable=False)
@@ -211,7 +219,9 @@ class CandidateExplanationRecord(Base):
     __tablename__ = "candidate_explanations"
 
     explanation_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     candidate_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     allocated_internship_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     preference_rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
@@ -233,7 +243,9 @@ class OutboxEvent(Base):
     __tablename__ = "outbox_events"
 
     event_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
-    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True
+    )
     event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     payload: Mapped[Dict[str, Any]] = mapped_column(JSON, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING", index=True)

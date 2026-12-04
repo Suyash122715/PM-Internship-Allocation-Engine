@@ -9,14 +9,16 @@ Supports both PostgreSQL (production) and SQLite (testing and local development)
 from __future__ import annotations
 import os
 from contextlib import contextmanager
-from typing import Generator, Optional
-from pathlib import Path
+from typing import Any, Dict, Generator, Optional
 
 from sqlalchemy import create_engine, event, Engine
-from sqlalchemy.orm import sessionmaker, Session, declarative_base
+from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 
-# Declarative Base for ORM Models
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    """Declarative Base for ORM Models."""
+    pass
+
 
 DEFAULT_DB_URL = "sqlite:///pmis.db"
 
@@ -42,17 +44,25 @@ class DatabaseConfig:
 
     def create_engine(self, echo: bool = False) -> Engine:
         """Creates and configures an SQLAlchemy engine with proper dialect hooks."""
-        connect_args = {}
+        connect_args: Dict[str, Any] = {}
+        engine_kwargs: Dict[str, Any] = {
+            "pool_pre_ping": True,
+            "echo": echo,
+            "future": True,
+        }
         if self.is_sqlite:
             # Enable SQLite multi-threading for tests and ensure foreign key constraints are enforced
             connect_args = {"check_same_thread": False}
+        elif self.is_postgresql:
+            connect_args = {"connect_timeout": int(os.getenv("PMIS_DB_CONNECT_TIMEOUT", "10"))}
+            engine_kwargs["pool_size"] = int(os.getenv("PMIS_DB_POOL_SIZE", "5"))
+            engine_kwargs["max_overflow"] = int(os.getenv("PMIS_DB_MAX_OVERFLOW", "10"))
+            engine_kwargs["pool_recycle"] = int(os.getenv("PMIS_DB_POOL_RECYCLE", "300"))
 
         engine = create_engine(
             self.database_url,
             connect_args=connect_args,
-            pool_pre_ping=True,
-            echo=echo,
-            future=True,
+            **engine_kwargs,
         )
 
         if self.is_sqlite:

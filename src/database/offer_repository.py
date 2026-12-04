@@ -418,8 +418,9 @@ class OfferRepository:
         offer, internship_offers = self._lock_internship_offers_for_candidate(run_id, candidate_id)
 
         if self.sync_expiry_if_overdue(offer, now=current_time):
+            exp_txt = offer.expires_at.isoformat() if offer.expires_at else "deadline"
             raise APIError(
-                message=f"Offer '{offer.offer_id}' expired at {offer.expires_at.isoformat() if offer.expires_at else 'deadline'}.",
+                message=f"Offer '{offer.offer_id}' expired at {exp_txt}.",
                 status_code=status.HTTP_409_CONFLICT,
                 code="OFFER_EXPIRED",
             )
@@ -502,8 +503,9 @@ class OfferRepository:
         offer, _ = self._lock_internship_offers_for_candidate(run_id, candidate_id)
 
         if self.sync_expiry_if_overdue(offer, now=current_time):
+            exp_txt = offer.expires_at.isoformat() if offer.expires_at else "deadline"
             raise APIError(
-                message=f"Offer '{offer.offer_id}' expired at {offer.expires_at.isoformat() if offer.expires_at else 'deadline'}.",
+                message=f"Offer '{offer.offer_id}' expired at {exp_txt}.",
                 status_code=status.HTTP_409_CONFLICT,
                 code="OFFER_EXPIRED",
             )

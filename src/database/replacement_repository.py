@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import status
 from sqlalchemy import select
@@ -533,7 +533,10 @@ class CaseCReplacementRepository:
                     break
                 if rec.candidate_id in offered_or_decided_cands:
                     raise APIError(
-                        message=f"Invariant violation: candidate '{rec.candidate_id}' already has an offer in run '{run_id}'.",
+                        message=(
+                            f"Invariant violation: candidate '{rec.candidate_id}' already has an offer "
+                            f"in run '{run_id}'."
+                        ),
                         status_code=status.HTTP_409_CONFLICT,
                         code="DUPLICATE_CANDIDATE_OFFER",
                     )
@@ -582,7 +585,10 @@ class CaseCReplacementRepository:
                         new_status="OFFERED",
                         actor_role=actor_role,
                         actor_user_id=actor_user_id,
-                        reason=f"Case C constrained quota replacement for vacated offer {vac.source_offer_id}.",
+                        reason=(
+                            f"Case C constrained quota replacement for vacated offer "
+                            f"{vac.source_offer_id}."
+                        ),
                         metadata_json={
                             "allocated_category": comp_norm,
                             "wave_number": int(vac.wave_number),

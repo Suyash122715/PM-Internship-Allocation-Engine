@@ -85,7 +85,10 @@ def get_run_status(
     response_model=AllocationResultsResponse,
     status_code=status.HTTP_200_OK,
     summary="Get Allocation Results",
-    description="Retrieves paginated allocation outcomes for a successfully completed run. Only available after atomic commit.",
+    description=(
+        "Retrieves paginated allocation outcomes for a successfully completed run. "
+        "Only available after atomic commit."
+    ),
     responses={
         400: {"model": ErrorResponse, "description": "Run is still in progress or failed"},
         401: {"model": ErrorResponse, "description": "Missing credentials"},
@@ -145,7 +148,10 @@ def get_candidate_explanation(
     response_model=AllocationValidationResponse,
     status_code=status.HTTP_200_OK,
     summary="Get Allocation Validation Report",
-    description="Retrieves mathematical stability, quota compliance, and blocking pair audit reports for a completed run.",
+    description=(
+        "Retrieves mathematical stability, quota compliance, and blocking pair audit reports "
+        "for a completed run."
+    ),
     responses={
         400: {"model": ErrorResponse, "description": "Run is still in progress or failed"},
         401: {"model": ErrorResponse, "description": "Missing credentials"},

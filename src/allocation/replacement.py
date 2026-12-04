@@ -451,6 +451,7 @@ class ReplacementManager:
             active_prefs = {cid: prefs for cid, prefs in candidate_preferences.items() if cid != departing_candidate_id}
             active_ints = current_result.active_internships if current_result.active_internships else internships
 
+            engine: QuotaDeferredAcceptanceEngine | DeferredAcceptanceEngine
             if scenario.enforce_social_reservations:
                 engine = QuotaDeferredAcceptanceEngine(priority_engine=self.priority_engine)
             else:

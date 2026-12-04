@@ -23,7 +23,6 @@ from src.api.security import Role, create_access_token
 from src.database.models import (
     AllocationOffer,
     Base,
-    OfferAuditEvent,
     OutboxEvent,
     utc_now,
 )
@@ -258,10 +257,18 @@ def test_accept_decline_idempotency_audit_and_portal_visibility(offer_env):
     assert comp_b_view["offer_summary"]["DECLINED"] == 1
 
     # Unauthorized cross-student & cross-employer & non-applicant decisions rejected with 403
-    assert client.get(f"/api/v1/allocations/runs/{run_id}/offers/OFR-STU-2", headers=ctx["stu_1"]).status_code == 403
-    assert client.get(f"/api/v1/allocations/runs/{run_id}/offers/OFR-STU-1/audit", headers=ctx["stu_2"]).status_code == 403
-    assert client.get(f"/api/v1/allocations/runs/{run_id}/offers/OFR-STU-1", headers=ctx["emp_b"]).status_code == 403
-    assert client.post(f"/api/v1/students/me/allocations/{run_id}/offer/accept", headers=ctx["emp_a"]).status_code == 403
+    assert client.get(
+        f"/api/v1/allocations/runs/{run_id}/offers/OFR-STU-2", headers=ctx["stu_1"]
+    ).status_code == 403
+    assert client.get(
+        f"/api/v1/allocations/runs/{run_id}/offers/OFR-STU-1/audit", headers=ctx["stu_2"]
+    ).status_code == 403
+    assert client.get(
+        f"/api/v1/allocations/runs/{run_id}/offers/OFR-STU-1", headers=ctx["emp_b"]
+    ).status_code == 403
+    assert client.post(
+        f"/api/v1/students/me/allocations/{run_id}/offer/accept", headers=ctx["emp_a"]
+    ).status_code == 403
 
 
 def test_expired_superseded_and_capacity_guard(offer_env):

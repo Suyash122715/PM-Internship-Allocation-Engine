@@ -8,8 +8,8 @@ paginated result retrieval, candidate-facing explanation generation, and validat
 from __future__ import annotations
 import math
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import datetime
+from typing import Dict, Optional, Tuple
 
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
@@ -18,13 +18,11 @@ from fastapi import HTTPException, status
 from src.database.models import (
     AllocationOffer,
     AllocationRun,
-    AllocationSnapshot,
     AllocationResult,
     CandidateExplanationRecord,
     InternshipListingRecord,
     ValidationReportRecord,
     generate_uuid,
-    utc_now,
 )
 from src.database.offer_repository import OfferRepository
 from src.database.replacement_repository import CaseCReplacementRepository
@@ -51,7 +49,6 @@ from src.api.errors import (
     RunNotFoundError,
     RunStillInProgressError,
     RunFailedError,
-    RunConflictError,
 )
 
 
@@ -301,7 +298,10 @@ class AllocationApiService:
                 else:
                     raise HTTPException(
                         status_code=status.HTTP_403_FORBIDDEN,
-                        detail="Forbidden: You cannot access results for an internship belonging to another organization.",
+                        detail=(
+                            "Forbidden: You cannot access results for an internship belonging to "
+                            "another organization."
+                        ),
                     )
             else:
                 stmt = stmt.where(AllocationResult.internship_id.in_(sorted(allowed_ids)))
@@ -552,16 +552,17 @@ class AllocationApiService:
             if score_val is not None:
                 compat_score = float(score_val)
 
-        if assigned_internship_id and assigned_rank is None and run.snapshot and isinstance(run.snapshot.snapshot_payload, dict):
-            for pref_item in run.snapshot.snapshot_payload.get("preferences") or []:
-                if (
-                    isinstance(pref_item, dict)
-                    and pref_item.get("candidate_id") == candidate_id
-                    and pref_item.get("internship_id") == assigned_internship_id
-                    and pref_item.get("preference_rank") is not None
-                ):
-                    assigned_rank = int(pref_item["preference_rank"])
-                    break
+        if assigned_internship_id and assigned_rank is None:
+            if run.snapshot and isinstance(run.snapshot.snapshot_payload, dict):
+                for pref_item in run.snapshot.snapshot_payload.get("preferences") or []:
+                    if (
+                        isinstance(pref_item, dict)
+                        and pref_item.get("candidate_id") == candidate_id
+                        and pref_item.get("internship_id") == assigned_internship_id
+                        and pref_item.get("preference_rank") is not None
+                    ):
+                        assigned_rank = int(pref_item["preference_rank"])
+                        break
 
         narrative_text = rec.narrative
         if offer is not None and int(getattr(offer, "wave_number", 1) or 1) > 1:

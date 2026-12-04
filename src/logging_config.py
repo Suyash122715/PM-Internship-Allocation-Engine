@@ -68,7 +68,7 @@ _REDACTED_FIELDS = frozenset({
 
 def _sanitize(record_dict: Dict[str, Any]) -> Dict[str, Any]:
     """Recursively redact known-sensitive keys from a log record dict."""
-    sanitized = {}
+    sanitized: Dict[str, Any] = {}
     for k, v in record_dict.items():
         if k.lower() in _REDACTED_FIELDS:
             sanitized[k] = "[REDACTED]"
@@ -132,11 +132,11 @@ class PMISConsoleFormatter(logging.Formatter):
     """
 
     LEVEL_COLORS = {
-        "DEBUG":    "\033[36m",   # Cyan
-        "INFO":     "\033[32m",   # Green
-        "WARNING":  "\033[33m",   # Yellow
-        "ERROR":    "\033[31m",   # Red
-        "CRITICAL": "\033[1;31m", # Bold Red
+        "DEBUG": "\033[36m",  # Cyan
+        "INFO": "\033[32m",  # Green
+        "WARNING": "\033[33m",  # Yellow
+        "ERROR": "\033[31m",  # Red
+        "CRITICAL": "\033[1;31m",  # Bold Red
     }
     RESET = "\033[0m"
 
@@ -181,7 +181,9 @@ def configure_logging(
     log_level_str = (level or os.getenv("PMIS_LOG_LEVEL", "INFO")).upper()
     log_level = getattr(logging, log_level_str, logging.INFO)
 
-    env = os.getenv("PMIS_ENV", "development").lower()
+    env = os.getenv("PMIS_ENV", "development").lower().strip()
+    if env == "prod":
+        env = "production"
     log_format = os.getenv("LOG_FORMAT", "")
 
     use_json = json_output if json_output is not None else (

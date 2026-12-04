@@ -8,11 +8,10 @@ and automated recovery sweeper for abandoned or crashed allocation runs.
 
 from __future__ import annotations
 import threading
-import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 from typing import List, Optional
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from src.database.models import AllocationRun, OutboxEvent, DeadLetterEvent, generate_uuid, utc_now

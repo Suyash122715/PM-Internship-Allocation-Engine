@@ -20,8 +20,6 @@ from src.allocation.schemas import (
     InternshipListing,
     CandidatePreference,
     AllocationScenario,
-    SocialCategory,
-    EducationTier,
 )
 from src.workers.exceptions import (
     SnapshotIntegrityError,

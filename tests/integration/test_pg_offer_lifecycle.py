@@ -281,8 +281,12 @@ def test_pg16_offer_accept_decline_expiry_audit_and_visibility(pg_offer_env):
         f"/api/v1/students/me/allocations/{run_id}/offer/decline",
         headers=ctx["stu_1"],
     ).status_code == 409
-    assert client.get(f"/api/v1/allocations/runs/{run_id}/offers/{ctx['cand_2']}", headers=ctx["stu_1"]).status_code == 403
-    assert client.get(f"/api/v1/allocations/runs/{run_id}/offers/{ctx['cand_1']}", headers=ctx["emp_b"]).status_code == 403
+    assert client.get(
+        f"/api/v1/allocations/runs/{run_id}/offers/{ctx['cand_2']}", headers=ctx["stu_1"]
+    ).status_code == 403
+    assert client.get(
+        f"/api/v1/allocations/runs/{run_id}/offers/{ctx['cand_1']}", headers=ctx["emp_b"]
+    ).status_code == 403
 
     # 3. Decline + duplicate decline idempotency
     dec_1 = client.post(

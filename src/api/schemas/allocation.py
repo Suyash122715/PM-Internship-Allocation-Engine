@@ -23,7 +23,9 @@ class AllocationRunSubmitRequest(BaseModel):
     candidate_ids_filter: Optional[List[str]] = Field(default=None, description="Optional candidate filter subset")
     internship_ids_filter: Optional[List[str]] = Field(default=None, description="Optional internship filter subset")
     master_seed: Optional[int] = Field(default=42, description="RNG master seed for tie-breaking reproducibility")
-    min_compatibility_cutoff: float = Field(default=0.0, ge=0.0, le=100.0, description="Minimum compatibility score threshold")
+    min_compatibility_cutoff: float = Field(
+        default=0.0, ge=0.0, le=100.0, description="Minimum compatibility score threshold"
+    )
     objective_weight_compatibility: float = Field(default=0.5, ge=0.0, le=1.0)
     objective_weight_diversity: float = Field(default=0.3, ge=0.0, le=1.0)
     objective_weight_preference: float = Field(default=0.2, ge=0.0, le=1.0)
@@ -31,7 +33,10 @@ class AllocationRunSubmitRequest(BaseModel):
     # Optional self-contained market data payload for testing or batch submission
     data_source: str = Field(
         default="auto",
-        description="Market data source: 'auto' (payload if provided else persisted DB tables), 'database', or 'payload'.",
+        description=(
+            "Market data source: 'auto' (payload if provided else persisted DB tables), "
+            "'database', or 'payload'."
+        ),
     )
     candidates: Optional[List[Dict[str, Any]]] = Field(default=None, description="Candidate profiles")
     internships: Optional[List[Dict[str, Any]]] = Field(default=None, description="Internship listings")
@@ -56,7 +61,10 @@ class AllocationRunSubmitRequest(BaseModel):
     )
     replacement_cutoff_at: Optional[datetime] = Field(
         default=None,
-        description="Explicit UTC cutoff timestamp required when replacement_mode='CONSTRAINED_QUOTA_REFILL' (POL-C-03)",
+        description=(
+            "Explicit UTC cutoff timestamp required when "
+            "replacement_mode='CONSTRAINED_QUOTA_REFILL' (POL-C-03)"
+        ),
     )
 
     @field_validator("dereservation_mode")
@@ -82,7 +90,8 @@ class AllocationRunSubmitRequest(BaseModel):
         if self.replacement_mode == "CONSTRAINED_QUOTA_REFILL":
             if self.replacement_cutoff_at is None:
                 raise ValueError(
-                    "POL-C-03 requires an explicit future replacement_cutoff_at timestamp when replacement_mode is 'CONSTRAINED_QUOTA_REFILL'."
+                    "POL-C-03 requires an explicit future replacement_cutoff_at timestamp when "
+                    "replacement_mode is 'CONSTRAINED_QUOTA_REFILL'."
                 )
             cutoff = (
                 self.replacement_cutoff_at.replace(tzinfo=timezone.utc)
@@ -297,7 +306,10 @@ class AllocationValidationResponse(BaseModel):
     blocking_pair_count: int
     quota_violations_count: int
     statutory_reservation_scope: str = Field(
-        default="Vertical Social Category Quotas (GEN/SC/ST/OBC_NCL/EWS) only. Horizontal reservations (Women, PwD) are deferred and not yet operationalized.",
+        default=(
+            "Vertical Social Category Quotas (GEN/SC/ST/OBC_NCL/EWS) only. "
+            "Horizontal reservations (Women, PwD) are deferred and not yet operationalized."
+        ),
         description="Explicit scope of statutory reservations enforced",
     )
     validation_details: Optional[Dict[str, Any]] = None

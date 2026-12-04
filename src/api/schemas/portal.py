@@ -311,7 +311,8 @@ class StudentPreferencesPutRequest(BaseModel):
         expected_ranks = set(range(1, len(self.preferences) + 1))
         if seen_ranks != expected_ranks:
             raise ValueError(
-                f"Preference ranks must be contiguous starting at 1 (expected {sorted(expected_ranks)}, got {sorted(seen_ranks)})."
+                f"Preference ranks must be contiguous starting at 1 "
+                f"(expected {sorted(expected_ranks)}, got {sorted(seen_ranks)})."
             )
         return self
 

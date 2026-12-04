@@ -17,7 +17,7 @@ in health response bodies.
 
 from __future__ import annotations
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
@@ -35,8 +35,18 @@ _SERVICE_VERSION = "1.0.0"
 _REQUIRED_TABLES = {
     "allocation_runs",
     "allocation_snapshots",
+    "allocation_results",
+    "compatibility_scores",
+    "validation_reports",
+    "candidate_explanations",
     "outbox_events",
     "dead_letter_events",
+    "student_profiles",
+    "internship_listings",
+    "student_preferences",
+    "allocation_offers",
+    "offer_audit_events",
+    "offer_vacancies",
 }
 
 

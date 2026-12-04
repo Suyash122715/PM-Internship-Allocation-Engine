@@ -299,7 +299,12 @@ def test_pg16_case_c_lifecycle_quotas_expiry_and_rollback(pg_case_c_env):
     sweep = client.post(f"/api/v1/allocations/runs/{run_id}/offers/expire", headers=admin_hdr)
     assert sweep.status_code == 200 and sweep.json()["expired_count"] == 1
     vacs = client.get(f"/api/v1/allocations/runs/{run_id}/vacancies", headers=admin_hdr).json()["vacancies"]
-    assert any(v["wave_number"] == 3 and v["status"] == "EXHAUSTED" and v["exhaustion_reason"] == "MAX_WAVES_REACHED" for v in vacs)
+    assert any(
+        v["wave_number"] == 3
+        and v["status"] == "EXHAUSTED"
+        and v["exhaustion_reason"] == "MAX_WAVES_REACHED"
+        for v in vacs
+    )
 
 
 def test_pg16_concurrent_declines_workers_and_capacity_safety(pg_case_c_env):
@@ -410,6 +415,12 @@ def test_pg16_concurrent_declines_workers_and_capacity_safety(pg_case_c_env):
         assert offers["PGM-W1"].internship_id == "PG-INT-A" and offers["PGM-W1"].wave_number == 2
         assert offers["PGM-W2"].internship_id == "PG-INT-B" and offers["PGM-W2"].wave_number == 2
         # Active holds respect capacity invariants
-        active_a = sum(1 for o in offers.values() if o.internship_id == "PG-INT-A" and o.status in ("OFFERED", "ACCEPTED"))
-        active_b = sum(1 for o in offers.values() if o.internship_id == "PG-INT-B" and o.status in ("OFFERED", "ACCEPTED"))
+        active_a = sum(
+            1 for o in offers.values()
+            if o.internship_id == "PG-INT-A" and o.status in ("OFFERED", "ACCEPTED")
+        )
+        active_b = sum(
+            1 for o in offers.values()
+            if o.internship_id == "PG-INT-B" and o.status in ("OFFERED", "ACCEPTED")
+        )
         assert active_a <= 1 and active_b <= 2

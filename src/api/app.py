@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import sessionmaker
 
 from src.database.config import DatabaseConfig, get_session_factory
+from src.logging_config import configure_logging
 from src.api.config import APIConfig
 from src.api.middleware import RequestCorrelationMiddleware
 from src.api.errors import register_exception_handlers
@@ -29,6 +30,7 @@ def create_app(
     Supports dependency injection of database config or session_factory for testing.
     """
     cfg = api_config or APIConfig()
+    configure_logging()
 
     app = FastAPI(
         title=cfg.api_title,

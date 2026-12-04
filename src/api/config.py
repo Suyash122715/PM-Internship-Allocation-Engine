@@ -105,6 +105,8 @@ class APIConfig:
         enable_docs: Optional[bool] = None,
     ):
         self.env = (env or os.getenv("PMIS_ENV", "development")).lower().strip()
+        if self.env == "prod":
+            self.env = "production"
         self.database_url = database_url or os.getenv("DATABASE_URL", "sqlite:///pmis.db")
         self.api_prefix = api_prefix
         self.api_title = api_title

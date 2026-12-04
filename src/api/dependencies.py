@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from src.database.repository import AllocationRepository
 from src.api.services.allocation_service import AllocationApiService
 from src.api.services.portal_service import PortalApiService
-from src.api.security import UserPrincipal, authenticate_user, require_roles, Role
 
 
 def get_db_session(request: Request) -> Generator[Session, None, None]:

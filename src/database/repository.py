@@ -11,9 +11,10 @@ import hashlib
 import json
 import os
 from datetime import datetime, timezone, timedelta
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, cast
 
 from sqlalchemy import select, update, func, text
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from src.database.models import (
@@ -151,7 +152,7 @@ class AllocationRepository:
 
         if is_pg and now is None:
             clock_now = func.clock_timestamp()
-            lease_expiry = func.clock_timestamp() + text(f"INTERVAL '{int(lease_seconds)} SECONDS'")
+            lease_expiry: Any = func.clock_timestamp() + text(f"INTERVAL '{int(lease_seconds)} SECONDS'")
             stmt = (
                 update(AllocationRun)
                 .where(
@@ -188,7 +189,7 @@ class AllocationRepository:
                     heartbeat_at=current_time,
                 )
             )
-        result = self.session.execute(stmt)
+        result = cast(CursorResult[Any], self.session.execute(stmt))
         if result.rowcount == 1:
             self.session.expire_all()
             return True
@@ -212,7 +213,7 @@ class AllocationRepository:
 
         if is_pg and now is None:
             clock_now = func.clock_timestamp()
-            lease_expiry = func.clock_timestamp() + text(f"INTERVAL '{int(lease_seconds)} SECONDS'")
+            lease_expiry: Any = func.clock_timestamp() + text(f"INTERVAL '{int(lease_seconds)} SECONDS'")
             stmt = (
                 update(AllocationRun)
                 .where(
@@ -247,7 +248,7 @@ class AllocationRepository:
                     heartbeat_at=current_time,
                 )
             )
-        result = self.session.execute(stmt)
+        result = cast(CursorResult[Any], self.session.execute(stmt))
         if result.rowcount == 1:
             self.session.expire_all()
             return True
@@ -314,7 +315,7 @@ class AllocationRepository:
                     summary_statistics=summary_statistics,
                 )
             )
-        result = self.session.execute(stmt)
+        result = cast(CursorResult[Any], self.session.execute(stmt))
 
         # Step 2: Immediate Zero-Row Rollback Guard
         if result.rowcount != 1:
@@ -474,7 +475,7 @@ class AllocationRepository:
         min_baseline = max(int(min_token) - 1, 0)
         sync_sql = text(f"""
         WITH seq_info AS (
-            SELECT 
+            SELECT
                 last_value,
                 is_called,
                 CASE WHEN is_called THEN last_value ELSE last_value - 1 END AS curr_val
@@ -485,13 +486,13 @@ class AllocationRepository:
             FROM allocation_runs
         ),
         calc AS (
-            SELECT 
+            SELECT
                 GREATEST(r.max_persisted, s.curr_val, {min_baseline}) AS target_val,
                 s.curr_val
             FROM seq_info s CROSS JOIN run_info r
         )
-        SELECT 
-            CASE 
+        SELECT
+            CASE
                 WHEN target_val > curr_val THEN setval('allocation_fencing_seq', target_val, true)
                 ELSE curr_val
             END AS synced_val
@@ -525,7 +526,7 @@ class OutboxRepository:
 
         if is_pg and now is None:
             clock_now = func.clock_timestamp()
-            lease_expiry = func.clock_timestamp() + text(f"INTERVAL '{int(lease_seconds)} SECONDS'")
+            lease_expiry: Any = func.clock_timestamp() + text(f"INTERVAL '{int(lease_seconds)} SECONDS'")
             stmt = (
                 select(OutboxEvent)
                 .where(
@@ -572,7 +573,7 @@ class OutboxRepository:
             .where(OutboxEvent.event_id == event_id)
             .values(status="DISPATCHED", dispatched_at=current_time)
         )
-        res = self.session.execute(stmt)
+        res = cast(CursorResult[Any], self.session.execute(stmt))
         if res.rowcount == 1:
             self.session.expire_all()
             return True

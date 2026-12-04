@@ -22,12 +22,9 @@ from src.api.config import APIConfig
 from src.api.security import Role, create_access_token
 from src.database.models import (
     AllocationOffer,
-    AllocationRun,
     AllocationSnapshot,
     Base,
-    OfferAuditEvent,
     OfferVacancy,
-    OutboxEvent,
     StudentProfile,
     utc_now,
 )
@@ -293,8 +290,15 @@ def test_tc_c01_c02_c03_decline_expiry_no_eligible_and_rbac(case_c_env):
     assert sweep.status_code == 200
     assert sweep.json()["expired_count"] == 1
 
-    vac_list = client.get(f"/api/v1/allocations/runs/{run_id}/vacancies", headers=admin_hdr).json()["vacancies"]
-    assert any(v["wave_number"] == 3 and v["status"] == "EXHAUSTED" and v["exhaustion_reason"] == "MAX_WAVES_REACHED" for v in vac_list)
+    vac_list = client.get(
+        f"/api/v1/allocations/runs/{run_id}/vacancies", headers=admin_hdr
+    ).json()["vacancies"]
+    assert any(
+        v["wave_number"] == 3
+        and v["status"] == "EXHAUSTED"
+        and v["exhaustion_reason"] == "MAX_WAVES_REACHED"
+        for v in vac_list
+    )
 
 
 def test_tc_c04_c05_reserved_compartment_and_case_b_rules(case_c_env):
@@ -476,7 +480,11 @@ def test_tc_c06_pol_c01_batch_submarket_and_pol_c05_onboarding_recheck(case_c_en
             for o in db.execute(select(AllocationOffer).where(AllocationOffer.run_id == run_id)).scalars().all()
         }
         assert offers["C_ACC"].status == "ACCEPTED" and offers["C_ACC"].internship_id == "I1"
-        assert offers["C_OFF"].status == "OFFERED" and offers["C_OFF"].internship_id == "I2" and offers["C_OFF"].wave_number == 1
+        assert (
+            offers["C_OFF"].status == "OFFERED"
+            and offers["C_OFF"].internship_id == "I2"
+            and offers["C_OFF"].wave_number == 1
+        )
         assert offers["W1"].internship_id == "I1" and offers["W1"].wave_number == 2
         assert offers["W2"].internship_id == "I2" and offers["W2"].wave_number == 2
 
@@ -548,3 +556,44 @@ def test_tc_c06_pol_c01_batch_submarket_and_pol_c05_onboarding_recheck(case_c_en
             select(AllocationSnapshot).where(AllocationSnapshot.run_id == run_p5)
         ).scalar_one().input_sha256
         assert snap_after == snap_before
+
+
+def test_worker_crash_isolation_and_restart_recovery(case_c_env):
+    client = case_c_env["client"]
+    Session = case_c_env["session_factory"]
+    secret = case_c_env["secret"]
+    worker = case_c_env["worker"]
+
+    run_id = _run_payload_market(
+        case_c_env,
+        candidates=[
+            _cand_payload("WR-1", skills=["Python"], gpa=92.0),
+            _cand_payload("WR-2", skills=["Python"], gpa=80.0),
+        ],
+        internships=[_int_payload("I1", openings=1, quotas={"GEN": 1})],
+        preferences=[
+            {"candidate_id": "WR-1", "internship_id": "I1", "preference_rank": 1},
+            {"candidate_id": "WR-2", "internship_id": "I1", "preference_rank": 1},
+        ],
+    )
+    assert client.post(
+        f"/api/v1/students/me/allocations/{run_id}/offer/decline",
+        headers=_jwt(secret, Role.APPLICANT, "WR-1"),
+    ).status_code == 200
+
+    # Simulate transient worker crash before commit -> isolate error without partial rows
+    with patch.object(CaseCReplacementRepository, "process_pending_vacancies", side_effect=RuntimeError("crash")):
+        summaries_err = worker.process_case_c_vacancies()
+        assert summaries_err == []
+
+    # Worker restart recovers cleanly and refills PENDING vacancy once
+    summaries_ok = worker.process_case_c_vacancies()
+    assert len(summaries_ok) == 1
+    assert summaries_ok[0]["filled_count"] == 1
+    with Session() as db:
+        v = db.execute(select(OfferVacancy).where(OfferVacancy.run_id == run_id)).scalar_one()
+        assert v.status == "FILLED"
+        w2 = db.execute(
+            select(AllocationOffer).where(AllocationOffer.run_id == run_id, AllocationOffer.candidate_id == "WR-2")
+        ).scalar_one()
+        assert w2.wave_number == 2
