@@ -72,17 +72,32 @@ class AllocationRepository:
         scenario_id: str,
         snapshot_payload: Dict[str, Any],
         run_id: Optional[str] = None,
+        *,
+        replacement_mode: str = "DISABLED",
+        max_replacement_waves: int = 2,
+        replacement_ttl_hours: int = 72,
+        replacement_cutoff_at: Optional[datetime] = None,
     ) -> AllocationRun:
         """
         Creates an AllocationRun, an immutable AllocationSnapshot, and an initial
         ALLOCATION_REQUESTED OutboxEvent within the current transaction.
         """
+        norm_mode = str(replacement_mode or "DISABLED").upper().strip()
+        if norm_mode not in ("DISABLED", "CONSTRAINED_QUOTA_REFILL"):
+            raise ValueError(f"Unsupported replacement_mode '{replacement_mode}'.")
+        if norm_mode == "CONSTRAINED_QUOTA_REFILL" and replacement_cutoff_at is None:
+            raise ValueError("POL-C-03 requires an explicit replacement_cutoff_at when Case C replacement is enabled.")
+
         active_run_id = run_id or generate_uuid()
         input_sha256 = self.compute_payload_sha256(snapshot_payload)
 
         run = AllocationRun(
             run_id=active_run_id,
             status="PENDING",
+            replacement_mode=norm_mode,
+            max_replacement_waves=int(max_replacement_waves),
+            replacement_ttl_hours=int(replacement_ttl_hours),
+            replacement_cutoff_at=replacement_cutoff_at,
             created_at=utc_now(),
         )
         self.session.add(run)
@@ -339,6 +354,7 @@ class AllocationRepository:
                         allocated_category=res_row.allocated_category,
                         status="OFFERED",
                         expires_at=expires_at,
+                        wave_number=1,
                         version=1,
                         created_at=current_time,
                         updated_at=current_time,
@@ -359,6 +375,7 @@ class AllocationRepository:
                         metadata_json={
                             "allocated_category": res_row.allocated_category,
                             "expires_at": expires_at.isoformat() if expires_at else None,
+                            "wave_number": 1,
                         },
                         created_at=current_time,
                     )
@@ -374,6 +391,8 @@ class AllocationRepository:
                             "candidate_id": res_row.candidate_id,
                             "internship_id": res_row.internship_id,
                             "status": "OFFERED",
+                            "wave_number": 1,
+                            "is_replacement": False,
                             "expires_at": expires_at.isoformat() if expires_at else None,
                         },
                         status="PENDING",

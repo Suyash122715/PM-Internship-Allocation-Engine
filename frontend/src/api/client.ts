@@ -13,7 +13,9 @@ import type {
   EligibilityCheckResponse,
   HealthResponse,
   InternshipListingResponse,
+  OfferVacancyListResponse,
   ReadinessResponse,
+  ReplacementProcessResponse,
   StudentCatalogResponse,
   StudentPreferenceEntry,
   StudentPreferencesResponse,
@@ -377,6 +379,29 @@ export class PmisApiClient {
       {
         method: 'POST',
         body: JSON.stringify({ reason: reason || null }),
+      },
+      session,
+    );
+  }
+
+  getRunVacancies(runId: string, session: AuthSession): Promise<OfferVacancyListResponse> {
+    return this.request<OfferVacancyListResponse>(
+      `/api/v1/allocations/runs/${encodeURIComponent(runId)}/vacancies`,
+      {},
+      session,
+    );
+  }
+
+  processRunReplacements(
+    runId: string,
+    session: AuthSession,
+    enableOnboardingRecheck = false,
+  ): Promise<ReplacementProcessResponse> {
+    return this.request<ReplacementProcessResponse>(
+      `/api/v1/allocations/runs/${encodeURIComponent(runId)}/replacement/process`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ enable_onboarding_recheck: enableOnboardingRecheck }),
       },
       session,
     );

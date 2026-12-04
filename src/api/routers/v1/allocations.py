@@ -20,6 +20,9 @@ from src.api.schemas.allocation import (
     AllocationValidationResponse,
     OfferAuditTrailResponse,
     OfferExpirySweepResponse,
+    OfferVacancyListResponse,
+    ReplacementProcessRequest,
+    ReplacementProcessResponse,
 )
 from src.api.schemas.common import ErrorResponse
 from src.api.services.allocation_service import AllocationApiService
@@ -205,3 +208,33 @@ def expire_overdue_offers(
     service: AllocationApiService = Depends(get_allocation_api_service),
 ) -> OfferExpirySweepResponse:
     return service.expire_overdue_offers_for_run(run_id, principal)
+
+
+@router.get(
+    "/runs/{run_id}/vacancies",
+    response_model=OfferVacancyListResponse,
+    status_code=status.HTTP_200_OK,
+    summary="List Case C Vacancy Ledger for Allocation Run",
+)
+def list_run_vacancies(
+    run_id: str,
+    principal: UserPrincipal = Depends(require_roles(Role.SCHEME_ADMIN, Role.SYSTEM_AUDITOR)),
+    service: AllocationApiService = Depends(get_allocation_api_service),
+) -> OfferVacancyListResponse:
+    return service.list_run_vacancies(run_id)
+
+
+@router.post(
+    "/runs/{run_id}/replacement/process",
+    response_model=ReplacementProcessResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Process Pending Case C Vacancies via Constrained Quota-Aware Refill",
+)
+def process_run_replacements(
+    run_id: str,
+    request: Optional[ReplacementProcessRequest] = None,
+    principal: UserPrincipal = Depends(require_roles(Role.SCHEME_ADMIN)),
+    service: AllocationApiService = Depends(get_allocation_api_service),
+) -> ReplacementProcessResponse:
+    recheck = bool(request.enable_onboarding_recheck) if request else False
+    return service.process_run_replacements(run_id, principal, enable_onboarding_recheck=recheck)

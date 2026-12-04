@@ -6,6 +6,7 @@ outgoing run lifecycle, result, explanation, and validation payloads.
 """
 
 from __future__ import annotations
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -36,6 +37,28 @@ class AllocationRunSubmitRequest(BaseModel):
     internships: Optional[List[Dict[str, Any]]] = Field(default=None, description="Internship listings")
     preferences: Optional[List[Dict[str, Any]]] = Field(default=None, description="Candidate preference rankings")
 
+    # Case C Constrained Quota-Aware Replacement configuration (disabled by default per ADR-ALLOC-11)
+    replacement_mode: str = Field(
+        default="DISABLED",
+        description="Case C replacement mode: 'DISABLED' (default) or 'CONSTRAINED_QUOTA_REFILL'",
+    )
+    max_replacement_waves: int = Field(
+        default=2,
+        ge=1,
+        le=5,
+        description="Approved POL-C-03 wave limit (initial wave 1; wave 2 permitted at default 2)",
+    )
+    replacement_ttl_hours: int = Field(
+        default=72,
+        ge=1,
+        le=720,
+        description="Approved POL-C-03 acceptance window (hours) for replacement offers",
+    )
+    replacement_cutoff_at: Optional[datetime] = Field(
+        default=None,
+        description="Explicit UTC cutoff timestamp required when replacement_mode='CONSTRAINED_QUOTA_REFILL' (POL-C-03)",
+    )
+
     @field_validator("dereservation_mode")
     @classmethod
     def validate_dereservation_mode(cls, v: str) -> str:
@@ -43,6 +66,35 @@ class AllocationRunSubmitRequest(BaseModel):
         if mode not in ("rematch", "local_refill", "full_rematch"):
             raise ValueError(f"Invalid dereservation_mode '{v}'. Must be 'rematch' or 'local_refill'.")
         return mode
+
+    @field_validator("replacement_mode")
+    @classmethod
+    def validate_replacement_mode(cls, v: str) -> str:
+        mode = v.upper().strip()
+        if mode not in ("DISABLED", "CONSTRAINED_QUOTA_REFILL"):
+            raise ValueError(
+                f"Invalid replacement_mode '{v}'. Must be 'DISABLED' or 'CONSTRAINED_QUOTA_REFILL'."
+            )
+        return mode
+
+    @model_validator(mode="after")
+    def validate_case_c_cutoff_requirement(self) -> AllocationRunSubmitRequest:
+        if self.replacement_mode == "CONSTRAINED_QUOTA_REFILL":
+            if self.replacement_cutoff_at is None:
+                raise ValueError(
+                    "POL-C-03 requires an explicit future replacement_cutoff_at timestamp when replacement_mode is 'CONSTRAINED_QUOTA_REFILL'."
+                )
+            cutoff = (
+                self.replacement_cutoff_at.replace(tzinfo=timezone.utc)
+                if self.replacement_cutoff_at.tzinfo is None
+                else self.replacement_cutoff_at.astimezone(timezone.utc)
+            )
+            if cutoff <= datetime.now(timezone.utc):
+                raise ValueError("replacement_cutoff_at must be in the future (UTC).")
+            self.replacement_cutoff_at = cutoff
+        elif self.replacement_cutoff_at is not None and self.replacement_cutoff_at.tzinfo is None:
+            self.replacement_cutoff_at = self.replacement_cutoff_at.replace(tzinfo=timezone.utc)
+        return self
 
     @model_validator(mode="after")
     def validate_objective_weights_sum(self) -> AllocationRunSubmitRequest:
@@ -94,6 +146,8 @@ class AllocationResultItem(BaseModel):
     offer_status: Optional[str] = None
     offer_expires_at: Optional[str] = None
     offer_decided_at: Optional[str] = None
+    offer_wave_number: Optional[int] = None
+    replaced_from_offer_id: Optional[str] = None
 
 
 class AllocationResultsResponse(BaseModel):
@@ -124,6 +178,8 @@ class CandidateExplanationResponse(BaseModel):
     offer_status: Optional[str] = None
     offer_expires_at: Optional[str] = None
     offer_decided_at: Optional[str] = None
+    offer_wave_number: Optional[int] = None
+    replaced_from_offer_id: Optional[str] = None
     offer_decision_reason: Optional[str] = None
     narrative: str
     rejection_details: List[Dict[str, Any]] = Field(default_factory=list)
@@ -142,6 +198,8 @@ class AllocationOfferResponse(BaseModel):
     decided_at: Optional[str] = None
     decision_reason: Optional[str] = None
     superseded_by_offer_id: Optional[str] = None
+    wave_number: int = 1
+    replaced_from_offer_id: Optional[str] = None
     version: int
     created_at: str
     updated_at: str
@@ -181,6 +239,52 @@ class OfferExpirySweepResponse(BaseModel):
     run_id: str
     expired_count: int
     expired_offer_ids: List[str]
+
+
+class OfferVacancyResponse(BaseModel):
+    """Audited Case C vacancy ledger item."""
+    vacancy_id: str
+    run_id: str
+    source_offer_id: str
+    internship_id: str
+    allocated_category: str
+    trigger_event: str
+    wave_number: int
+    status: str
+    replacement_offer_id: Optional[str] = None
+    exhaustion_reason: Optional[str] = None
+    opened_at: str
+    resolved_at: Optional[str] = None
+
+
+class OfferVacancyListResponse(BaseModel):
+    """All Case C vacancies and replacement configuration for an allocation run."""
+    run_id: str
+    replacement_mode: str
+    max_replacement_waves: int
+    replacement_ttl_hours: int
+    replacement_cutoff_at: Optional[str] = None
+    vacancies: List[OfferVacancyResponse]
+
+
+class ReplacementProcessRequest(BaseModel):
+    """Optional parameters for admin-triggered Case C batch replacement processing."""
+    enable_onboarding_recheck: bool = Field(
+        default=False,
+        description="Optional POL-C-05 live student profile statutory check without modifying frozen snapshot",
+    )
+
+
+class ReplacementProcessResponse(BaseModel):
+    """Summary returned by constrained quota-aware Case C vacancy processing."""
+    run_id: str
+    replacement_mode: str
+    processed_vacancies: int
+    filled_count: int
+    exhausted_count: int
+    issued_offer_ids: List[str] = Field(default_factory=list)
+    filled_vacancy_ids: List[str] = Field(default_factory=list)
+    exhausted_vacancy_ids: List[str] = Field(default_factory=list)
 
 
 class AllocationValidationResponse(BaseModel):

@@ -76,6 +76,10 @@ export interface AllocationRunSubmitRequest {
   candidates?: Array<Record<string, unknown>> | null;
   internships?: Array<Record<string, unknown>> | null;
   preferences?: Array<Record<string, unknown>> | null;
+  replacement_mode?: 'DISABLED' | 'CONSTRAINED_QUOTA_REFILL';
+  max_replacement_waves?: number;
+  replacement_ttl_hours?: number;
+  replacement_cutoff_at?: string | null;
 }
 
 export interface AllocationRunSubmissionResponse {
@@ -120,6 +124,8 @@ export interface AllocationResultItem {
   offer_status?: string | null;
   offer_expires_at?: string | null;
   offer_decided_at?: string | null;
+  offer_wave_number?: number | null;
+  replaced_from_offer_id?: string | null;
 }
 
 export interface AllocationResultsResponse {
@@ -148,6 +154,8 @@ export interface CandidateExplanationResponse {
   offer_status?: string | null;
   offer_expires_at?: string | null;
   offer_decided_at?: string | null;
+  offer_wave_number?: number | null;
+  replaced_from_offer_id?: string | null;
   offer_decision_reason?: string | null;
   narrative: string;
   rejection_details: Array<Record<string, unknown>>;
@@ -165,9 +173,46 @@ export interface AllocationOfferResponse {
   decided_at: string | null;
   decision_reason: string | null;
   superseded_by_offer_id: string | null;
+  wave_number?: number;
+  replaced_from_offer_id?: string | null;
   version: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface OfferVacancyResponse {
+  vacancy_id: string;
+  run_id: string;
+  source_offer_id: string;
+  internship_id: string;
+  allocated_category: string;
+  trigger_event: string;
+  wave_number: number;
+  status: 'PENDING' | 'FILLED' | 'EXHAUSTED' | 'CANCELLED' | string;
+  replacement_offer_id: string | null;
+  exhaustion_reason: string | null;
+  opened_at: string;
+  resolved_at: string | null;
+}
+
+export interface OfferVacancyListResponse {
+  run_id: string;
+  replacement_mode: string;
+  max_replacement_waves: number;
+  replacement_ttl_hours: number;
+  replacement_cutoff_at: string | null;
+  vacancies: OfferVacancyResponse[];
+}
+
+export interface ReplacementProcessResponse {
+  run_id: string;
+  replacement_mode: string;
+  processed_vacancies: number;
+  filled_count: number;
+  exhausted_count: number;
+  issued_offer_ids: string[];
+  filled_vacancy_ids: string[];
+  exhausted_vacancy_ids: string[];
 }
 
 export interface AllocationValidationResponse {

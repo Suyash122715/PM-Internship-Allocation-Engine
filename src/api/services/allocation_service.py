@@ -27,6 +27,7 @@ from src.database.models import (
     utc_now,
 )
 from src.database.offer_repository import OfferRepository
+from src.database.replacement_repository import CaseCReplacementRepository
 from src.database.repository import AllocationRepository
 from src.api.schemas.allocation import (
     AllocationOfferResponse,
@@ -40,6 +41,9 @@ from src.api.schemas.allocation import (
     OfferAuditEventResponse,
     OfferAuditTrailResponse,
     OfferExpirySweepResponse,
+    OfferVacancyListResponse,
+    OfferVacancyResponse,
+    ReplacementProcessResponse,
 )
 from src.api.schemas.common import PaginationMetadata
 from src.api.security import UserPrincipal, Role
@@ -58,6 +62,7 @@ class AllocationApiService:
         self.session = session
         self.repo = AllocationRepository(session)
         self.offer_repo = OfferRepository(session)
+        self.replacement_repo = CaseCReplacementRepository(session)
 
     def _get_allowed_employer_internship_ids(
         self, principal: UserPrincipal
@@ -114,6 +119,8 @@ class AllocationApiService:
             decided_at=offer.decided_at.isoformat() if offer.decided_at else None,
             decision_reason=offer.decision_reason,
             superseded_by_offer_id=offer.superseded_by_offer_id,
+            wave_number=int(getattr(offer, "wave_number", 1) or 1),
+            replaced_from_offer_id=getattr(offer, "replaced_from_offer_id", None),
             version=offer.version,
             created_at=offer.created_at.isoformat(),
             updated_at=offer.updated_at.isoformat(),
@@ -190,6 +197,10 @@ class AllocationApiService:
             scenario_id=request.scenario_id,
             snapshot_payload=payload,
             run_id=target_run_id,
+            replacement_mode=request.replacement_mode,
+            max_replacement_waves=request.max_replacement_waves,
+            replacement_ttl_hours=request.replacement_ttl_hours,
+            replacement_cutoff_at=request.replacement_cutoff_at,
         )
         self.session.commit()
 
@@ -364,6 +375,8 @@ class AllocationApiService:
                     offer_status=off.status if off else None,
                     offer_expires_at=off.expires_at.isoformat() if off and off.expires_at else None,
                     offer_decided_at=off.decided_at.isoformat() if off and off.decided_at else None,
+                    offer_wave_number=int(getattr(off, "wave_number", 1) or 1) if off else None,
+                    replaced_from_offer_id=getattr(off, "replaced_from_offer_id", None) if off else None,
                 )
             )
 
@@ -509,6 +522,54 @@ class AllocationApiService:
         offer = self.offer_repo.get_offer(run_id, candidate_id)
         if offer is not None:
             self.offer_repo.sync_expiry_if_overdue(offer)
+            if assigned_internship_id is None:
+                assigned_internship_id = offer.internship_id
+                quota_comp = quota_comp or offer.allocated_category
+                is_matched = True
+
+        # Re-hydrate org / score / preference rank if student received a Case C replacement offer
+        if assigned_internship_id and not assigned_org:
+            if run.snapshot and isinstance(run.snapshot.snapshot_payload, dict):
+                for item in run.snapshot.snapshot_payload.get("internships") or []:
+                    if isinstance(item, dict) and item.get("internship_id") == assigned_internship_id:
+                        assigned_org = item.get("organization_name")
+                        break
+            if not assigned_org:
+                assigned_org = self.session.execute(
+                    select(InternshipListingRecord.organization_name).where(
+                        InternshipListingRecord.internship_id == assigned_internship_id
+                    )
+                ).scalar_one_or_none()
+
+        if assigned_internship_id and compat_score is None:
+            score_val = self.session.execute(
+                select(CompatibilityScoreRecord.compatibility_score).where(
+                    CompatibilityScoreRecord.run_id == run_id,
+                    CompatibilityScoreRecord.candidate_id == candidate_id,
+                    CompatibilityScoreRecord.internship_id == assigned_internship_id,
+                )
+            ).scalar_one_or_none()
+            if score_val is not None:
+                compat_score = float(score_val)
+
+        if assigned_internship_id and assigned_rank is None and run.snapshot and isinstance(run.snapshot.snapshot_payload, dict):
+            for pref_item in run.snapshot.snapshot_payload.get("preferences") or []:
+                if (
+                    isinstance(pref_item, dict)
+                    and pref_item.get("candidate_id") == candidate_id
+                    and pref_item.get("internship_id") == assigned_internship_id
+                    and pref_item.get("preference_rank") is not None
+                ):
+                    assigned_rank = int(pref_item["preference_rank"])
+                    break
+
+        narrative_text = rec.narrative
+        if offer is not None and int(getattr(offer, "wave_number", 1) or 1) > 1:
+            narrative_text = (
+                f"Case C Replacement Wave {int(offer.wave_number)}: Assigned to {assigned_internship_id} "
+                f"({assigned_org or 'organization'}) under {quota_comp or offer.allocated_category} compartment "
+                f"(refilled from vacated offer {offer.replaced_from_offer_id})."
+            )
 
         return CandidateExplanationResponse(
             candidate_id=candidate_id,
@@ -523,8 +584,10 @@ class AllocationApiService:
             offer_status=offer.status if offer else None,
             offer_expires_at=offer.expires_at.isoformat() if offer and offer.expires_at else None,
             offer_decided_at=offer.decided_at.isoformat() if offer and offer.decided_at else None,
+            offer_wave_number=int(getattr(offer, "wave_number", 1) or 1) if offer else None,
+            replaced_from_offer_id=getattr(offer, "replaced_from_offer_id", None) if offer else None,
             offer_decision_reason=offer.decision_reason if offer else None,
-            narrative=rec.narrative,
+            narrative=narrative_text,
             rejection_details=rejection_details,
         )
 
@@ -673,6 +736,62 @@ class AllocationApiService:
             run_id=run_id,
             expired_count=len(expired),
             expired_offer_ids=[o.offer_id for o in expired],
+        )
+
+    def list_run_vacancies(self, run_id: str) -> OfferVacancyListResponse:
+        run = self._require_completed_run(run_id)
+        vacancies = self.replacement_repo.list_vacancies(run_id)
+        return OfferVacancyListResponse(
+            run_id=run.run_id,
+            replacement_mode=str(getattr(run, "replacement_mode", "DISABLED") or "DISABLED"),
+            max_replacement_waves=int(getattr(run, "max_replacement_waves", 2) or 2),
+            replacement_ttl_hours=int(getattr(run, "replacement_ttl_hours", 72) or 72),
+            replacement_cutoff_at=run.replacement_cutoff_at.isoformat() if run.replacement_cutoff_at else None,
+            vacancies=[
+                OfferVacancyResponse(
+                    vacancy_id=v.vacancy_id,
+                    run_id=v.run_id,
+                    source_offer_id=v.source_offer_id,
+                    internship_id=v.internship_id,
+                    allocated_category=v.allocated_category,
+                    trigger_event=v.trigger_event,
+                    wave_number=int(v.wave_number),
+                    status=v.status,
+                    replacement_offer_id=v.replacement_offer_id,
+                    exhaustion_reason=v.exhaustion_reason,
+                    opened_at=v.opened_at.isoformat(),
+                    resolved_at=v.resolved_at.isoformat() if v.resolved_at else None,
+                )
+                for v in vacancies
+            ],
+        )
+
+    def process_run_replacements(
+        self,
+        run_id: str,
+        principal: UserPrincipal,
+        *,
+        enable_onboarding_recheck: bool = False,
+        now: Optional[datetime] = None,
+    ) -> ReplacementProcessResponse:
+        self._require_completed_run(run_id)
+        res = self.replacement_repo.process_pending_vacancies(
+            run_id=run_id,
+            actor_role=principal.role.value,
+            actor_user_id=principal.user_id,
+            enable_onboarding_recheck=enable_onboarding_recheck,
+            raise_if_disabled=True,
+            now=now,
+        )
+        return ReplacementProcessResponse(
+            run_id=res.run_id,
+            replacement_mode=res.replacement_mode,
+            processed_vacancies=res.processed_vacancies,
+            filled_count=res.filled_count,
+            exhausted_count=res.exhausted_count,
+            issued_offer_ids=res.issued_offer_ids,
+            filled_vacancy_ids=res.filled_vacancy_ids,
+            exhausted_vacancy_ids=res.exhausted_vacancy_ids,
         )
 
     def get_run_validation(self, run_id: str) -> AllocationValidationResponse:

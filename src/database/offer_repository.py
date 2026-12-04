@@ -20,6 +20,7 @@ from src.database.models import (
     AllocationSnapshot,
     InternshipListingRecord,
     OfferAuditEvent,
+    OfferVacancy,
     OutboxEvent,
     generate_uuid,
     utc_now,
@@ -122,6 +123,8 @@ class OfferRepository:
                 metadata_json={
                     "allocated_category": offer.allocated_category,
                     "version": offer.version,
+                    "wave_number": getattr(offer, "wave_number", 1),
+                    "replaced_from_offer_id": getattr(offer, "replaced_from_offer_id", None),
                     "superseded_by_offer_id": offer.superseded_by_offer_id,
                 },
                 created_at=now,
@@ -149,6 +152,115 @@ class OfferRepository:
             )
         )
 
+    def _emit_vacancy_if_case_c(
+        self,
+        offer: AllocationOffer,
+        *,
+        trigger_event: str,
+        now: datetime,
+    ) -> Optional[OfferVacancy]:
+        """
+        Records an idempotent OfferVacancy inside Transaction T1 when the owning
+        AllocationRun enables Case C (`CONSTRAINED_QUOTA_REFILL`).
+        Reads AllocationRun without locking it to preserve strict T1/T2 lock DAG order.
+        """
+        run_meta = self.session.execute(
+            select(
+                AllocationRun.replacement_mode,
+                AllocationRun.max_replacement_waves,
+                AllocationRun.replacement_cutoff_at,
+            ).where(AllocationRun.run_id == offer.run_id)
+        ).first()
+        if run_meta is None:
+            return None
+
+        rep_mode, max_waves, cutoff_raw = run_meta
+        if str(rep_mode or "DISABLED").upper() != "CONSTRAINED_QUOTA_REFILL":
+            return None
+
+        existing = self.session.execute(
+            select(OfferVacancy).where(OfferVacancy.source_offer_id == offer.offer_id)
+        ).scalar_one_or_none()
+        if existing is not None:
+            return existing
+
+        next_wave = int(getattr(offer, "wave_number", 1) or 1) + 1
+        cutoff = _ensure_utc(cutoff_raw)
+        max_allowed_waves = int(max_waves if max_waves is not None else 2)
+
+        vacancy_status = "PENDING"
+        exhaustion_reason: Optional[str] = None
+        resolved_at: Optional[datetime] = None
+
+        if cutoff is None:
+            vacancy_status = "EXHAUSTED"
+            exhaustion_reason = "MISSING_CUTOFF"
+            resolved_at = now
+        elif now >= cutoff:
+            vacancy_status = "EXHAUSTED"
+            exhaustion_reason = "CUTOFF_ELAPSED"
+            resolved_at = now
+        elif next_wave > max_allowed_waves:
+            vacancy_status = "EXHAUSTED"
+            exhaustion_reason = "MAX_WAVES_REACHED"
+            resolved_at = now
+
+        vacancy = OfferVacancy(
+            vacancy_id=generate_uuid(),
+            run_id=offer.run_id,
+            source_offer_id=offer.offer_id,
+            internship_id=offer.internship_id,
+            allocated_category=offer.allocated_category,
+            trigger_event=trigger_event,
+            wave_number=next_wave,
+            status=vacancy_status,
+            exhaustion_reason=exhaustion_reason,
+            opened_at=now,
+            resolved_at=resolved_at,
+        )
+        self.session.add(vacancy)
+
+        if vacancy_status == "PENDING":
+            self.session.add(
+                OutboxEvent(
+                    event_id=generate_uuid(),
+                    run_id=offer.run_id,
+                    event_type="CASE_C_VACANCY_OPENED",
+                    payload={
+                        "vacancy_id": vacancy.vacancy_id,
+                        "run_id": offer.run_id,
+                        "source_offer_id": offer.offer_id,
+                        "internship_id": offer.internship_id,
+                        "allocated_category": offer.allocated_category,
+                        "trigger_event": trigger_event,
+                        "wave_number": next_wave,
+                        "opened_at": now.isoformat(),
+                    },
+                    status="PENDING",
+                    created_at=now,
+                )
+            )
+        else:
+            self.session.add(
+                OutboxEvent(
+                    event_id=generate_uuid(),
+                    run_id=offer.run_id,
+                    event_type="REPLACEMENT_EXHAUSTED",
+                    payload={
+                        "vacancy_id": vacancy.vacancy_id,
+                        "run_id": offer.run_id,
+                        "source_offer_id": offer.offer_id,
+                        "internship_id": offer.internship_id,
+                        "allocated_category": offer.allocated_category,
+                        "reason": exhaustion_reason,
+                        "wave_number": next_wave,
+                    },
+                    status="PENDING",
+                    created_at=now,
+                )
+            )
+        return vacancy
+
     def sync_expiry_if_overdue(
         self,
         offer: AllocationOffer,
@@ -166,6 +278,19 @@ class OfferRepository:
         if offer.status != "OFFERED" or exp is None or current_time < exp:
             return False
 
+        if self._is_postgresql():
+            locked = self.session.execute(
+                select(AllocationOffer)
+                .where(AllocationOffer.offer_id == offer.offer_id)
+                .with_for_update()
+            ).scalar_one_or_none()
+            if locked is None:
+                return False
+            offer = locked
+            exp = _ensure_utc(offer.expires_at)
+            if offer.status != "OFFERED" or exp is None or current_time < exp:
+                return False
+
         prev = offer.status
         offer.status = "EXPIRED"
         offer.decision_reason = offer.decision_reason or "Offer acceptance deadline elapsed."
@@ -181,6 +306,7 @@ class OfferRepository:
             reason=offer.decision_reason,
             now=current_time,
         )
+        self._emit_vacancy_if_case_c(offer, trigger_event="OFFER_EXPIRED", now=current_time)
         self.session.commit()
         self.session.refresh(offer)
         return True
@@ -224,6 +350,7 @@ class OfferRepository:
                 reason=offer.decision_reason,
                 now=current_time,
             )
+            self._emit_vacancy_if_case_c(offer, trigger_event="OFFER_EXPIRED", now=current_time)
 
         if overdue:
             self.session.commit()
@@ -425,6 +552,7 @@ class OfferRepository:
             reason=clean_reason,
             now=current_time,
         )
+        self._emit_vacancy_if_case_c(offer, trigger_event="OFFER_DECLINED", now=current_time)
         self.session.commit()
         self.session.refresh(offer)
         return offer, False

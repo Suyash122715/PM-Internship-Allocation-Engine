@@ -823,6 +823,9 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                               >
                                 {item.offer_status ?? 'OFFERED'}
                               </span>
+                              <span className="badge badge-draft" style={{ marginLeft: '0.35rem' }}>
+                                Wave #{item.offer_wave_number ?? 1}
+                              </span>
                             </td>
                             <td>
                               {item.compatibility_score != null ? (

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiClientError, PmisApiClient } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import type { AllocationResultsResponse } from '../types/api';
+import type {
+  AllocationResultsResponse,
+  OfferVacancyListResponse,
+  ReplacementProcessResponse,
+} from '../types/api';
 
 interface ResultsViewProps {
   apiClient: PmisApiClient;
@@ -19,6 +23,10 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
   const [data, setData] = useState<AllocationResultsResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [vacancies, setVacancies] = useState<OfferVacancyListResponse | null>(null);
+  const [vacError, setVacError] = useState<string | null>(null);
+  const [repLoading, setRepLoading] = useState(false);
+  const [repSummary, setRepSummary] = useState<ReplacementProcessResponse | null>(null);
 
   useEffect(() => {
     setRunId(initialRunId);
@@ -27,11 +35,13 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
 
   const isApplicant = session?.role === 'APPLICANT';
   const isEmployer = session?.role === 'EMPLOYER';
+  const isAdminOrAuditor = session?.role === 'SCHEME_ADMIN' || session?.role === 'SYSTEM_AUDITOR';
 
   const fetchResults = useCallback(async () => {
     if (!session || !runId.trim() || isApplicant) return;
     setLoading(true);
     setError(null);
+    setVacError(null);
     try {
       const res = await apiClient.getRunResults(runId.trim(), session, {
         page,
@@ -40,6 +50,14 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
         quotaCompartment: compartmentFilter || undefined,
       });
       setData(res);
+      if (isAdminOrAuditor) {
+        try {
+          const vacRes = await apiClient.getRunVacancies(runId.trim(), session);
+          setVacancies(vacRes);
+        } catch {
+          setVacancies(null);
+        }
+      }
     } catch (err) {
       setData(null);
       if (err instanceof ApiClientError) {
@@ -50,7 +68,25 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
     } finally {
       setLoading(false);
     }
-  }, [apiClient, session, runId, page, internshipFilter, compartmentFilter, isApplicant]);
+  }, [apiClient, session, runId, page, internshipFilter, compartmentFilter, isApplicant, isAdminOrAuditor]);
+
+  const handleProcessReplacements = async () => {
+    if (!session || !runId.trim() || session.role !== 'SCHEME_ADMIN') return;
+    setRepLoading(true);
+    setVacError(null);
+    setRepSummary(null);
+    try {
+      const proc = await apiClient.processRunReplacements(runId.trim(), session);
+      setRepSummary(proc);
+      await fetchResults();
+    } catch (err) {
+      setVacError(
+        err instanceof ApiClientError ? `${err.code}: ${err.message}` : 'Replacement processing failed.',
+      );
+    } finally {
+      setRepLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (runId.trim() && !isApplicant) {
@@ -182,6 +218,7 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
                       <th>Internship ID</th>
                       <th>Assignment Status</th>
                       <th>Quota Compartment</th>
+                      <th>Offer Status &amp; Wave</th>
                       <th>Preference Rank</th>
                       <th>Reassigned</th>
                     </tr>
@@ -197,6 +234,9 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
                           </span>
                         </td>
                         <td>{item.quota_compartment ?? '—'}</td>
+                        <td>
+                          {item.offer_status ?? 'OFFERED'} (Wave #{item.offer_wave_number ?? 1})
+                        </td>
                         <td>{item.preference_rank != null ? item.preference_rank : '—'}</td>
                         <td>{item.is_reassigned ? 'Yes' : 'No'}</td>
                       </tr>
@@ -230,6 +270,69 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
               </div>
             </div>
           </section>
+
+          {isAdminOrAuditor && vacancies && (
+            <section className="panel" style={{ marginTop: '1rem' }}>
+              <div className="section-header">
+                <div>
+                  <h3>Case C Vacancy &amp; Replacement Ledger</h3>
+                  <p className="muted">
+                    Mode: <code>{vacancies.replacement_mode}</code> • Max Waves: {vacancies.max_replacement_waves} •
+                    TTL: {vacancies.replacement_ttl_hours}h •
+                    Cutoff: {vacancies.replacement_cutoff_at ? new Date(vacancies.replacement_cutoff_at).toLocaleString() : 'Not Set'}
+                  </p>
+                </div>
+                {session?.role === 'SCHEME_ADMIN' && vacancies.replacement_mode === 'CONSTRAINED_QUOTA_REFILL' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={repLoading}
+                    onClick={() => void handleProcessReplacements()}
+                  >
+                    {repLoading ? 'Processing Replacements...' : 'Process Pending Replacements'}
+                  </button>
+                )}
+              </div>
+              {vacError && <div className="alert alert-danger">{vacError}</div>}
+              {repSummary && (
+                <div className="alert alert-success">
+                  Processed {repSummary.processed_vacancies} vacanc(y/ies): {repSummary.filled_count} filled, {repSummary.exhausted_count} exhausted.
+                </div>
+              )}
+              {vacancies.vacancies.length === 0 ? (
+                <p className="muted">No Case C vacancies recorded for this run.</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Vacancy ID</th>
+                        <th>Internship</th>
+                        <th>Compartment</th>
+                        <th>Trigger</th>
+                        <th>Wave</th>
+                        <th>Status</th>
+                        <th>Replacement / Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {vacancies.vacancies.map((v) => (
+                        <tr key={v.vacancy_id}>
+                          <td><code>{v.vacancy_id.slice(0, 8)}…</code></td>
+                          <td><code>{v.internship_id}</code></td>
+                          <td>{v.allocated_category}</td>
+                          <td>{v.trigger_event}</td>
+                          <td>Wave #{v.wave_number}</td>
+                          <td>{v.status}</td>
+                          <td>{v.replacement_offer_id ? <code>{v.replacement_offer_id}</code> : (v.exhaustion_reason ?? '—')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>

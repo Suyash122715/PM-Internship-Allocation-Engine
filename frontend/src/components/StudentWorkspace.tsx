@@ -1171,6 +1171,16 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                         <strong data-testid="offer-status-value">
                           {explanation.offer_status ?? 'OFFERED'}
                         </strong>
+                        <span className="badge badge-draft" style={{ marginLeft: '0.5rem' }}>
+                          {explanation.offer_wave_number && explanation.offer_wave_number > 1
+                            ? `Wave #${explanation.offer_wave_number} (Case C Replacement)`
+                            : `Wave #${explanation.offer_wave_number ?? 1}`}
+                        </span>
+                        {explanation.replaced_from_offer_id && (
+                          <div className="muted" style={{ fontSize: '0.78rem', marginTop: '0.2rem' }}>
+                            Replaced Vacated Offer: <code>{explanation.replaced_from_offer_id}</code>
+                          </div>
+                        )}
                         {explanation.offer_expires_at && (
                           <div className="muted" style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>
                             Acceptance Deadline: {new Date(explanation.offer_expires_at).toLocaleString()}

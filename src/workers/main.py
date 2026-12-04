@@ -55,6 +55,7 @@ def main() -> int:
         while running:
             try:
                 sweeper.sweep_expired_leases()
+                worker.process_case_c_vacancies()
                 claimed = worker.claim_next_run(lease_seconds=lease_seconds)
                 if claimed:
                     run_id, token = claimed

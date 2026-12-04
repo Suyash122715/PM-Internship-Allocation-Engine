@@ -77,6 +77,10 @@ class AllocationRun(Base):
     heartbeat_at: Mapped[Optional[datetime]] = mapped_column(AwareDateTime, nullable=True)
     retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    replacement_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="DISABLED")
+    max_replacement_waves: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    replacement_ttl_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=72)
+    replacement_cutoff_at: Mapped[Optional[datetime]] = mapped_column(AwareDateTime, nullable=True)
     timing_metrics: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
     summary_statistics: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
@@ -106,6 +110,9 @@ class AllocationRun(Base):
     )
     offer_audit_events: Mapped[List[OfferAuditEvent]] = relationship(
         "OfferAuditEvent", back_populates="run", cascade="all, delete-orphan"
+    )
+    vacancies: Mapped[List[OfferVacancy]] = relationship(
+        "OfferVacancy", back_populates="run", cascade="all, delete-orphan"
     )
 
     __table_args__ = (
@@ -347,12 +354,14 @@ class StudentPreferenceRecord(Base):
 
 
 OFFER_STATUSES = ("OFFERED", "ACCEPTED", "DECLINED", "EXPIRED", "REPLACED")
+REPLACEMENT_MODES = ("DISABLED", "CONSTRAINED_QUOTA_REFILL")
+VACANCY_STATUSES = ("PENDING", "FILLED", "EXHAUSTED", "CANCELLED")
 
 
 class AllocationOffer(Base):
     """
     Post-allocation offer lifecycle record tracking candidate decision state,
-    acceptance deadline, capacity commitment, and audit version.
+    acceptance deadline, capacity commitment, replacement wave, and audit version.
     """
     __tablename__ = "allocation_offers"
 
@@ -371,6 +380,8 @@ class AllocationOffer(Base):
     decided_at: Mapped[Optional[datetime]] = mapped_column(AwareDateTime, nullable=True)
     decision_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     superseded_by_offer_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    wave_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    replaced_from_offer_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
@@ -415,3 +426,34 @@ class OfferAuditEvent(Base):
 
     offer: Mapped[AllocationOffer] = relationship("AllocationOffer", back_populates="audit_events")
     run: Mapped[AllocationRun] = relationship("AllocationRun", back_populates="offer_audit_events")
+
+
+class OfferVacancy(Base):
+    """
+    Idempotent Case C vacancy ledger keyed uniquely by source_offer_id.
+    Prevents duplicate replacement creation across retried declines/expiries.
+    """
+    __tablename__ = "offer_vacancies"
+
+    vacancy_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_runs.run_id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source_offer_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("allocation_offers.offer_id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    internship_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    allocated_category: Mapped[str] = mapped_column(String(32), nullable=False)
+    trigger_event: Mapped[str] = mapped_column(String(24), nullable=False)
+    wave_number: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="PENDING", index=True)
+    replacement_offer_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    exhaustion_reason: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    opened_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(AwareDateTime, nullable=True)
+
+    run: Mapped[AllocationRun] = relationship("AllocationRun", back_populates="vacancies")
+
+    __table_args__ = (
+        Index("ix_offer_vacancies_run_status", "run_id", "status", "opened_at"),
+    )

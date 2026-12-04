@@ -33,6 +33,8 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
   const [masterSeed, setMasterSeed] = useState('42');
   const [generateExplanations, setGenerateExplanations] = useState(true);
   const [validateMatching, setValidateMatching] = useState(true);
+  const [replacementMode, setReplacementMode] = useState<'DISABLED' | 'CONSTRAINED_QUOTA_REFILL'>('DISABLED');
+  const [replacementCutoffAt, setReplacementCutoffAt] = useState('');
 
   const [marketJson, setMarketJson] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => generateIdempotencyKey());
@@ -166,6 +168,20 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       }
     }
 
+    let parsedCutoffIso: string | null = null;
+    if (replacementMode === 'CONSTRAINED_QUOTA_REFILL') {
+      if (!replacementCutoffAt.trim()) {
+        setValidationError('POL-C-03 requires an explicit future replacement cutoff timestamp when Case C is enabled.');
+        return null;
+      }
+      const parsed = new Date(replacementCutoffAt);
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        setValidationError('Replacement cutoff timestamp must be a valid future date/time.');
+        return null;
+      }
+      parsedCutoffIso = parsed.toISOString();
+    }
+
     setValidationError(null);
     return {
       scenario_id: trimmedScenario,
@@ -178,6 +194,14 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       objective_weight_compatibility: wc,
       objective_weight_diversity: wd,
       objective_weight_preference: wp,
+      ...(replacementMode === 'CONSTRAINED_QUOTA_REFILL'
+        ? {
+            replacement_mode: replacementMode,
+            max_replacement_waves: 2,
+            replacement_ttl_hours: 72,
+            replacement_cutoff_at: parsedCutoffIso,
+          }
+        : {}),
       candidates: dataSource === 'database' ? null : (parsedMarket.candidates ?? null),
       internships: dataSource === 'database' ? null : (parsedMarket.internships ?? null),
       preferences: dataSource === 'database' ? null : (parsedMarket.preferences ?? null),
@@ -432,6 +456,31 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
             onChange={(e) => setMasterSeed(e.target.value)}
           />
         </div>
+
+        <div className="field">
+          <label htmlFor="replacement-mode">Case C Replacement Mode</label>
+          <select
+            id="replacement-mode"
+            value={replacementMode}
+            onChange={(e) => setReplacementMode(e.target.value as 'DISABLED' | 'CONSTRAINED_QUOTA_REFILL')}
+          >
+            <option value="DISABLED">DISABLED (Default — Offer Lifecycle Only)</option>
+            <option value="CONSTRAINED_QUOTA_REFILL">CONSTRAINED_QUOTA_REFILL (Wave Cap: 2 • TTL: 72h)</option>
+          </select>
+        </div>
+
+        {replacementMode === 'CONSTRAINED_QUOTA_REFILL' && (
+          <div className="field">
+            <label htmlFor="replacement-cutoff">Replacement Cutoff Timestamp (Required, POL-C-03)</label>
+            <input
+              id="replacement-cutoff"
+              type="datetime-local"
+              value={replacementCutoffAt}
+              onChange={(e) => setReplacementCutoffAt(e.target.value)}
+              required
+            />
+          </div>
+        )}
 
         <div className="field field-checkboxes">
           <label className="checkbox-option">

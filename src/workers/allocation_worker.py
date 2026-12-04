@@ -283,6 +283,21 @@ class AllocationWorker:
             matched_count = len(pipeline_result.match_result.allocation_records)
             unmatched_count = len(pipeline_result.match_result.unmatched_candidates)
             vacant_count = max(total_openings - matched_count, 0)
+
+            from src.allocation.quota_policy import QuotaChoiceFunction
+
+            effective_quotas: Dict[str, Dict[str, int]] = {}
+            eff_map = pipeline_result.effective_internships or internships
+            for int_id, lst in eff_map.items():
+                if scenario.enforce_social_reservations:
+                    qb = QuotaChoiceFunction.extract_quotas(lst)
+                    effective_quotas[int_id] = {
+                        "GEN": int(qb.open_merit),
+                        **{k: int(v) for k, v in qb.category_quotas.items() if int(v) > 0},
+                    }
+                else:
+                    effective_quotas[int_id] = {"GEN": int(lst.total_openings)}
+
             summary_statistics = {
                 "total_candidates": len(candidates),
                 "total_internships": len(internships),
@@ -292,6 +307,7 @@ class AllocationWorker:
                 "total_unmatched": unmatched_count,
                 "unmatched_candidates": unmatched_count,
                 "vacant_seats": vacant_count,
+                "effective_quotas": effective_quotas,
             }
 
             # Check if watchdog encountered an error (e.g. lease lost / fencing token superseded)
@@ -399,6 +415,55 @@ class AllocationWorker:
                     fencing_token=fencing_token,
                     failure_category="STALE_FENCING_REJECTION",
                 )
+
+    def process_case_c_vacancies(
+        self,
+        run_id: Optional[str] = None,
+        *,
+        now: Optional[datetime] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Processes PENDING Case C vacancies for completed runs with Case C enabled.
+        Leaves runs with replacement_mode='DISABLED' untouched.
+        """
+        from src.database.models import OfferVacancy
+        from src.database.replacement_repository import CaseCReplacementRepository
+
+        summaries: List[Dict[str, Any]] = []
+        with self.session_factory() as session:
+            if run_id is not None:
+                target_run_ids = [run_id]
+            else:
+                target_run_ids = list(
+                    session.execute(
+                        select(OfferVacancy.run_id)
+                        .where(OfferVacancy.status == "PENDING")
+                        .distinct()
+                    )
+                    .scalars()
+                    .all()
+                )
+
+            rep_repo = CaseCReplacementRepository(session)
+            for rid in target_run_ids:
+                res = rep_repo.process_pending_vacancies(
+                    rid,
+                    actor_role="SYSTEM_WORKER",
+                    actor_user_id=self.worker_id,
+                    raise_if_disabled=False,
+                    now=now,
+                )
+                if res.processed_vacancies > 0:
+                    summaries.append(
+                        {
+                            "run_id": res.run_id,
+                            "processed_vacancies": res.processed_vacancies,
+                            "filled_count": res.filled_count,
+                            "exhausted_count": res.exhausted_count,
+                            "issued_offer_ids": res.issued_offer_ids,
+                        }
+                    )
+        return summaries
 
 
 class RecoverySweeper:
