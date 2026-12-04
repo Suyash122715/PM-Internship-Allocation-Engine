@@ -32,7 +32,7 @@ class OutboxRelay:
         self.session_factory = session_factory
         self.max_retries = max_retries
         self.batch_size = batch_size
-        self.lease_seconds = lease_duration_seconds = lease_seconds
+        self.lease_seconds = lease_seconds
         self._handlers: Dict[str, Callable[[Dict[str, Any]], bool]] = {}
 
     def register_handler(self, event_type: str, handler: Callable[[Dict[str, Any]], bool]) -> None:

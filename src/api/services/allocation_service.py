@@ -279,7 +279,6 @@ class AllocationApiService:
         from src.database.models import (
             CandidateExplanationRecord,
             CompatibilityScoreRecord,
-            InternshipListingRecord,
         )
 
         # Build results query
