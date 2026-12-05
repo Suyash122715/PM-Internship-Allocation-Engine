@@ -17,7 +17,17 @@ class AllocationRunSubmitRequest(BaseModel):
     """Payload for submitting a new allocation run."""
     scenario_id: str = Field(default="SCEN-NATIONAL-2026", description="Identifier of the policy scenario")
     scenario_overrides: Optional[Dict[str, Any]] = Field(default=None, description="Dynamic policy parameter overrides")
-    dereservation_mode: str = Field(default="rematch", description="De-reservation mode: 'rematch' or 'local_refill'")
+    dereservation_mode: str = Field(
+        default="rematch",
+        description="Permitted Case B de-reservation mode: 'rematch' only (POL-B-01)",
+    )
+    enable_case_b_dereservation: bool = Field(
+        default=True,
+        description=(
+            "Whether immediate post-Round-1 DA Case B de-reservation runs when unfilled "
+            "reserved compartments remain (POL-B-02)."
+        ),
+    )
     generate_explanations: bool = Field(default=True, description="Whether to generate candidate-facing explanations")
     validate_matching: bool = Field(default=True, description="Whether to run post-matching validation checks")
     candidate_ids_filter: Optional[List[str]] = Field(default=None, description="Optional candidate filter subset")
@@ -71,9 +81,30 @@ class AllocationRunSubmitRequest(BaseModel):
     @classmethod
     def validate_dereservation_mode(cls, v: str) -> str:
         mode = v.lower().strip()
-        if mode not in ("rematch", "local_refill", "full_rematch"):
-            raise ValueError(f"Invalid dereservation_mode '{v}'. Must be 'rematch' or 'local_refill'.")
+        if mode != "rematch":
+            raise ValueError(
+                f"Invalid dereservation_mode '{v}'. Only 'rematch' is permitted in production (POL-B-01)."
+            )
         return mode
+
+    @field_validator("scenario_overrides")
+    @classmethod
+    def validate_scenario_overrides(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if v is None:
+            return None
+        cleaned = dict(v)
+        if "dereservation_mode" in cleaned and cleaned["dereservation_mode"] is not None:
+            raw_mode = str(cleaned["dereservation_mode"]).lower().strip()
+            if raw_mode != "rematch":
+                raise ValueError(
+                    f"Invalid scenario_overrides.dereservation_mode '{cleaned['dereservation_mode']}'. "
+                    "Only 'rematch' is permitted in production (POL-B-01)."
+                )
+            cleaned["dereservation_mode"] = raw_mode
+        if "enable_case_b_dereservation" in cleaned and cleaned["enable_case_b_dereservation"] is not None:
+            if not isinstance(cleaned["enable_case_b_dereservation"], bool):
+                raise ValueError("scenario_overrides.enable_case_b_dereservation must be a boolean.")
+        return cleaned
 
     @field_validator("replacement_mode")
     @classmethod
@@ -126,6 +157,8 @@ class AllocationRunSubmissionResponse(BaseModel):
     submitted_at: str
     status_url: str
     idempotency_key: Optional[str] = None
+    dereservation_mode: str = "rematch"
+    enable_case_b_dereservation: bool = True
 
 
 class AllocationRunStatusResponse(BaseModel):
@@ -136,6 +169,8 @@ class AllocationRunStatusResponse(BaseModel):
     submitted_at: str
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
+    dereservation_mode: str = "rematch"
+    enable_case_b_dereservation: bool = True
     phase_progress: Optional[Dict[str, Any]] = None
     timing_metrics: Optional[Dict[str, Any]] = None
     error_message: Optional[str] = None

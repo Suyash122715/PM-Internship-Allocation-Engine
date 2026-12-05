@@ -244,6 +244,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
                   <th>Run ID</th>
                   <th>Status</th>
                   <th>Progress</th>
+                  <th>Case B Policy</th>
                   <th>Submitted At</th>
                   <th>Actions</th>
                 </tr>
@@ -258,6 +259,10 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
                       </span>
                     </td>
                     <td>{run.progress_percent}%</td>
+                    <td>
+                      <code>{run.dereservation_mode ?? 'rematch'}</code>{' '}
+                      ({(run.enable_case_b_dereservation ?? true) ? 'Case B On' : 'Case B Off'})
+                    </td>
                     <td>{new Date(run.submitted_at).toLocaleString()}</td>
                     <td className="action-cell">
                       <button

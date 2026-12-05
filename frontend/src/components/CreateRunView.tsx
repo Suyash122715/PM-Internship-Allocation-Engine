@@ -25,7 +25,8 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
   const { session } = useAuth();
   const [scenarioId, setScenarioId] = useState('SCEN-NATIONAL-2026');
   const [dataSource, setDataSource] = useState<'auto' | 'database' | 'payload'>('auto');
-  const [dereservationMode, setDereservationMode] = useState<'rematch' | 'local_refill' | 'full_rematch'>('rematch');
+  const [dereservationMode, setDereservationMode] = useState<'rematch'>('rematch');
+  const [enableCaseBDereservation, setEnableCaseBDereservation] = useState(true);
   const [weightCompat, setWeightCompat] = useState('0.5');
   const [weightDiv, setWeightDiv] = useState('0.3');
   const [weightPref, setWeightPref] = useState('0.2');
@@ -95,6 +96,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
     setDataSource('payload');
     setScenarioId(demo.scenario_id);
     setDereservationMode(demo.dereservation_mode);
+    setEnableCaseBDereservation(demo.enable_case_b_dereservation ?? true);
     setWeightCompat(String(demo.objective_weight_compatibility));
     setWeightDiv(String(demo.objective_weight_diversity));
     setWeightPref(String(demo.objective_weight_preference));
@@ -187,6 +189,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       scenario_id: trimmedScenario,
       data_source: dataSource,
       dereservation_mode: dereservationMode,
+      enable_case_b_dereservation: enableCaseBDereservation,
       generate_explanations: generateExplanations,
       validate_matching: validateMatching,
       master_seed: seed,
@@ -328,7 +331,9 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
                 <span className={`badge status-${liveStatus.status.toLowerCase()}`}>
                   {liveStatus.status}
                 </span>{' '}
-                ({liveStatus.progress_percent}%)
+                ({liveStatus.progress_percent}%) • Mode:{' '}
+                <code>{liveStatus.dereservation_mode ?? submission.dereservation_mode ?? dereservationMode}</code>{' '}
+                (Case B {(liveStatus.enable_case_b_dereservation ?? submission.enable_case_b_dereservation ?? enableCaseBDereservation) ? 'Enabled' : 'Disabled'})
               </div>
               {liveStatus.error_message && (
                 <div className="alert alert-danger">{liveStatus.error_message}</div>
@@ -386,11 +391,9 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
           <select
             id="dereservation-mode"
             value={dereservationMode}
-            onChange={(e) => setDereservationMode(e.target.value as 'rematch' | 'local_refill' | 'full_rematch')}
+            onChange={(e) => setDereservationMode(e.target.value as 'rematch')}
           >
-            <option value="rematch">rematch (Round-2 Rematching)</option>
-            <option value="local_refill">local_refill</option>
-            <option value="full_rematch">full_rematch</option>
+            <option value="rematch">rematch (Round-2 Rematching — Approved Default)</option>
           </select>
         </div>
 
@@ -483,6 +486,14 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
         )}
 
         <div className="field field-checkboxes">
+          <label className="checkbox-option">
+            <input
+              type="checkbox"
+              checked={enableCaseBDereservation}
+              onChange={(e) => setEnableCaseBDereservation(e.target.checked)}
+            />
+            <span>Enable Immediate Case B De-reservation (POL-B-02)</span>
+          </label>
           <label className="checkbox-option">
             <input
               type="checkbox"

@@ -50,3 +50,14 @@
 - **Backend API (Render Web Service):** `Dockerfile.backend` or Python 3.12 runtime (`libgomp1` required for CatBoost) starting `uvicorn src.api.main:app --host 0.0.0.0 --port $PORT`; health probe configured to `/ready`.
 - **PostgreSQL 16 (Render Managed PostgreSQL):** Migrations driven via pre-deploy `python -m alembic upgrade head`; `normalize_database_url` handles `postgres://` -> `postgresql://`; `pool_pre_ping=True` + `pool_recycle=300` handles Render proxy connection resets.
 - **Background Worker (Render Background Worker):** Runs `python -m src.workers.main` continuously (`PMIS_WORKER_POLL_SECONDS=2.0`, `PMIS_WORKER_LEASE_SECONDS=60`); executes `RecoverySweeper`, `process_case_c_vacancies()`, and fenced `AllocationWorker.claim_next_run()` safely across restarts.
+
+---
+
+## 5. Batch 12A Case B Configuration & Quota Accounting Hardening (`ADR-ALLOC-12`)
+
+- **Approved Policy (`PROJECT-OWNER APPROVED — STUDENT PROJECT SCOPE`, [CASE_B_POLICY_REVIEW.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/CASE_B_POLICY_REVIEW.md)):**
+  - `POL-B-01`: Production Case B mode locked to `"rematch"`; `"local_refill"` and `"full_rematch"` return `HTTP 422` (`VALIDATION_ERROR`) on `/api/v1/allocations/runs` (including `scenario_overrides`) and are removed from frontend `CreateRunView.tsx`.
+  - `POL-B-02`: Added `enable_case_b_dereservation: bool = True` across `AllocationRunSubmitRequest`, `AllocationSnapshot`, `deserialize_snapshot()`, `AllocationScenario`, `AllocationWorker` -> `AllocationService.run_allocation_pipeline()`, and `DeReservationManager` (preserving `"rematch"` / `True` defaults for historical snapshots).
+  - `POL-B-03`: Per-internship shortfall detection after Round-1 DA approved for student-project scope (scheme-wide exhaustion gating not implemented).
+  - `POL-B-04`: Corrected `DeReservationManager.execute_dereservation()` ([replacement.py](file:///c:/Users/suyas/OneDrive/Desktop/pmis/src/allocation/replacement.py)) to aggregate held reserved seats via `AllocationRecord.quota_compartment` so merit `GEN` holders from reserved categories (`OBC_NCL`, `SC`, `ST`, `EWS`) do not mask unfilled reserved compartments.
+- **Verification Scope:** Unit + SQLite regression (`tests/unit/test_case_b_policy_and_quota_accounting.py`, `test_api_service_and_routes.py`, full `pytest tests/` SQLite suite), `mypy`, Vitest + Vite production build, demo workflow, and all 7 protected SHA-256 hashes passed locally. Live PostgreSQL 16 verification (`tests/integration/test_pg_case_b_integration.py`) and `flake8` run require PostgreSQL 16 + CI dependencies (no local `psql`/`psycopg`/`flake8` installed on Windows audit host).

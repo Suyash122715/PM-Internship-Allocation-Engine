@@ -21,7 +21,7 @@ Implements the strict Option A architectural contract:
 from __future__ import annotations
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple, Sequence, Any, Union
+from typing import Dict, List, Optional, Tuple, Sequence, Any
 
 from src.allocation.schemas import (
     CandidateProfile,
@@ -29,18 +29,14 @@ from src.allocation.schemas import (
     AllocationScenario,
     CandidatePreference,
     MatchResult,
-    AllocationRecord,
 )
-from src.allocation.eligibility import EligibilityEngine, EligibilityResult
+from src.allocation.eligibility import EligibilityEngine
 from src.allocation.preference_builder import (
-    PreferenceBuilder,
     PreferenceBuildResult,
     PrunedPreferenceRecord,
 )
 from src.allocation.internship_priority import (
     InternshipPriorityEngine,
-    CompatibilityScoreProvider,
-    ApplicantPriority,
 )
 from src.allocation.deferred_acceptance import DeferredAcceptanceEngine
 from src.allocation.quota_policy import QuotaDeferredAcceptanceEngine
@@ -50,7 +46,6 @@ from src.allocation.explanations import ExplanationGenerator, CandidateExplanati
 from src.models.inference_service import (
     CompatibilityScoringService,
     ScoredPairResult,
-    APPROVED_FEATURE_NAMES,
 )
 
 
@@ -122,11 +117,11 @@ class AllocationService:
         priority_engine: Optional[InternshipPriorityEngine] = None,
         validator: Optional[AllocationValidator] = None,
         master_seed: int = 42,
-        dereservation_mode: str = "rematch",
+        dereservation_mode: Optional[str] = None,
     ):
         """
         Initializes the integrated allocation service.
-        
+
         Args:
             scoring_service: EXP-09 inference service instance. If None, initialized with
                 approved models and SHA-256 cryptographic verification.
@@ -135,10 +130,14 @@ class AllocationService:
                 scoring_service as its compatibility provider.
             validator: Mathematical invariant and stability validator.
             master_seed: Deterministic random seed for tie-breaking.
-            dereservation_mode: "rematch" (globally stable) or "local_refill".
+            dereservation_mode: Optional override ("rematch" or "local_refill").
+                When None, reads `scenario.dereservation_mode` (default "rematch").
         """
         self.master_seed = master_seed
-        self.dereservation_mode = dereservation_mode
+        self._explicit_dereservation_mode: Optional[str] = dereservation_mode
+        self.dereservation_mode: str = (
+            dereservation_mode if dereservation_mode is not None else "rematch"
+        )
 
         self.scoring_service = scoring_service or CompatibilityScoringService(verify_hashes=True)
         self.eligibility_engine = eligibility_engine or EligibilityEngine()
@@ -352,16 +351,24 @@ class AllocationService:
                     internships=internships,
                     scenario=scenario,
                 )
-                # Case B De-reservation Rematching if unfilled reserved seats exist
-                deres_manager = DeReservationManager(priority_engine=self.priority_engine)
-                match_result, deres_events = deres_manager.execute_dereservation(
-                    current_result=primary_result,
-                    candidate_preferences=pref_build_result.candidate_preferences,
-                    candidates=candidates,
-                    internships=internships,
-                    scenario=scenario,
-                    mode=self.dereservation_mode,
-                )
+                if getattr(scenario, "enable_case_b_dereservation", True):
+                    # Immediate post-Round-1 DA Case B conversion when enabled (POL-B-02)
+                    effective_mode = (
+                        self._explicit_dereservation_mode
+                        if self._explicit_dereservation_mode is not None
+                        else getattr(scenario, "dereservation_mode", self.dereservation_mode)
+                    )
+                    deres_manager = DeReservationManager(priority_engine=self.priority_engine)
+                    match_result, deres_events = deres_manager.execute_dereservation(
+                        current_result=primary_result,
+                        candidate_preferences=pref_build_result.candidate_preferences,
+                        candidates=candidates,
+                        internships=internships,
+                        scenario=scenario,
+                        mode=effective_mode,
+                    )
+                else:
+                    match_result = primary_result
             else:
                 standard_engine = DeferredAcceptanceEngine(priority_engine=self.priority_engine)
                 match_result = standard_engine.run_matching(

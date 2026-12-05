@@ -182,12 +182,23 @@ def deserialize_snapshot(
 
         # 4. Deserialise Scenario
         scen_raw = payload.get("scenario", {})
+        raw_deres_mode = scen_raw.get("dereservation_mode")
+        deres_mode = str(raw_deres_mode if raw_deres_mode is not None else "rematch").lower().strip()
+        if deres_mode != "rematch":
+            raise PayloadDeserializationError(
+                f"Unsupported Case B dereservation_mode '{deres_mode}' in snapshot. "
+                "Only 'rematch' is permitted (POL-B-01)."
+            )
+        raw_enable_case_b = scen_raw.get("enable_case_b_dereservation")
+        enable_case_b = True if raw_enable_case_b is None else bool(raw_enable_case_b)
         scenario = AllocationScenario(
             scenario_id=str(scen_raw.get("scenario_id", "DEFAULT_SCENARIO")),
             scenario_name=str(scen_raw.get("scenario_name", "Default Scenario")),
             enforce_social_reservations=bool(scen_raw.get("enforce_social_reservations", True)),
             min_compatibility_cutoff=float(scen_raw.get("min_compatibility_cutoff", 0.0)),
             max_allocations_per_candidate=int(scen_raw.get("max_allocations_per_candidate", 1)),
+            dereservation_mode=deres_mode,
+            enable_case_b_dereservation=enable_case_b,
         )
 
         return candidates, internships, preferences, scenario

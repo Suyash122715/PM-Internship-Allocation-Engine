@@ -123,6 +123,18 @@ class AllocationApiService:
             updated_at=offer.updated_at.isoformat(),
         )
 
+    @staticmethod
+    def _extract_case_b_config(run: AllocationRun) -> Tuple[str, bool]:
+        snap = getattr(run, "snapshot", None)
+        payload = getattr(snap, "snapshot_payload", None) if snap is not None else None
+        scen = payload.get("scenario") if isinstance(payload, dict) else None
+        if not isinstance(scen, dict):
+            return "rematch", True
+        mode = str(scen.get("dereservation_mode") or "rematch").lower().strip()
+        raw_enabled = scen.get("enable_case_b_dereservation")
+        enabled = True if raw_enabled is None else bool(raw_enabled)
+        return mode, enabled
+
     def submit_allocation_run(
         self,
         request: AllocationRunSubmitRequest,
@@ -138,12 +150,15 @@ class AllocationApiService:
             target_run_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"pmis://run/{idempotency_key}"))
             existing = self.repo.get_run(target_run_id)
             if existing:
+                ex_mode, ex_enabled = self._extract_case_b_config(existing)
                 return AllocationRunSubmissionResponse(
                     run_id=existing.run_id,
                     status=existing.status,
                     submitted_at=existing.created_at.isoformat(),
                     status_url=f"/api/v1/allocations/runs/{existing.run_id}",
                     idempotency_key=idempotency_key,
+                    dereservation_mode=ex_mode,
+                    enable_case_b_dereservation=ex_enabled,
                 )
         else:
             target_run_id = generate_uuid()
@@ -172,6 +187,7 @@ class AllocationApiService:
             "objective_weight_diversity": request.objective_weight_diversity,
             "objective_weight_preference": request.objective_weight_preference,
             "dereservation_mode": request.dereservation_mode,
+            "enable_case_b_dereservation": request.enable_case_b_dereservation,
             "master_seed": request.master_seed,
             "generate_explanations": request.generate_explanations,
             "validate_matching": request.validate_matching,
@@ -207,6 +223,8 @@ class AllocationApiService:
             submitted_at=run.created_at.isoformat(),
             status_url=f"/api/v1/allocations/runs/{run.run_id}",
             idempotency_key=idempotency_key,
+            dereservation_mode=request.dereservation_mode,
+            enable_case_b_dereservation=request.enable_case_b_dereservation,
         )
 
     def get_run_status(self, run_id: str) -> AllocationRunStatusResponse:
@@ -242,6 +260,8 @@ class AllocationApiService:
                 "explanations": {"status": "PENDING"},
             }
 
+        deres_mode, enable_case_b = self._extract_case_b_config(run)
+
         return AllocationRunStatusResponse(
             run_id=run.run_id,
             status=run.status,
@@ -249,6 +269,8 @@ class AllocationApiService:
             submitted_at=run.created_at.isoformat(),
             started_at=run.heartbeat_at.isoformat() if run.heartbeat_at else None,
             completed_at=run.completed_at.isoformat() if run.completed_at else None,
+            dereservation_mode=deres_mode,
+            enable_case_b_dereservation=enable_case_b,
             phase_progress=phase_progress,
             timing_metrics=run.timing_metrics,
             error_message=run.error_message,

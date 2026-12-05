@@ -1,0 +1,67 @@
+# PMIS — Case B Policy Review & Decision Proposal (Batch 12A Phase 1)
+
+**Document ID:** `PMIS-DOC-CASE-B-POLICY-REVIEW-01`  
+**Status:** `PROJECT-OWNER APPROVED — STUDENT PROJECT SCOPE` *(Authorized on `2026-12-05` for Batch 12A implementation under student-project scope; NOT official MCA/PMIS government policy)*  
+**Sources Inspected:**
+- [ALLOCATION_POLICY.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/ALLOCATION_POLICY.md) (`PMIS-DOC-ALLOC-POLICY-01`)
+- [ALLOCATION_DECISIONS.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/ALLOCATION_DECISIONS.md) (`PMIS-DOC-ALLOC-DECISIONS-01`)
+- [ALLOCATION_ENGINE.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/ALLOCATION_ENGINE.md)
+- [ALLOCATION_ENGINE_AUDIT.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/ALLOCATION_ENGINE_AUDIT.md) (`PMIS-DOC-ALLOC-AUDIT-01`)
+- [ALLOCATION_POLICY_PROVENANCE.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/ALLOCATION_POLICY_PROVENANCE.md) (`PMIS-DOC-ALLOC-PROVENANCE-01`)
+- [CASE_C_POLICY_REVIEW.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/CASE_C_POLICY_REVIEW.md) & [ADR_ALLOC_11_CASE_C_REPLACEMENT.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/ADR_ALLOC_11_CASE_C_REPLACEMENT.md)
+- [M6_STAGE_2_2_CORRECTIVE_FIXES_REPORT.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/M6_STAGE_2_2_CORRECTIVE_FIXES_REPORT.md) & [M6_STAGE_3_0_API_PERSISTENCE_ARCHITECTURE.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/M6_STAGE_3_0_API_PERSISTENCE_ARCHITECTURE.md)
+- [IMPLEMENTATION_GAP_REGISTER.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/report/IMPLEMENTATION_GAP_REGISTER.md) & [DFD_IMPLEMENTATION_VERIFICATION.md](file:///c:/Users/suyas/OneDrive/Desktop/pmis/docs/report/DFD_IMPLEMENTATION_VERIFICATION.md)
+- Source code: `src/api/schemas/allocation.py`, `src/api/services/allocation_service.py`, `src/workers/snapshot_validator.py`, `src/workers/allocation_worker.py`, `src/allocation/schemas.py`, `src/allocation/service.py`, `src/allocation/replacement.py`, `src/allocation/quota_policy.py`, `src/allocation/validators.py`, `frontend/src/components/CreateRunView.tsx`
+
+---
+
+## 1. Phase 1 Findings Against the Four Required Policy Questions
+
+| Question | Verified Finding Across Policy Docs, ADRs & Source Code | Conflict / Gap Status |
+| :--- | :--- | :---: |
+| **1. Which Case B mode is actually approved?** | No document records explicit `PROJECT-OWNER APPROVED` sign-off for Case B (unlike Case C in `ADR-ALLOC-11`). `ALLOCATION_POLICY.md` §5.1 and `ALLOCATION_DECISIONS.md` (`ADR-ALLOC-10`) specify **Mode B (`"rematch"`, Round-2 Deferred Acceptance)** as the **Default** (0 blocking pairs), alongside **Mode A (`"local_refill"`)** as an optional Administrative Mode (`stability_guaranteed = False`). Meanwhile, `src/api/schemas/allocation.py:74` & `CreateRunView.tsx:389–393` also accept a third string **`"full_rematch"`** (actually a Case C `ReplacementMode` name that silently falls into `else:` -> localized refill inside `DeReservationManager.execute_dereservation()`). | **Conflict / No Formal Project-Owner Sign-Off** |
+| **2. Is `local_refill` permitted or deprecated?** | `ALLOCATION_POLICY.md` §5.1, `ADR-ALLOC-10`, `ALLOCATION_ENGINE.md` §5.1, `M6_STAGE_2_2_CORRECTIVE_FIXES_REPORT.md` §3.3, and `M6_STAGE_3_0_API_PERSISTENCE_ARCHITECTURE.md` (lines 228, 237) treat `"local_refill"` as **permitted** behind explicit admin selection with a documented non-stability trade-off. Conversely, `ALLOCATION_ENGINE_AUDIT.md` (#5 `[CONFIRMED DEFECT]`, §5) proves `local_refill` introduces justified envy (blocking pairs), `MATCHING_BENCHMARK_ANALYSIS.md` §4 says *"Mandate Round-2 De-reservation Rematching"*, and `AllocationWorker` ignores `"local_refill"` and forces `"rematch"`. *(Note: `ADR-ALLOC-11` retired legacy `ReplacementManager.LOCAL_REFILL` for live Case C offer backfill only, not Case B.)* | **Conflict Between Dual-Mode Spec & Audit Mandate** |
+| **3. Is immediate post-DA de-reservation approved?** | `ALLOCATION_POLICY.md` §6 (line 108), `ALLOCATION_DECISIONS.md` §3 #3 (line 50), and `ALLOCATION_POLICY_PROVENANCE.md` §3 #1 explicitly classify **De-reservation Timing & Mop-up Windows** as an **UNRESOLVED** policy question (*"execute immediately vs. await a second mop-up window"*), and `ADR-ALLOC-06` favors *"Controlled Two-Stage Conversion"* over *"Automatic instant conversion"*. Furthermore, `ALLOCATION_POLICY.md` §5.1 condition 2 ties conversion to scheme-wide category exhaustion. Despite this, `AllocationService.run_allocation_pipeline()` (`src/allocation/service.py:356–364`) invokes `DeReservationManager` **immediately and unconditionally** whenever `enforce_social_reservations=True`, with **no** API/scenario flag to disable Case B or defer to a mop-up window. | **Direct Policy vs. Code Contradiction (Unresolved)** |
+| **4. Should the API expose configurable modes or enforce one policy?** | `ALLOCATION_ENGINE_AUDIT.md` (#7 `[POLICY QUESTION]`), `M6_STAGE_3_0_API_PERSISTENCE_ARCHITECTURE.md`, `AllocationRunSubmitRequest`, and `CreateRunView.tsx` expose configurable `dereservation_mode` per run. However, `deserialize_snapshot()` (`src/workers/snapshot_validator.py:184–191`) silently drops `dereservation_mode`, and `AllocationWorker` (`src/workers/allocation_worker.py:68`) always executes `"rematch"`. Thus either full end-to-end propagation (Option A) or single-policy enforcement at the API boundary (Option B) requires explicit authorization. | **Unresolved Architecture / Policy Choice** |
+
+---
+
+## 2. Technical Analysis of GAP-01 and GAP-02 Under Policy Choices
+
+### 2.1 GAP-01 — API-to-Worker Configuration & `full_rematch` Alias Hazard
+- **Current flow:**
+  `AllocationRunSubmitRequest` (`src/api/schemas/allocation.py:20,70–76`) -> `AllocationApiService.submit_allocation_run()` (`src/api/services/allocation_service.py:174`, writes `snapshot_payload["scenario"]["dereservation_mode"]`) -> `deserialize_snapshot()` (`src/workers/snapshot_validator.py:184–191`, **drops field**) -> `AllocationScenario` (`src/allocation/schemas.py:119–130`, **no field**) -> `AllocationWorker` (`src/workers/allocation_worker.py:68`, instantiates `AllocationService` with default `dereservation_mode="rematch"`) -> `AllocationService.run_allocation_pipeline()` (`src/allocation/service.py:363`) -> `DeReservationManager.execute_dereservation()`.
+- **Validation contradiction in `AllocationRunSubmitRequest`:** Line 20 description and line 75 error message say `'rematch' or 'local_refill'`, yet line 74 accepts `'full_rematch'`. In `DeReservationManager.execute_dereservation()` (`src/allocation/replacement.py:164`), only `if mode == "rematch":` runs Round-2 DA rematching; `"full_rematch"` would hit the `else:` branch (`local_refill`)!
+- **Note on `local_refill` validation interaction:** In `DeReservationManager` (`replacement.py:254–272`), `local_refill` assigns `quota_compartment="DERESERVED_OPEN"`, and `check_blocking_pairs_quota` intentionally flags justified envy when a matched candidate was displaced before de-reservation (`test_audit_06b`), whereas `validate_invariants()` passes.
+
+### 2.2 GAP-02 — Shortfall Accounting (`social_category` vs. `AllocationRecord.quota_compartment`)
+- **Mathematical root cause (`src/allocation/replacement.py:100–122`):**
+  1. `QuotaChoiceFunction.select_cohort()` (`src/allocation/quota_policy.py:106–133`) implements *Indra Sawhney* Open-Merit-First rules: top $q_{j,\text{GEN}}$ candidates fill `"GEN"` **regardless of `social_category`**, and reserved-category shortfalls are computed strictly from candidates remaining *after* `"GEN"` seats are filled (`unfilled_reserved[cat] = target_seats - len(admitted_cat)`).
+  2. When a candidate of category `SC` scores highest and occupies `"GEN"` (`AllocationRecord.quota_compartment == "GEN"`), while no second `SC` candidate applies (`SC` compartment remains unfilled, `vacant_seats[j] == 1`), Round-1 leaves 1 unfilled reserved seat (`SC`).
+  3. However, `DeReservationManager.execute_dereservation()` checks:
+     `held_in_cat = sum(1 for c in current_held if SocialCategory.normalize(candidates[c].social_category) == cat)`
+     rather than counting records where `AllocationRecord.quota_compartment == cat`! Consequently, the merit-selected `SC` candidate in `"GEN"` is double-counted against `SC` quota (`held_in_cat = 1`, `shortfall = 0`), **blocking de-reservation and leaving a physical seat permanently vacant**.
+- **Scope note:** Counting `AllocationRecord.quota_compartment` (excluding `"GEN"` from `category_quotas`, which `QuotaChoiceFunction.extract_quotas` already does) is purely a correctness fix to enforce `ALLOCATION_POLICY.md` §4.1 (*Indra Sawhney* / *R.K. Sabharwal*) and `ADR-ALLOC-05`, **once** Case B trigger rules (`POL-B-01..04`) are confirmed.
+
+---
+
+## 3. Decision Proposal (`POL-B-01` – `POL-B-04`) Requiring Project-Owner Approval
+
+Please authorize one decision per item below (as `PROJECT-OWNER APPROVED — STUDENT PROJECT SCOPE`, mirroring Batch 10 Case C governance):
+
+| Decision ID | Policy Question | Option 1 *(Recommended)* | Option 2 *(Alternative)* | Impact on Batch 12A Implementation |
+| :--- | :--- | :--- | :--- | :--- |
+| **POL-B-01** | **Permitted Case B Execution Mode(s)** | **Enforce `"rematch"` as authoritative production Case B mode; deprecate/reject `"local_refill"` and `"full_rematch"` at API/UI boundary** *(aligns with `ALLOCATION_ENGINE_AUDIT.md` #5 zero blocking pairs, `MATCHING_BENCHMARK_ANALYSIS.md`, and current worker behavior; keep `DeReservationManager(..., mode=...)` signature in offline unit benchmarks only or deprecate cleanly)*. | **Permit both `"rematch"` (default) and `"local_refill"` as configurable modes** *(reject `"full_rematch"` as invalid Case B mode, or normalize to `"rematch"`)*, propagating selected mode through `snapshot_validator` -> `AllocationScenario` -> `AllocationService` -> `DeReservationManager`. | Determines whether GAP-01 rejects non-`"rematch"` modes with `422` at `/api/v1/allocations/runs` (and removes options in `CreateRunView.tsx`) OR propagates `"rematch"` & `"local_refill"` end-to-end into worker execution. |
+| **POL-B-02** | **Immediate Post-DA De-reservation vs. Scenario Toggle** | **Immediate post-DA Case B conversion enabled by default when `enforce_social_reservations=True`, plus explicit scenario/API boolean `enable_case_b_dereservation: bool = True`** *(documents immediate conversion as `PROJECT-OWNER APPROVED — STUDENT PROJECT SCOPE` for automated runs, while allowing admins/benchmarks to disable Case B cleanly for two-stage/mop-up runs)*. | **Keep Case B strictly automatic and non-disableable** on all quota-enforced runs (preserving exact current worker behavior with zero new API flag). | Determines whether `AllocationRunSubmitRequest` & `AllocationScenario` expose an explicit `enable_case_b_dereservation` toggle (`default=True`) to reconcile `ADR-ALLOC-06` & `ALLOCATION_POLICY.md` §6 cleanly. |
+| **POL-B-03** | **Scheme-Wide Exhaustion Check vs. Internship-Local Shortfall** | **Keep internship-local unfilled-compartment trigger (`vacant_seats[j] > 0` and compartment shortfall > 0)** after Round-1 DA converges *(candidates already exhausted higher preferences including `j` via DA proposals; preserves O(1)-stage behavior and all existing Case B audit tests)*. | Wait for scheme-wide empty category pool (`|\mathcal{C}_k| == 0` globally) before converting any internship's reserved seat. | Changing to scheme-wide pool check would break existing Case B scenarios where category-$k$ candidates exist at *other* internships they prefer/rank, and alter core matching behavior. Option 1 keeps existing DA semantics intact. |
+| **POL-B-04** | **Quota Compartment Shortfall Accounting (GAP-02)** | **Fix `DeReservationManager` to count assigned `AllocationRecord.quota_compartment` (`!= "GEN"`) rather than candidate `social_category`**, matching *Indra Sawhney* / `ADR-ALLOC-05`. | *(No valid alternative — counting `social_category` violates `ALLOCATION_POLICY.md` §4.1).* | Fixes GEN-merit masking bug; preserves all existing tests (`test_14`, `test_audit_06`, `test_audit_08`, `test_pg_portal_to_allocation_e2e`) and adds GEN-merit + `GEN`/`OBC_NCL`/`SC`/`ST`/`EWS` regressions. |
+
+---
+
+## 4. Approved Governance Decisions (`PROJECT-OWNER APPROVED — STUDENT PROJECT SCOPE`)
+
+Authorized on `2026-12-05` by the student project owner (`ADR-ALLOC-12`):
+- **`POL-B-01` — Option 1 Approved:** `rematch` is the only permitted production Case B mode; `local_refill` and `full_rematch` return HTTP `422` at `/api/v1/allocations/runs` and are removed from `CreateRunView.tsx`. Internal utilities remain solely for offline analysis / existing unit benchmarks.
+- **`POL-B-02` — Option 1 Approved:** Immediate post-Round-1 DA Case B conversion is enabled via `enable_case_b_dereservation: bool = True`, propagated end-to-end across `AllocationRunSubmitRequest` -> `AllocationSnapshot` -> `deserialize_snapshot` -> `AllocationScenario` -> `AllocationWorker` -> `AllocationService` -> `DeReservationManager` with backward-compatible defaults (`rematch`, `True`).
+- **`POL-B-03` — Option 1 Approved:** Per-internship reserved-compartment shortfall detection post-Round-1 DA is retained under student-project scope; scheme-wide category exhaustion gating is not implemented.
+- **`POL-B-04` — Approved:** Shortfall accounting in `DeReservationManager` counts assigned `AllocationRecord.quota_compartment` (`!= "GEN"`) rather than candidate `social_category`.

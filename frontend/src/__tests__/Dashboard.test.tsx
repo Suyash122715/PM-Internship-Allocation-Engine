@@ -97,6 +97,8 @@ describe('PMIS Administrative Dashboard', () => {
       submitted_at: '2026-11-30T00:00:00Z',
       status_url: '/api/v1/allocations/runs/run-demo-202',
       idempotency_key: 'pmis-ui-key',
+      dereservation_mode: 'rematch',
+      enable_case_b_dereservation: true,
     });
     const whoami = vi.fn().mockResolvedValue({
       user_id: 'admin-service',
@@ -110,6 +112,8 @@ describe('PMIS Administrative Dashboard', () => {
       submitted_at: '2026-11-30T00:00:00Z',
       started_at: '2026-11-30T00:00:01Z',
       completed_at: '2026-11-30T00:00:02Z',
+      dereservation_mode: 'rematch',
+      enable_case_b_dereservation: true,
       phase_progress: null,
       timing_metrics: null,
       error_message: null,
@@ -145,6 +149,12 @@ describe('PMIS Administrative Dashboard', () => {
 
     await user.click(screen.getByRole('button', { name: /create allocation run/i }));
 
+    // Verify POL-B-01: only 'rematch' is selectable (local_refill / full_rematch removed)
+    const deresSelect = screen.getByLabelText(/de-reservation mode/i) as HTMLSelectElement;
+    const optionValues = Array.from(deresSelect.options).map((o) => o.value);
+    expect(optionValues).toEqual(['rematch']);
+    expect(screen.getByLabelText(/enable immediate case b de-reservation/i)).toBeChecked();
+
     // Break weight sum validation
     const compatInput = screen.getByLabelText(/weight: compatibility/i);
     await user.clear(compatInput);
@@ -162,8 +172,22 @@ describe('PMIS Administrative Dashboard', () => {
 
     await waitFor(() => {
       expect(submitAllocationRun).toHaveBeenCalledTimes(1);
+      expect(submitAllocationRun).toHaveBeenCalledWith(
+        expect.objectContaining({
+          dereservation_mode: 'rematch',
+          enable_case_b_dereservation: true,
+        }),
+        expect.objectContaining({ role: 'SCHEME_ADMIN' }),
+        expect.any(String),
+      );
       expect(screen.getByText(/run accepted \(202 accepted\)/i)).toBeInTheDocument();
       expect(screen.getByText('run-demo-202')).toBeInTheDocument();
+      expect(screen.getByText(/case b enabled/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^overview$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/case b on/i)).toBeInTheDocument();
     });
   });
 

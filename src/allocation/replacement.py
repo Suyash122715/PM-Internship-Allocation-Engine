@@ -7,7 +7,7 @@ and Case C candidate replacement (Mode A localized refill vs Mode B full rematch
 """
 
 from __future__ import annotations
-from typing import Dict, List, Optional, Set, Tuple, Sequence
+from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -22,7 +22,7 @@ from src.allocation.schemas import (
     ReplacementMode,
 )
 from src.allocation.internship_priority import InternshipPriorityEngine, ApplicantPriority
-from src.allocation.quota_policy import QuotaChoiceFunction, QuotaBreakdown, QuotaDeferredAcceptanceEngine
+from src.allocation.quota_policy import QuotaChoiceFunction, QuotaDeferredAcceptanceEngine
 from src.allocation.deferred_acceptance import DeferredAcceptanceEngine
 
 
@@ -89,13 +89,26 @@ class DeReservationManager:
             Tuple of (updated MatchResult, List of DeReservationEvent).
             The updated MatchResult includes active_internships reflecting converted quotas.
         """
-        if not scenario.enforce_social_reservations:
+        if (
+            not scenario.enforce_social_reservations
+            or not getattr(scenario, "enable_case_b_dereservation", True)
+        ):
             self.last_active_internships = dict(internships)
             return current_result, []
 
         events: List[DeReservationEvent] = []
         active_internships: Dict[str, InternshipListing] = dict(internships)
         conversions_occurred = False
+
+        # Pre-aggregate actual assigned seats per (internship_id, quota_compartment) from AllocationRecord
+        # so reserved-category candidates admitted on Open Merit ("GEN") do NOT mask reserved shortfalls (POL-B-04).
+        compartment_counts_by_int: Dict[str, Dict[str, int]] = {}
+        records_present_by_int: Dict[str, int] = {}
+        for rec in current_result.allocation_records:
+            comp_norm = SocialCategory.normalize(getattr(rec, "quota_compartment", SocialCategory.GEN.value))
+            int_counts = compartment_counts_by_int.setdefault(rec.internship_id, {})
+            int_counts[comp_norm] = int_counts.get(comp_norm, 0) + 1
+            records_present_by_int[rec.internship_id] = records_present_by_int.get(rec.internship_id, 0) + 1
 
         # 1. Identify unfilled reserved seats and update active seat configurations
         for int_id, vacant_count in current_result.vacant_seats.items():
@@ -109,12 +122,20 @@ class DeReservationManager:
             # Copy current quotas for modification
             updated_quotas = dict(quota_info.category_quotas)
             total_converted_for_int = 0
+            rec_count_for_int = records_present_by_int.get(int_id, 0)
+            if current_held and rec_count_for_int != len(current_held):
+                raise ValueError(
+                    f"Integrity error in Case B shortfall accounting for internship '{int_id}': "
+                    f"held candidate count ({len(current_held)}) does not match AllocationRecord count "
+                    f"({rec_count_for_int})."
+                )
+            int_comp_counts = compartment_counts_by_int.get(int_id, {})
 
             for cat, target_seats in quota_info.category_quotas.items():
-                held_in_cat = sum(
-                    1 for c in current_held
-                    if SocialCategory.normalize(candidates[c].social_category) == cat
-                )
+                cat_norm = SocialCategory.normalize(cat)
+                if cat_norm == SocialCategory.GEN.value or target_seats <= 0:
+                    continue
+                held_in_cat = int_comp_counts.get(cat_norm, 0) if current_held else 0
                 shortfall = target_seats - held_in_cat
                 if shortfall > 0:
                     updated_quotas[cat] = max(0, target_seats - shortfall)
@@ -300,7 +321,11 @@ class DeReservationManager:
                 rounds_count=current_result.rounds_count + 1,
                 total_proposals=current_result.total_proposals,
                 category_counts={
-                    cat: sum(1 for c, j in allocations.items() if j is not None and candidates[c].social_category == cat)
+                    cat: sum(
+                        1
+                        for c, j in allocations.items()
+                        if j is not None and candidates[c].social_category == cat
+                    )
                     for cat in {candidates[c].social_category for c in candidates}
                 },
                 active_internships=active_internships,
@@ -347,7 +372,9 @@ class ReplacementManager:
             listing = internships[int_id]
             allocations = dict(current_result.allocations)
             internship_allocations = {j: list(cands) for j, cands in current_result.internship_allocations.items()}
-            allocation_records = [r for r in current_result.allocation_records if r.candidate_id != departing_candidate_id]
+            allocation_records = [
+                r for r in current_result.allocation_records if r.candidate_id != departing_candidate_id
+            ]
             audit_log = list(current_result.audit_log)
             step_counter = len(audit_log)
 
@@ -428,7 +455,11 @@ class ReplacementManager:
                 rounds_count=current_result.rounds_count + 1,
                 total_proposals=current_result.total_proposals,
                 category_counts={
-                    cat: sum(1 for c, j in allocations.items() if j is not None and candidates[c].social_category == cat)
+                    cat: sum(
+                        1
+                        for c, j in allocations.items()
+                        if j is not None and candidates[c].social_category == cat
+                    )
                     for cat in {candidates[c].social_category for c in candidates}
                 },
                 active_internships=current_result.active_internships or internships,
@@ -471,7 +502,10 @@ class ReplacementManager:
                     event_type="REPLACEMENT",
                     candidate_id=departing_candidate_id,
                     internship_id=int_id,
-                    details=f"Mode B (Rematching): Candidate departed due to {reason}. Re-running full Deferred Acceptance.",
+                    details=(
+                        f"Mode B (Rematching): Candidate departed due to {reason}. "
+                        "Re-running full Deferred Acceptance."
+                    ),
                 )
             )
 
@@ -519,7 +553,10 @@ class ReplacementManager:
                 departing_candidate_id=departing_candidate_id,
                 reason=reason,
                 replacement_candidate_id=replacement_id,
-                seat_restored=len(rematch_res.internship_allocations.get(int_id, [])) == len(current_result.internship_allocations.get(int_id, [])),
+                seat_restored=(
+                    len(rematch_res.internship_allocations.get(int_id, []))
+                    == len(current_result.internship_allocations.get(int_id, []))
+                ),
                 mode=ReplacementMode.FULL_REMATCH.value,
                 stability_guaranteed=True,
             )

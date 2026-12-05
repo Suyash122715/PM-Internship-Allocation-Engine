@@ -8,7 +8,7 @@ Defines typed domain entities, configurations, and result containers.
 from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Dict, List, Optional, Any, Set, Tuple
+from typing import Dict, List, Optional, Any, Tuple
 from datetime import datetime, timezone
 
 
@@ -64,7 +64,9 @@ class SocialCategory(str, Enum):
 class ReplacementMode(str, Enum):
     """Execution mode for Case C candidate replacement."""
     LOCAL_REFILL = "LOCAL_REFILL"  # Mode A: Refills from local waitlist, no global stability guarantee
-    FULL_REMATCH = "FULL_REMATCH"  # Mode B: Re-runs Deferred Acceptance without departing candidate, guarantees stability
+    FULL_REMATCH = (
+        "FULL_REMATCH"  # Mode B: Re-runs DA without departing candidate, guarantees stability
+    )
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,8 @@ class AllocationScenario:
     objective_weight_diversity: float = 0.3
     objective_weight_preference: float = 0.2
     max_allocations_per_candidate: int = 1
+    dereservation_mode: str = "rematch"
+    enable_case_b_dereservation: bool = True
 
 
 @dataclass(frozen=True)

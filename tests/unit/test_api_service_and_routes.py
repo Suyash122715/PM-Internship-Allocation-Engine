@@ -172,15 +172,17 @@ class TestRunSubmissionValidationAndIdempotency:
     def test_invalid_dereservation_mode_rejected(self, test_db):
         client = test_db["client"]
         headers = _jwt_headers(client, "SCHEME_ADMIN")
-        payload = {
-            "scenario_id": "SCEN-INVALID",
-            "dereservation_mode": "unsupported_mode",
-            "objective_weight_compatibility": 0.5,
-            "objective_weight_diversity": 0.3,
-            "objective_weight_preference": 0.2,
-        }
-        res = client.post("/api/v1/allocations/runs", json=payload, headers=headers)
-        assert res.status_code == 422
+        for bad_mode in ("unsupported_mode", "local_refill", "full_rematch"):
+            payload = {
+                "scenario_id": "SCEN-INVALID",
+                "dereservation_mode": bad_mode,
+                "objective_weight_compatibility": 0.5,
+                "objective_weight_diversity": 0.3,
+                "objective_weight_preference": 0.2,
+            }
+            res = client.post("/api/v1/allocations/runs", json=payload, headers=headers)
+            assert res.status_code == 422
+            assert res.json()["error"]["code"] == "VALIDATION_ERROR"
 
     def test_idempotent_submission_returns_same_run(self, test_db):
         client = test_db["client"]

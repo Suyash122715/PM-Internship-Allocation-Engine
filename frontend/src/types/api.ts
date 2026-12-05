@@ -64,7 +64,8 @@ export interface ReadinessResponse {
 export interface AllocationRunSubmitRequest {
   scenario_id: string;
   scenario_overrides?: Record<string, unknown> | null;
-  dereservation_mode: 'rematch' | 'local_refill' | 'full_rematch';
+  dereservation_mode: 'rematch';
+  enable_case_b_dereservation?: boolean;
   generate_explanations: boolean;
   validate_matching: boolean;
   master_seed?: number | null;
@@ -88,6 +89,8 @@ export interface AllocationRunSubmissionResponse {
   submitted_at: string;
   status_url: string;
   idempotency_key: string | null;
+  dereservation_mode?: 'rematch' | string;
+  enable_case_b_dereservation?: boolean;
 }
 
 export interface AllocationRunStatusResponse {
@@ -97,6 +100,8 @@ export interface AllocationRunStatusResponse {
   submitted_at: string;
   started_at: string | null;
   completed_at: string | null;
+  dereservation_mode?: 'rematch' | string;
+  enable_case_b_dereservation?: boolean;
   phase_progress: Record<string, unknown> | null;
   timing_metrics: Record<string, unknown> | null;
   error_message: string | null;
