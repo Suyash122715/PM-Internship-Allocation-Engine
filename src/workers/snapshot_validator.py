@@ -9,7 +9,8 @@ and deterministic schema deserialization for allocation worker runs.
 from __future__ import annotations
 import hashlib
 import json
-from typing import Any, Dict, List, Tuple
+import math
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import event, Engine
 from sqlalchemy.sql import Update
@@ -124,6 +125,23 @@ def deserialize_snapshot(
             if isinstance(skills, list):
                 skills = tuple(skills)
 
+            raw_gpa = c.get("gpa_or_percentage")
+            if raw_gpa is None and "gpa" in c:
+                raw_gpa = c.get("gpa")
+            if raw_gpa is None:
+                gpa_val: Optional[float] = None
+            else:
+                parsed_gpa = float(raw_gpa)
+                gpa_val = None if math.isnan(parsed_gpa) else parsed_gpa
+
+            raw_rf_pref = c.get("role_family_preference")
+            if raw_rf_pref is None:
+                raw_rf_pref = c.get("profile_role_family")
+            if raw_rf_pref is None or (isinstance(raw_rf_pref, float) and math.isnan(raw_rf_pref)):
+                rf_pref: Optional[str] = None
+            else:
+                rf_pref = str(raw_rf_pref).strip().lower() or None
+
             profile = CandidateProfile(
                 candidate_id=c["candidate_id"],
                 age=int(c.get("age", 22)),
@@ -139,7 +157,8 @@ def deserialize_snapshot(
                 home_district=c.get("home_district"),
                 primary_skills=skills,
                 experience_months=int(c.get("experience_months", 0)),
-                gpa_or_percentage=float(c.get("gpa_or_percentage") or c.get("gpa", 65.0)),
+                gpa_or_percentage=gpa_val,
+                role_family_preference=rf_pref,
             )
             candidates[profile.candidate_id] = profile
 
@@ -155,6 +174,14 @@ def deserialize_snapshot(
             if isinstance(req_skills, list):
                 req_skills = tuple(req_skills)
 
+            raw_rf = i.get("role_family")
+            if raw_rf is None:
+                raw_rf = i.get("job_role_family")
+            if raw_rf is None or (isinstance(raw_rf, float) and math.isnan(raw_rf)):
+                int_rf: Optional[str] = None
+            else:
+                int_rf = str(raw_rf).strip().lower() or None
+
             listing = InternshipListing(
                 internship_id=i["internship_id"],
                 organization_name=str(i.get("organization_name") or i.get("organization_id", "ORG-001")),
@@ -166,6 +193,7 @@ def deserialize_snapshot(
                 required_skills=req_skills,
                 social_category_quotas=dict(i.get("social_category_quotas") or i.get("category_quotas", {})),
                 monthly_stipend_inr=float(i.get("monthly_stipend_inr", 5000.0)),
+                role_family=int_rf,
             )
             internships[listing.internship_id] = listing
 

@@ -66,7 +66,7 @@ def make_test_candidate(
     skills: Tuple[str, ...] = ("Python", "SQL"),
     home_district: str = "Bengaluru",
     home_state: str = "Karnataka",
-    role_family: str = "technology",
+    role_family: Optional[str] = "technology",
     experience_months: int = 48,
     gpa: Optional[float] = 82.5,
     willing_to_relocate: bool = True,
@@ -74,8 +74,7 @@ def make_test_candidate(
     income: float = 300000.0,
     govt_fam: bool = False,
 ) -> CandidateProfile:
-    # Use existing CandidateProfile and attach optional fields dynamically if needed
-    cp = CandidateProfile(
+    return CandidateProfile(
         candidate_id=cand_id,
         age=age,
         annual_family_income_inr=income,
@@ -90,11 +89,9 @@ def make_test_candidate(
         home_district=home_district,
         primary_skills=skills,
         experience_months=experience_months,
-        gpa_or_percentage=gpa if gpa is not None else float("nan"),
+        gpa_or_percentage=gpa,
+        role_family_preference=role_family,
     )
-    # Attach role_family_preference for testing
-    object.__setattr__(cp, "role_family_preference", role_family)
-    return cp
 
 
 def make_test_internship(
@@ -104,10 +101,10 @@ def make_test_internship(
     work_district: str = "Bengaluru",
     work_state: str = "Karnataka",
     is_remote: bool = False,
-    role_family: str = "data",
+    role_family: Optional[str] = "data",
     total_openings: int = 3,
 ) -> InternshipListing:
-    il = InternshipListing(
+    return InternshipListing(
         internship_id=int_id,
         organization_name="AI Labs",
         min_education_tier=min_edu_tier,
@@ -116,9 +113,8 @@ def make_test_internship(
         work_location_state=work_state,
         is_remote=is_remote,
         required_skills=required_skills,
+        role_family=role_family,
     )
-    object.__setattr__(il, "role_family", role_family)
-    return il
 
 
 # =============================================================================
@@ -212,12 +208,22 @@ class TestFeatureSchemaAndOrdering:
 # =============================================================================
 class TestFeatureExtractionParity:
     def test_authoritative_gpa_imputation(self, scoring_service):
-        # Candidate with NaN GPA
-        cand = make_test_candidate(gpa=None)
+        # Candidate with None GPA -> imputed from serialized preprocessor (75.0)
+        cand_none = make_test_candidate(gpa=None)
         listing = make_test_internship()
-        features = scoring_service.extract_features(cand, listing)
+        assert scoring_service.extract_features(cand_none, listing)["gpa_or_percentage"] == 75.0
 
-        assert features["gpa_or_percentage"] == 75.0
+        # Candidate with NaN GPA -> imputed from serialized preprocessor (75.0)
+        cand_nan = make_test_candidate(gpa=float("nan"))
+        assert scoring_service.extract_features(cand_nan, listing)["gpa_or_percentage"] == 75.0
+
+        # Explicit 0.0 GPA -> preserved as 0.0 (never treated as missing)
+        cand_zero = make_test_candidate(gpa=0.0)
+        assert scoring_service.extract_features(cand_zero, listing)["gpa_or_percentage"] == 0.0
+
+        # Explicit valid GPA -> preserved without alteration
+        cand_valid = make_test_candidate(gpa=88.4)
+        assert scoring_service.extract_features(cand_valid, listing)["gpa_or_percentage"] == 88.4
 
     def test_raw_experience_unclipped_above_36_months(self, scoring_service):
         # Candidate with 60 months (5 years) experience
@@ -303,6 +309,16 @@ class TestFeatureExtractionParity:
         # Disjoint: "retail" candidate does not match "manufacturing" internship
         i_mfg = make_test_internship(role_family="manufacturing")
         assert scoring_service.extract_features(c_retail, i_mfg)["is_role_family_match"] == 0.0
+
+        # Missing / blank / whitespace role families never produce false matches
+        c_blank = make_test_candidate(role_family="   ")
+        i_blank = make_test_internship(role_family="")
+        c_none = make_test_candidate(role_family=None)
+        i_none = make_test_internship(role_family=None)
+        assert scoring_service.extract_features(c_blank, i_blank)["is_role_family_match"] == 0.0
+        assert scoring_service.extract_features(c_none, i_none)["is_role_family_match"] == 0.0
+        assert scoring_service.extract_features(c_tech, i_none)["is_role_family_match"] == 0.0
+        assert scoring_service.extract_features(c_none, i_back)["is_role_family_match"] == 0.0
 
 
 # =============================================================================

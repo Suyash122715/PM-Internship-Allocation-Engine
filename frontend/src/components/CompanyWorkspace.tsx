@@ -47,6 +47,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
   const [orgName, setOrgName] = useState(orgId || '');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [roleFamily, setRoleFamily] = useState('');
   const [minEducationTier, setMinEducationTier] = useState('Graduate_Technical');
   const [totalOpenings, setTotalOpenings] = useState('5');
   const [district, setDistrict] = useState('');
@@ -133,6 +134,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
     setOrgName(orgId || '');
     setTitle('');
     setDescription('');
+    setRoleFamily('');
     setMinEducationTier('Graduate_Technical');
     setTotalOpenings('5');
     setDistrict('');
@@ -157,6 +159,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
     setOrgName(item.organization_name);
     setTitle(item.title);
     setDescription(item.description);
+    setRoleFamily(item.role_family || '');
     setMinEducationTier(item.min_education_tier);
     setTotalOpenings(String(item.total_openings));
     setDistrict(item.work_location_district || '');
@@ -210,6 +213,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
             organization_name: orgName.trim(),
             title: title.trim(),
             description: description.trim(),
+            role_family: roleFamily.trim() || null,
             min_education_tier: minEducationTier,
             total_openings: openings,
             work_location_district: district.trim() || null,
@@ -230,6 +234,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
           organization_name: orgName.trim(),
           title: title.trim(),
           description: description.trim(),
+          role_family: roleFamily.trim() || null,
           min_education_tier: minEducationTier,
           total_openings: openings,
           work_location_district: district.trim() || null,
@@ -620,6 +625,17 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                       className="input"
                       value={stateName}
                       onChange={(e) => setStateName(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="label" htmlFor="comp-role-family">Role Family (Optional)</label>
+                    <input
+                      id="comp-role-family"
+                      type="text"
+                      className="input"
+                      placeholder="e.g. backend, data, it, bfsi, retail"
+                      value={roleFamily}
+                      onChange={(e) => setRoleFamily(e.target.value)}
                     />
                   </div>
                 </div>

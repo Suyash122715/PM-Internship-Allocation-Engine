@@ -246,7 +246,8 @@ export interface StudentProfileUpsertRequest {
   willing_to_relocate: boolean;
   primary_skills: string[];
   experience_months: number;
-  gpa_or_percentage: number;
+  gpa_or_percentage?: number | null;
+  role_family_preference?: string | null;
 }
 
 export interface StudentProfileResponse extends StudentProfileUpsertRequest {
@@ -261,6 +262,7 @@ export interface StudentCatalogItemResponse {
   organization_name: string;
   title: string;
   description: string;
+  role_family?: string | null;
   min_education_tier: string;
   total_openings: number;
   work_location_district: string | null;
@@ -297,6 +299,7 @@ export interface StudentPreferenceItemResponse {
   internship_id: string;
   title: string;
   organization_name: string;
+  role_family?: string | null;
   work_location_district: string | null;
   work_location_state: string | null;
   is_remote: boolean;
@@ -320,6 +323,7 @@ export interface CompanyInternshipCreateRequest {
   organization_name: string;
   title: string;
   description?: string;
+  role_family?: string | null;
   min_education_tier: string;
   total_openings: number;
   work_location_district?: string | null;
@@ -336,6 +340,7 @@ export interface CompanyInternshipUpdateRequest {
   organization_name?: string;
   title?: string;
   description?: string;
+  role_family?: string | null;
   min_education_tier?: string;
   total_openings?: number;
   work_location_district?: string | null;
@@ -354,6 +359,7 @@ export interface InternshipListingResponse {
   organization_name: string;
   title: string;
   description: string;
+  role_family?: string | null;
   min_education_tier: string;
   total_openings: number;
   work_location_district: string | null;

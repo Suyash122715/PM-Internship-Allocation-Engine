@@ -168,7 +168,12 @@ class CaseCReplacementRepository:
             pwd_type=snapshot_cand.pwd_type,
             primary_skills=tuple(db_prof.primary_skills or []),
             experience_months=int(db_prof.experience_months),
-            gpa_or_percentage=float(db_prof.gpa_or_percentage),
+            gpa_or_percentage=(
+                float(db_prof.gpa_or_percentage)
+                if db_prof.gpa_or_percentage is not None
+                else None
+            ),
+            role_family_preference=db_prof.role_family_preference,
         )
         return bool(eligibility_engine.check_pair_eligibility(live_cand, listing).is_eligible)
 
@@ -446,6 +451,7 @@ class CaseCReplacementRepository:
                 women_reservation_pct=base.women_reservation_pct,
                 pwd_reservation_pct=base.pwd_reservation_pct,
                 monthly_stipend_inr=base.monthly_stipend_inr,
+                role_family=base.role_family,
             )
 
         # Build strictly unmatched eligible waitlist candidates (POL-C-01 & POL-C-05)

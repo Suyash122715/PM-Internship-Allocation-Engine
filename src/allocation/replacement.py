@@ -173,6 +173,7 @@ class DeReservationManager:
                     women_reservation_pct=listing.women_reservation_pct,
                     pwd_reservation_pct=listing.pwd_reservation_pct,
                     monthly_stipend_inr=listing.monthly_stipend_inr,
+                    role_family=listing.role_family,
                 )
 
         if not conversions_occurred:

@@ -7,6 +7,7 @@ pipeline schemas without modifying the protected allocation engine.
 """
 
 from __future__ import annotations
+import math
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -36,6 +37,20 @@ class SnapshotMarketBuildResult:
     data_source: str
 
 
+def _normalize_optional_role_family(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = str(value).strip().lower()
+    return cleaned if cleaned else None
+
+
+def _clean_optional_gpa(value: Optional[float]) -> Optional[float]:
+    if value is None:
+        return None
+    parsed = float(value)
+    return None if math.isnan(parsed) else parsed
+
+
 def _validate_and_serialize_candidate(
     profile: StudentProfile,
     eligibility_engine: EligibilityEngine,
@@ -63,6 +78,8 @@ def _validate_and_serialize_candidate(
         )
 
     social_cat = SocialCategory.normalize(profile.social_category or "GEN")
+    gpa_val = _clean_optional_gpa(profile.gpa_or_percentage)
+    rf_pref = _normalize_optional_role_family(profile.role_family_preference)
     cand_dc = CandidateProfile(
         candidate_id=profile.student_id,
         age=int(profile.age),
@@ -77,7 +94,8 @@ def _validate_and_serialize_candidate(
         willing_to_relocate=bool(profile.willing_to_relocate),
         primary_skills=tuple(profile.primary_skills or []),
         experience_months=int(profile.experience_months or 0),
-        gpa_or_percentage=float(profile.gpa_or_percentage if profile.gpa_or_percentage is not None else 65.0),
+        gpa_or_percentage=gpa_val,
+        role_family_preference=rf_pref,
     )
     if not eligibility_engine.check_candidate_statutory_eligibility(cand_dc).is_eligible:
         return None
@@ -100,7 +118,8 @@ def _validate_and_serialize_candidate(
         "pwd_type": None,
         "primary_skills": list(profile.primary_skills or []),
         "experience_months": int(profile.experience_months or 0),
-        "gpa_or_percentage": float(profile.gpa_or_percentage if profile.gpa_or_percentage is not None else 65.0),
+        "gpa_or_percentage": gpa_val,
+        "role_family_preference": rf_pref,
     }
 
 
@@ -157,6 +176,7 @@ def _validate_and_serialize_listing(rec: InternshipListingRecord) -> Dict[str, A
         "women_reservation_pct": 33.0,
         "pwd_reservation_pct": 4.0,
         "monthly_stipend_inr": float(rec.monthly_stipend_inr),
+        "role_family": _normalize_optional_role_family(rec.role_family),
     }
 
 

@@ -46,6 +46,13 @@ def _clean_skill_list(skills: List[str]) -> List[str]:
     return cleaned
 
 
+def _normalize_optional_role_family(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = str(value).strip().lower()
+    return cleaned if cleaned else None
+
+
 class StudentProfileUpsertRequest(BaseModel):
     """Payload to create or update the authenticated student's own profile."""
 
@@ -62,7 +69,8 @@ class StudentProfileUpsertRequest(BaseModel):
     willing_to_relocate: bool = Field(default=True)
     primary_skills: List[str] = Field(default_factory=list, max_length=30)
     experience_months: int = Field(default=0, ge=0, le=240)
-    gpa_or_percentage: float = Field(default=65.0, ge=0.0, le=100.0)
+    gpa_or_percentage: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    role_family_preference: Optional[str] = Field(default=None, max_length=64)
 
     @field_validator("full_name")
     @classmethod
@@ -87,6 +95,11 @@ class StudentProfileUpsertRequest(BaseModel):
     def validate_skills(cls, v: List[str]) -> List[str]:
         return _clean_skill_list(v)
 
+    @field_validator("role_family_preference")
+    @classmethod
+    def validate_role_family_preference(cls, v: Optional[str]) -> Optional[str]:
+        return _normalize_optional_role_family(v)
+
 
 class StudentProfileResponse(BaseModel):
     """Persisted student profile with statutory eligibility summary."""
@@ -105,7 +118,8 @@ class StudentProfileResponse(BaseModel):
     willing_to_relocate: bool
     primary_skills: List[str]
     experience_months: int
-    gpa_or_percentage: float
+    gpa_or_percentage: Optional[float] = None
+    role_family_preference: Optional[str] = None
     statutory_eligible: bool
     statutory_failure_reasons: List[str] = Field(default_factory=list)
     updated_at: str
@@ -118,6 +132,7 @@ class CompanyInternshipCreateRequest(BaseModel):
     organization_name: str = Field(..., min_length=1, max_length=160)
     title: str = Field(..., min_length=2, max_length=160)
     description: str = Field(default="", max_length=4000)
+    role_family: Optional[str] = Field(default=None, max_length=64)
     min_education_tier: str = Field(...)
     total_openings: int = Field(..., ge=1, le=5000)
     work_location_district: Optional[str] = Field(default=None, max_length=64)
@@ -147,6 +162,11 @@ class CompanyInternshipCreateRequest(BaseModel):
     def validate_req_skills(cls, v: List[str]) -> List[str]:
         return _clean_skill_list(v)
 
+    @field_validator("role_family")
+    @classmethod
+    def validate_role_family(cls, v: Optional[str]) -> Optional[str]:
+        return _normalize_optional_role_family(v)
+
     @field_validator("social_category_quotas")
     @classmethod
     def validate_quotas(cls, v: Dict[str, int]) -> Dict[str, int]:
@@ -174,6 +194,7 @@ class CompanyInternshipUpdateRequest(BaseModel):
     organization_name: Optional[str] = Field(default=None, min_length=1, max_length=160)
     title: Optional[str] = Field(default=None, min_length=2, max_length=160)
     description: Optional[str] = Field(default=None, max_length=4000)
+    role_family: Optional[str] = Field(default=None, max_length=64)
     min_education_tier: Optional[str] = Field(default=None)
     total_openings: Optional[int] = Field(default=None, ge=1, le=5000)
     work_location_district: Optional[str] = Field(default=None, max_length=64)
@@ -194,6 +215,11 @@ class CompanyInternshipUpdateRequest(BaseModel):
     @classmethod
     def validate_req_skills(cls, v: Optional[List[str]]) -> Optional[List[str]]:
         return _clean_skill_list(v) if v is not None else None
+
+    @field_validator("role_family")
+    @classmethod
+    def validate_role_family(cls, v: Optional[str]) -> Optional[str]:
+        return _normalize_optional_role_family(v)
 
     @field_validator("social_category_quotas")
     @classmethod
@@ -217,6 +243,7 @@ class InternshipListingResponse(BaseModel):
     organization_name: str
     title: str
     description: str
+    role_family: Optional[str] = None
     min_education_tier: str
     total_openings: int
     work_location_district: Optional[str] = None
@@ -246,6 +273,7 @@ class StudentCatalogItemResponse(BaseModel):
     organization_name: str
     title: str
     description: str
+    role_family: Optional[str] = None
     min_education_tier: str
     total_openings: int
     work_location_district: Optional[str] = None
@@ -324,6 +352,7 @@ class StudentPreferenceItemResponse(BaseModel):
     internship_id: str
     title: str
     organization_name: str
+    role_family: Optional[str] = None
     work_location_district: Optional[str] = None
     work_location_state: Optional[str] = None
     is_remote: bool

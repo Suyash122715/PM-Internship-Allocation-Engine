@@ -234,6 +234,17 @@ class CompatibilityScoringService:
         except Exception as e:
             raise ModelArtifactIntegrityError(f"Failed to load CatBoost model: {e}") from e
 
+    @property
+    def authoritative_gpa_imputation(self) -> float:
+        """
+        Returns the GPA imputation scalar read directly from the loaded serialized
+        EXP-09 preprocessor artifact (`preprocessor.joblib`).
+        """
+        prep_vals = getattr(self.preprocessor, "imputation_values", None)
+        if isinstance(prep_vals, dict) and "gpa_or_percentage" in prep_vals:
+            return float(prep_vals["gpa_or_percentage"])
+        return float(self.imputation_values.get("gpa_or_percentage", AUTHORITATIVE_GPA_IMPUTATION))
+
     # -------------------------------------------------------------------------
     # FEATURE GENERATION FROM DOMAIN OBJECTS
     # -------------------------------------------------------------------------
@@ -301,10 +312,15 @@ class CompatibilityScoringService:
         c_rf = getattr(candidate, "role_family_preference", None)
         i_rf = getattr(internship, "role_family", None)
 
-        is_rf_match = 0.0
-        if c_rf and i_rf:
+        c_norm = ""
+        if c_rf is not None and not (isinstance(c_rf, float) and np.isnan(c_rf)):
             c_norm = str(c_rf).strip().lower()
+        i_norm = ""
+        if i_rf is not None and not (isinstance(i_rf, float) and np.isnan(i_rf)):
             i_norm = str(i_rf).strip().lower()
+
+        is_rf_match = 0.0
+        if c_norm and i_norm:
             if c_norm == i_norm:
                 is_rf_match = 1.0
             elif c_norm in ("it", "technology") and i_norm in TECHNOLOGY_ROLE_FAMILIES:
@@ -312,15 +328,15 @@ class CompatibilityScoringService:
 
         # 5. Mobility & Candidate Attributes
         willing_reloc = 1.0 if bool(getattr(candidate, "willing_to_relocate", False)) else 0.0
-        
+
         # Raw experience: strictly unclipped to preserve training parity
         exp_raw = getattr(candidate, "experience_months", 0)
         exp_months = float(exp_raw) if exp_raw is not None and not np.isnan(float(exp_raw)) else 0.0
 
-        # GPA with authoritative 75.0 imputation
+        # GPA imputed strictly from the loaded serialized preprocessor (75.0 median)
         gpa_raw = getattr(candidate, "gpa_or_percentage", None)
-        if gpa_raw is None or np.isnan(float(gpa_raw)):
-            gpa = float(AUTHORITATIVE_GPA_IMPUTATION)
+        if gpa_raw is None or pd.isna(gpa_raw) or np.isnan(float(gpa_raw)):
+            gpa = self.authoritative_gpa_imputation
         else:
             gpa = float(gpa_raw)
 

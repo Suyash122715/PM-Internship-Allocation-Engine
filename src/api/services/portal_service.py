@@ -52,6 +52,7 @@ def _to_candidate_dataclass(profile: StudentProfile) -> CandidateProfile:
         primary_skills=tuple(profile.primary_skills or []),
         experience_months=profile.experience_months,
         gpa_or_percentage=profile.gpa_or_percentage,
+        role_family_preference=profile.role_family_preference,
     )
 
 
@@ -67,6 +68,7 @@ def _to_internship_dataclass(rec: InternshipListingRecord) -> InternshipListing:
         required_skills=tuple(rec.required_skills or []),
         social_category_quotas=dict(rec.social_category_quotas or {}),
         monthly_stipend_inr=rec.monthly_stipend_inr,
+        role_family=rec.role_family,
     )
 
 
@@ -77,6 +79,7 @@ def _to_listing_response(rec: InternshipListingRecord) -> InternshipListingRespo
         organization_name=rec.organization_name,
         title=rec.title,
         description=rec.description,
+        role_family=rec.role_family,
         min_education_tier=rec.min_education_tier,
         total_openings=rec.total_openings,
         work_location_district=rec.work_location_district,
@@ -135,6 +138,7 @@ class PortalApiService:
                 "primary_skills": list(request.primary_skills),
                 "experience_months": request.experience_months,
                 "gpa_or_percentage": request.gpa_or_percentage,
+                "role_family_preference": request.role_family_preference,
             },
         )
         self.session.commit()
@@ -159,6 +163,7 @@ class PortalApiService:
             primary_skills=list(profile.primary_skills or []),
             experience_months=profile.experience_months,
             gpa_or_percentage=profile.gpa_or_percentage,
+            role_family_preference=profile.role_family_preference,
             statutory_eligible=stat.is_eligible,
             statutory_failure_reasons=list(stat.failure_reasons),
             updated_at=profile.updated_at.isoformat(),
@@ -203,6 +208,7 @@ class PortalApiService:
                     organization_name=rec.organization_name,
                     title=rec.title,
                     description=rec.description,
+                    role_family=rec.role_family,
                     min_education_tier=rec.min_education_tier,
                     total_openings=rec.total_openings,
                     work_location_district=rec.work_location_district,
@@ -293,6 +299,7 @@ class PortalApiService:
                     internship_id=listing.internship_id,
                     title=listing.title,
                     organization_name=listing.organization_name,
+                    role_family=listing.role_family,
                     work_location_district=listing.work_location_district,
                     work_location_state=listing.work_location_state,
                     is_remote=listing.is_remote,
@@ -435,6 +442,7 @@ class PortalApiService:
                 "organization_name": request.organization_name,
                 "title": request.title,
                 "description": request.description.strip(),
+                "role_family": request.role_family,
                 "min_education_tier": request.min_education_tier,
                 "total_openings": request.total_openings,
                 "work_location_district": request.work_location_district.strip()

@@ -64,6 +64,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
   const [skillsInput, setSkillsInput] = useState('');
   const [experienceMonths, setExperienceMonths] = useState('0');
   const [gpa, setGpa] = useState('70');
+  const [roleFamilyPreference, setRoleFamilyPreference] = useState('');
 
   // Catalog state (GET /api/v1/students/me/internships)
   const [catalog, setCatalog] = useState<StudentCatalogItemResponse[]>([]);
@@ -115,7 +116,8 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
     setWillingRelocate(p.willing_to_relocate);
     setSkillsInput((p.primary_skills || []).join(', '));
     setExperienceMonths(String(p.experience_months));
-    setGpa(String(p.gpa_or_percentage));
+    setGpa(p.gpa_or_percentage != null ? String(p.gpa_or_percentage) : '');
+    setRoleFamilyPreference(p.role_family_preference || '');
   };
 
   const loadProfile = useCallback(async () => {
@@ -231,7 +233,8 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
         .map((s) => s.trim())
         .filter(Boolean),
       experience_months: Number(experienceMonths) || 0,
-      gpa_or_percentage: Number(gpa) || 65.0,
+      gpa_or_percentage: gpa.trim() === '' ? null : Number(gpa),
+      role_family_preference: roleFamilyPreference.trim() || null,
     };
 
     try {
@@ -767,11 +770,41 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                       min="0"
                       max="100"
                       step="0.1"
+                      placeholder="Optional (defaults to model median 75.0)"
                       value={gpa}
                       onChange={(e) => setGpa(e.target.value)}
                     />
                   </div>
+                  <div className="form-group">
+                    <label className="label" htmlFor="prof-role-family">Preferred Role Family (Optional)</label>
+                    <input
+                      id="prof-role-family"
+                      type="text"
+                      list="pmis-role-family-options"
+                      className="input"
+                      placeholder="e.g. technology, it, data, bfSI, retail"
+                      value={roleFamilyPreference}
+                      onChange={(e) => setRoleFamilyPreference(e.target.value)}
+                    />
+                  </div>
                 </div>
+                <datalist id="pmis-role-family-options">
+                  <option value="technology" />
+                  <option value="it" />
+                  <option value="backend" />
+                  <option value="frontend" />
+                  <option value="fullstack" />
+                  <option value="data" />
+                  <option value="devops" />
+                  <option value="mobile" />
+                  <option value="product" />
+                  <option value="manufacturing" />
+                  <option value="logistics" />
+                  <option value="retail" />
+                  <option value="bfsi" />
+                  <option value="automotive" />
+                  <option value="healthcare" />
+                </datalist>
 
                 <div className="form-group" style={{ marginTop: '0.75rem' }}>
                   <label className="label" htmlFor="prof-skills">Primary Skills (Comma-separated)</label>

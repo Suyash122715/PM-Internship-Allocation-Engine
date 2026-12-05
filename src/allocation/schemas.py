@@ -88,7 +88,8 @@ class CandidateProfile:
     pwd_type: Optional[str] = None
     primary_skills: Tuple[str, ...] = field(default_factory=tuple)
     experience_months: int = 0
-    gpa_or_percentage: float = 65.0
+    gpa_or_percentage: Optional[float] = None
+    role_family_preference: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,7 @@ class InternshipListing:
     women_reservation_pct: float = 33.0
     pwd_reservation_pct: float = 4.0
     monthly_stipend_inr: float = 5000.0
+    role_family: Optional[str] = None
 
 
 @dataclass(frozen=True)

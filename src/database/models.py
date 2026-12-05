@@ -297,7 +297,8 @@ class StudentProfile(Base):
     willing_to_relocate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     primary_skills: Mapped[List[str]] = mapped_column(JSON, nullable=False, default=list)
     experience_months: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    gpa_or_percentage: Mapped[float] = mapped_column(Float, nullable=False, default=65.0)
+    gpa_or_percentage: Mapped[Optional[float]] = mapped_column(Float, nullable=True, default=None)
+    role_family_preference: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
 
@@ -321,6 +322,7 @@ class InternshipListingRecord(Base):
     organization_name: Mapped[str] = mapped_column(String(160), nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    role_family: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, default=None)
     min_education_tier: Mapped[str] = mapped_column(String(64), nullable=False)
     total_openings: Mapped[int] = mapped_column(Integer, nullable=False)
     work_location_district: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
