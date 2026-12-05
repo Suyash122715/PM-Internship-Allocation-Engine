@@ -55,6 +55,13 @@ def _validate_and_serialize_candidate(
     profile: StudentProfile,
     eligibility_engine: EligibilityEngine,
 ) -> Optional[Dict[str, Any]]:
+    # Registered students who have not yet completed statutory onboarding are skipped until ready
+    if (
+        profile.age is None
+        or profile.annual_family_income_inr is None
+        or not profile.highest_education_level
+    ):
+        return None
     if int(profile.age) < 1 or int(profile.age) > 100:
         raise APIError(
             message=f"Student profile '{profile.student_id}' has invalid age={profile.age}.",

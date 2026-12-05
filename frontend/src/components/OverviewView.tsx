@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import type {
   AllocationRunStatusResponse,
   HealthResponse,
+  OrganizationSummaryResponse,
   ReadinessResponse,
 } from '../types/api';
 import { addTrackedRunId, clearTrackedRunIds, getTrackedRunIds } from '../utils/runHistory';
@@ -23,6 +24,11 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [companies, setCompanies] = useState<OrganizationSummaryResponse[]>([]);
+  const [companiesLoading, setCompaniesLoading] = useState(false);
+  const [companiesError, setCompaniesError] = useState<string | null>(null);
+  const [companyActionId, setCompanyActionId] = useState<string | null>(null);
+  const [companyActionNotice, setCompanyActionNotice] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
     if (!session) return;
@@ -61,6 +67,26 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
       );
       setRuns(loadedRuns);
       setMissingRunIds(notFound);
+
+      if (
+        session.role === 'SCHEME_ADMIN' &&
+        typeof apiClient.listRegisteredCompanies === 'function'
+      ) {
+        setCompaniesLoading(true);
+        setCompaniesError(null);
+        try {
+          const orgRes = await apiClient.listRegisteredCompanies(session);
+          setCompanies(orgRes.organizations);
+        } catch (orgErr) {
+          if (orgErr instanceof ApiClientError) {
+            setCompaniesError(`${orgErr.code}: ${orgErr.message}`);
+          } else {
+            setCompaniesError('Failed to load registered company approvals.');
+          }
+        } finally {
+          setCompaniesLoading(false);
+        }
+      }
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);
@@ -103,6 +129,54 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
     clearTrackedRunIds(session);
     setRuns([]);
     setMissingRunIds([]);
+  };
+
+  const handleApproveCompany = async (organizationId: string) => {
+    if (!session || typeof apiClient.approveCompany !== 'function') return;
+    setCompanyActionId(organizationId);
+    setCompaniesError(null);
+    setCompanyActionNotice(null);
+    try {
+      const updated = await apiClient.approveCompany(organizationId, session);
+      setCompanies((prev) =>
+        prev.map((org) => (org.organization_id === organizationId ? updated : org)),
+      );
+      setCompanyActionNotice(`Approved ${updated.company_name} (${updated.organization_id}).`);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setCompaniesError(`${err.code}: ${err.message}`);
+      } else {
+        setCompaniesError('Failed to approve organization.');
+      }
+    } finally {
+      setCompanyActionId(null);
+    }
+  };
+
+  const handleRejectCompany = async (organizationId: string) => {
+    if (!session || typeof apiClient.rejectCompany !== 'function') return;
+    setCompanyActionId(organizationId);
+    setCompaniesError(null);
+    setCompanyActionNotice(null);
+    try {
+      const updated = await apiClient.rejectCompany(
+        organizationId,
+        { reason: 'Rejected during admin verification review.' },
+        session,
+      );
+      setCompanies((prev) =>
+        prev.map((org) => (org.organization_id === organizationId ? updated : org)),
+      );
+      setCompanyActionNotice(`Rejected ${updated.company_name} (${updated.organization_id}).`);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setCompaniesError(`${err.code}: ${err.message}`);
+      } else {
+        setCompaniesError('Failed to reject organization.');
+      }
+    } finally {
+      setCompanyActionId(null);
+    }
   };
 
   const counts = {
@@ -289,6 +363,110 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
           </div>
         )}
       </section>
+
+      {session?.role === 'SCHEME_ADMIN' &&
+        typeof apiClient.listRegisteredCompanies === 'function' && (
+          <section className="card section" aria-label="Registered Company Approvals">
+            <div className="section-header">
+              <div>
+                <h2>Registered Company Approvals</h2>
+                <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+                  Approve or reject self-registered industry organizations via{' '}
+                  <code>/api/v1/auth/companies</code>.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-small btn-secondary"
+                onClick={() => void loadDashboard()}
+                disabled={companiesLoading}
+              >
+                {companiesLoading ? 'Refreshing...' : 'Refresh Companies'}
+              </button>
+            </div>
+
+            {companyActionNotice && (
+              <div className="alert alert-success" role="status">
+                {companyActionNotice}
+              </div>
+            )}
+
+            {companiesError && (
+              <div className="alert alert-danger" role="alert">
+                {companiesError}
+              </div>
+            )}
+
+            {companies.length === 0 ? (
+              <div className="empty-state">
+                <p>No self-registered companies in the approval queue yet.</p>
+              </div>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Company</th>
+                      <th>Official Email</th>
+                      <th>Industry</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {companies.map((org) => (
+                      <tr key={org.organization_id}>
+                        <td>
+                          <strong>{org.company_name}</strong>
+                          <div className="muted" style={{ fontSize: '0.8rem' }}>
+                            <code>{org.organization_id}</code> · {org.contact_person}
+                          </div>
+                        </td>
+                        <td>{org.official_email}</td>
+                        <td>{org.industry}</td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              org.approval_status === 'APPROVED'
+                                ? 'badge-eligible'
+                                : org.approval_status === 'REJECTED'
+                                  ? 'badge-danger'
+                                  : 'badge-warning'
+                            }`}
+                          >
+                            {org.approval_status}
+                          </span>
+                        </td>
+                        <td className="action-cell">
+                          {org.approval_status !== 'APPROVED' && (
+                            <button
+                              type="button"
+                              className="btn btn-small btn-primary"
+                              disabled={companyActionId === org.organization_id}
+                              onClick={() => void handleApproveCompany(org.organization_id)}
+                            >
+                              Approve
+                            </button>
+                          )}
+                          {org.approval_status !== 'REJECTED' && (
+                            <button
+                              type="button"
+                              className="btn btn-small btn-secondary"
+                              disabled={companyActionId === org.organization_id}
+                              onClick={() => void handleRejectCompany(org.organization_id)}
+                            >
+                              Reject
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
     </div>
   );
 }

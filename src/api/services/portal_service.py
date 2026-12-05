@@ -32,17 +32,26 @@ from src.api.schemas.portal import (
     StudentProfileUpsertRequest,
 )
 from src.api.security import Role, UserPrincipal
+from src.database.auth_repository import AuthRepository
 from src.database.models import InternshipListingRecord, StudentProfile
 from src.database.portal_repository import InternshipRepository, StudentRepository
+
+
+def _is_statutory_profile_complete(profile: StudentProfile) -> bool:
+    return (
+        profile.age is not None
+        and profile.annual_family_income_inr is not None
+        and bool(profile.highest_education_level)
+    )
 
 
 def _to_candidate_dataclass(profile: StudentProfile) -> CandidateProfile:
     return CandidateProfile(
         candidate_id=profile.student_id,
-        age=profile.age,
-        annual_family_income_inr=profile.annual_family_income_inr,
+        age=int(profile.age or 0),
+        annual_family_income_inr=float(profile.annual_family_income_inr or 0.0),
         govt_job_family_member=profile.govt_job_family_member,
-        highest_education_level=profile.highest_education_level,
+        highest_education_level=str(profile.highest_education_level or ""),
         institution_type=profile.institution_type,
         degree_name=profile.degree_name,
         social_category=profile.social_category,
@@ -102,6 +111,7 @@ class PortalApiService:
         self.session = session
         self.student_repo = StudentRepository(session)
         self.internship_repo = InternshipRepository(session)
+        self.auth_repo = AuthRepository(session)
         self.eligibility_engine = EligibilityEngine()
 
     # ── STUDENT WORKFLOWS ─────────────────────────────────────────────────────
@@ -139,17 +149,38 @@ class PortalApiService:
                 "experience_months": request.experience_months,
                 "gpa_or_percentage": request.gpa_or_percentage,
                 "role_family_preference": request.role_family_preference,
+                "profile_completed": True,
             },
         )
         self.session.commit()
         return self._build_profile_response(profile)
 
     def _build_profile_response(self, profile: StudentProfile) -> StudentProfileResponse:
-        cand = _to_candidate_dataclass(profile)
-        stat = self.eligibility_engine.check_candidate_statutory_eligibility(cand)
+        if _is_statutory_profile_complete(profile):
+            cand = _to_candidate_dataclass(profile)
+            stat = self.eligibility_engine.check_candidate_statutory_eligibility(cand)
+            stat_eligible = stat.is_eligible
+            stat_reasons = list(stat.failure_reasons)
+            completed = True
+        else:
+            stat_eligible = False
+            stat_reasons = [
+                (
+                    "PROFILE_INCOMPLETE: Complete age, annual family income, "
+                    "and highest education tier to evaluate eligibility."
+                )
+            ]
+            completed = False
+
         return StudentProfileResponse(
             student_id=profile.student_id,
             full_name=profile.full_name,
+            email=profile.email,
+            phone_number=profile.phone_number,
+            college_university=profile.college_university,
+            branch=profile.branch,
+            graduation_year=profile.graduation_year,
+            profile_completed=completed,
             age=profile.age,
             annual_family_income_inr=profile.annual_family_income_inr,
             govt_job_family_member=profile.govt_job_family_member,
@@ -164,8 +195,8 @@ class PortalApiService:
             experience_months=profile.experience_months,
             gpa_or_percentage=profile.gpa_or_percentage,
             role_family_preference=profile.role_family_preference,
-            statutory_eligible=stat.is_eligible,
-            statutory_failure_reasons=list(stat.failure_reasons),
+            statutory_eligible=stat_eligible,
+            statutory_failure_reasons=stat_reasons,
             updated_at=profile.updated_at.isoformat(),
         )
 
@@ -181,7 +212,8 @@ class PortalApiService:
         page_size: int = 25,
     ) -> StudentCatalogResponse:
         profile = self.student_repo.get_profile(principal.user_id)
-        cand = _to_candidate_dataclass(profile) if profile is not None else None
+        is_profile_complete = profile is not None and _is_statutory_profile_complete(profile)
+        cand = _to_candidate_dataclass(profile) if (profile is not None and is_profile_complete) else None
 
         # Fetch all matching active listings first when eligible_only filtering applies
         raw_rows, raw_total = self.internship_repo.list_active_catalog(
@@ -231,7 +263,7 @@ class PortalApiService:
 
         total_pages = math.ceil(total_records / page_size) if total_records > 0 else 0
         return StudentCatalogResponse(
-            profile_complete=profile is not None,
+            profile_complete=is_profile_complete,
             internships=items,
             pagination=PaginationMetadata(
                 current_page=page,
@@ -247,9 +279,9 @@ class PortalApiService:
         internship_id: str,
     ) -> EligibilityCheckResponse:
         profile = self.student_repo.get_profile(principal.user_id)
-        if profile is None:
+        if profile is None or not _is_statutory_profile_complete(profile):
             raise APIError(
-                message="Student profile must be saved before checking internship eligibility.",
+                message="Student profile must be completed before checking internship eligibility.",
                 status_code=status.HTTP_400_BAD_REQUEST,
                 code="PROFILE_REQUIRED",
             )
@@ -275,7 +307,11 @@ class PortalApiService:
 
     def get_student_preferences(self, principal: UserPrincipal) -> StudentPreferencesResponse:
         profile = self.student_repo.get_profile(principal.user_id)
-        cand = _to_candidate_dataclass(profile) if profile is not None else None
+        cand = (
+            _to_candidate_dataclass(profile)
+            if (profile is not None and _is_statutory_profile_complete(profile))
+            else None
+        )
         records = self.student_repo.get_preferences(principal.user_id)
 
         items: List[StudentPreferenceItemResponse] = []
@@ -326,7 +362,7 @@ class PortalApiService:
         request: StudentPreferencesPutRequest,
     ) -> StudentPreferencesResponse:
         profile = self.student_repo.get_profile(principal.user_id)
-        if profile is None:
+        if profile is None or not _is_statutory_profile_complete(profile):
             raise APIError(
                 message="Student profile must be completed before saving preferences.",
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -390,6 +426,20 @@ class PortalApiService:
             )
         return principal.organization_id
 
+    def _require_approved_employer(self, principal: UserPrincipal) -> str:
+        org_id = self._require_employer_org(principal)
+        org = self.auth_repo.get_organization_by_id(org_id)
+        if org is not None and org.approval_status != "APPROVED":
+            raise APIError(
+                message=(
+                    f"Organization '{org.company_name}' ({org_id}) has status '{org.approval_status}' "
+                    "and requires SCHEME_ADMIN approval before creating or updating internships."
+                ),
+                status_code=status.HTTP_403_FORBIDDEN,
+                code="COMPANY_NOT_APPROVED",
+            )
+        return org_id
+
     def list_company_internships(
         self,
         principal: UserPrincipal,
@@ -422,7 +472,7 @@ class PortalApiService:
         principal: UserPrincipal,
         request: CompanyInternshipCreateRequest,
     ) -> InternshipListingResponse:
-        org_id = self._require_employer_org(principal)
+        org_id = self._require_approved_employer(principal)
         target_id = (
             request.internship_id.strip()
             if request.internship_id
@@ -468,7 +518,7 @@ class PortalApiService:
         internship_id: str,
         request: CompanyInternshipUpdateRequest,
     ) -> InternshipListingResponse:
-        org_id = self._require_employer_org(principal)
+        org_id = self._require_approved_employer(principal)
         rec = self.internship_repo.get_by_id(internship_id)
         if rec is None:
             raise APIError(

@@ -25,6 +25,51 @@ from dataclasses import dataclass, field
 from fastapi import Header, HTTPException, Request, Security, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
+PBKDF2_ALGORITHM = "sha256"
+PBKDF2_ITERATIONS = 600_000
+
+
+def hash_password(password: str) -> str:
+    """Hashes a plaintext password with a per-user random salt using PBKDF2-HMAC-SHA256."""
+    if not isinstance(password, str) or not password:
+        raise ValueError("Password must be a non-empty string.")
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac(
+        PBKDF2_ALGORITHM,
+        password.encode("utf-8"),
+        salt,
+        PBKDF2_ITERATIONS,
+    )
+    return (
+        f"pbkdf2_{PBKDF2_ALGORITHM}${PBKDF2_ITERATIONS}$"
+        f"{_b64url_encode(salt)}${_b64url_encode(digest)}"
+    )
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    """Verifies a plaintext password against a stored PBKDF2 hash in constant time."""
+    if not password or not stored_hash:
+        return False
+    try:
+        scheme, iter_str, salt_b64, digest_b64 = stored_hash.split("$", 3)
+        if scheme != f"pbkdf2_{PBKDF2_ALGORITHM}":
+            return False
+        iterations = int(iter_str)
+        if iterations < 100_000:
+            return False
+        salt = _b64url_decode(salt_b64)
+        expected_digest = _b64url_decode(digest_b64)
+        actual_digest = hashlib.pbkdf2_hmac(
+            PBKDF2_ALGORITHM,
+            password.encode("utf-8"),
+            salt,
+            iterations,
+        )
+        return hmac.compare_digest(actual_digest, expected_digest)
+    except Exception:
+        return False
+
+
 security_bearer = HTTPBearer(auto_error=False)
 
 

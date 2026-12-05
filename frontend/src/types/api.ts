@@ -6,6 +6,7 @@ export interface WhoAmIResponse {
   user_id: string;
   role: UserRole;
   organization_id: string | null;
+  approval_status?: string | null;
 }
 
 export interface TokenIssueRequest {
@@ -24,11 +25,105 @@ export interface TokenIssueResponse {
   organization_id: string | null;
 }
 
+export interface CandidateRegisterRequest {
+  full_name: string;
+  email: string;
+  password: string;
+  confirm_password: string;
+  phone_number: string;
+  college_university: string;
+  degree_name: string;
+  branch: string;
+  graduation_year: number;
+}
+
+export interface CandidateRegisterResponse {
+  user_id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  account_status: string;
+  profile_completed: boolean;
+  college_university: string;
+  degree_name: string;
+  branch: string;
+  graduation_year: number;
+  message: string;
+}
+
+export interface CompanyRegisterRequest {
+  company_name: string;
+  official_email: string;
+  password: string;
+  confirm_password: string;
+  contact_person: string;
+  phone_number: string;
+  industry: string;
+  website: string;
+  description: string;
+}
+
+export interface CompanyRegisterResponse {
+  user_id: string;
+  organization_id: string;
+  company_name: string;
+  official_email: string;
+  contact_person: string;
+  industry: string;
+  website: string;
+  role: UserRole;
+  approval_status: string;
+  account_status: string;
+  message: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+  expires_in_seconds?: number;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user_id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  organization_id: string | null;
+  approval_status?: string | null;
+}
+
+export interface OrganizationSummaryResponse {
+  organization_id: string;
+  company_name: string;
+  official_email: string;
+  contact_person: string;
+  phone_number: string;
+  industry: string;
+  website: string;
+  description: string;
+  approval_status: string;
+  rejection_reason?: string | null;
+  created_at: string;
+  approved_at?: string | null;
+}
+
+export interface OrganizationListResponse {
+  organizations: OrganizationSummaryResponse[];
+}
+
+export interface CompanyRejectRequest {
+  reason?: string | null;
+}
+
 export interface AuthSession {
   method: AuthMethod;
   role: UserRole;
   userId: string;
   organizationId?: string;
+  approvalStatus?: string;
   /** Stored only in memory / sessionStorage; never logged or hardcoded. */
   credential: string;
 }
@@ -250,8 +345,21 @@ export interface StudentProfileUpsertRequest {
   role_family_preference?: string | null;
 }
 
-export interface StudentProfileResponse extends StudentProfileUpsertRequest {
+export interface StudentProfileResponse
+  extends Omit<
+    StudentProfileUpsertRequest,
+    'age' | 'annual_family_income_inr' | 'highest_education_level'
+  > {
   student_id: string;
+  age: number | null;
+  annual_family_income_inr: number | null;
+  highest_education_level: string | null;
+  email?: string | null;
+  phone_number?: string | null;
+  college_university?: string | null;
+  branch?: string | null;
+  graduation_year?: number | null;
+  profile_completed?: boolean;
   statutory_eligible: boolean;
   statutory_failure_reasons: string[];
   updated_at: string;

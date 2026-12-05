@@ -106,10 +106,16 @@ class StudentProfileResponse(BaseModel):
 
     student_id: str
     full_name: str
-    age: int
-    annual_family_income_inr: float
+    email: Optional[str] = None
+    phone_number: Optional[str] = None
+    college_university: Optional[str] = None
+    branch: Optional[str] = None
+    graduation_year: Optional[int] = None
+    profile_completed: bool = True
+    age: Optional[int] = None
+    annual_family_income_inr: Optional[float] = None
     govt_job_family_member: bool
-    highest_education_level: str
+    highest_education_level: Optional[str] = None
     institution_type: Optional[str] = None
     degree_name: Optional[str] = None
     social_category: str

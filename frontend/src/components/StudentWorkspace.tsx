@@ -104,10 +104,10 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
 
   const hydrateProfileForm = (p: StudentProfileResponse) => {
     setFullName(p.full_name);
-    setAge(String(p.age));
-    setIncome(String(p.annual_family_income_inr));
+    setAge(p.age != null ? String(p.age) : '');
+    setIncome(p.annual_family_income_inr != null ? String(p.annual_family_income_inr) : '');
     setGovtJob(p.govt_job_family_member);
-    setEduTier(p.highest_education_level);
+    setEduTier(p.highest_education_level || 'Graduate_Technical');
     setInstitutionType(p.institution_type || 'Normal');
     setDegreeName(p.degree_name || '');
     setSocialCategory(p.social_category);
@@ -549,12 +549,22 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                 <div className="kpi-label">
                   Student Profile <span className="badge badge-eligible">LIVE API</span>
                 </div>
-                <div className="kpi-val">{profileLoading ? 'Loading...' : profile ? 'Saved' : 'Not Created'}</div>
+                <div className="kpi-val">
+                  {profileLoading
+                    ? 'Loading...'
+                    : profile
+                      ? profile.profile_completed === false
+                        ? 'Onboarding Needed'
+                        : 'Saved'
+                      : 'Not Created'}
+                </div>
                 <div className="kpi-sub">
                   {profile
-                    ? profile.statutory_eligible
-                      ? 'Statutory eligibility rules satisfied'
-                      : `${profile.statutory_failure_reasons.length} statutory issue(s)`
+                    ? profile.profile_completed === false
+                      ? 'Complete statutory profile (age, family income, education) to enter allocations'
+                      : profile.statutory_eligible
+                        ? 'Statutory eligibility rules satisfied'
+                        : `${profile.statutory_failure_reasons.length} statutory issue(s)`
                     : 'Save profile to check statutory eligibility'}
                 </div>
               </div>
@@ -626,7 +636,16 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
               </div>
             )}
 
-            {profile && (
+            {profile && profile.profile_completed === false && (
+              <div className="alert alert-warning" role="note">
+                <strong>Complete Your Onboarding Profile:</strong> Your registration details (
+                {profile.college_university || 'college'}, {profile.degree_name || 'degree'}) are
+                saved, but statutory eligibility fields (age, annual family income, education tier)
+                must be completed below before you can be included in live allocation runs.
+              </div>
+            )}
+
+            {profile && profile.profile_completed !== false && (
               <div className={`alert ${profile.statutory_eligible ? 'alert-success' : 'alert-warning'}`} role="note">
                 <div>
                   <strong>

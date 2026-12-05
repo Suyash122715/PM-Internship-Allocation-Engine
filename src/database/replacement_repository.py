@@ -150,6 +150,12 @@ class CaseCReplacementRepository:
         ).scalar_one_or_none()
         if db_prof is None:
             return True
+        if (
+            db_prof.age is None
+            or db_prof.annual_family_income_inr is None
+            or not db_prof.highest_education_level
+        ):
+            return False
         live_cand = CandidateProfile(
             candidate_id=snapshot_cand.candidate_id,
             age=int(db_prof.age),

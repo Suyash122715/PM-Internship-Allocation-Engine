@@ -339,6 +339,26 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
       </nav>
 
       <main className="workspace-main">
+        {session?.approvalStatus === 'PENDING_APPROVAL' && (
+          <div className="alert alert-warning" role="alert" style={{ marginBottom: '1rem' }}>
+            <div>
+              <strong>Organization Pending Approval:</strong> Your company registration is in{' '}
+              <code>PENDING_APPROVAL</code> status awaiting Scheme Administrator verification. You
+              can inspect your organization workspace, while creating or modifying internships
+              requires admin approval.
+            </div>
+          </div>
+        )}
+
+        {session?.approvalStatus === 'REJECTED' && (
+          <div className="alert alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
+            <div>
+              <strong>Organization Rejected:</strong> This organization registration has been
+              rejected by a Scheme Administrator. Contact support or an administrator for review.
+            </div>
+          </div>
+        )}
+
         <div className="alert alert-info" role="note" style={{ marginBottom: '1rem' }}>
           <div>
             <strong>Employer Tenant Isolation:</strong> Organization scope is enforced server-side from your verified JWT (<code>{orgId || 'Missing'}</code>). All listing reads/writes and allocated candidate queries are strictly restricted to your organization.

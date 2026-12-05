@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from src.database.repository import AllocationRepository
 from src.api.services.allocation_service import AllocationApiService
+from src.api.services.auth_service import AuthApiService
 from src.api.services.portal_service import PortalApiService
 
 
@@ -46,3 +47,13 @@ def get_portal_api_service(
 ) -> PortalApiService:
     """Provides a PortalApiService instance for student/company workflows."""
     return PortalApiService(session)
+
+
+def get_auth_api_service(
+    request: Request,
+    session: Session = Depends(get_db_session),
+) -> AuthApiService:
+    """Provides an AuthApiService instance bound to configured JWT secret."""
+    cfg = getattr(request.app.state, "api_config", None)
+    jwt_secret = getattr(cfg, "jwt_secret_key", None) or ""
+    return AuthApiService(session=session, jwt_secret_key=jwt_secret)

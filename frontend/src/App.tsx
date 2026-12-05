@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PmisApiClient, getApiBaseUrl } from './api/client';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { LoginView } from './components/LoginView';
+import { LoginView, type LoginMode } from './components/LoginView';
 import { LandingView } from './components/LandingView';
 import { StudentRegistrationView } from './components/StudentRegistrationView';
 import { CompanyRegistrationView } from './components/CompanyRegistrationView';
@@ -51,6 +51,9 @@ function getDefaultTabForRole(role: UserRole): DashboardTab {
 export function DashboardShell({ apiClient: injectedClient }: DashboardShellProps) {
   const { session, signOut, markSessionExpired } = useAuth();
   const [publicPage, setPublicPage] = useState<PublicPage>('login');
+  const [loginMode, setLoginMode] = useState<LoginMode>('api_key');
+  const [prefilledEmail, setPrefilledEmail] = useState('');
+  const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DashboardTab>(() =>
     session ? getDefaultTabForRole(session.role) : 'overview',
   );
@@ -75,37 +78,59 @@ export function DashboardShell({ apiClient: injectedClient }: DashboardShellProp
   );
 
   if (!session) {
+    const navigateToStudentReg = () => {
+      setRegistrationNotice(null);
+      setPublicPage('student-reg');
+    };
+    const navigateToCompanyReg = () => {
+      setRegistrationNotice(null);
+      setPublicPage('company-reg');
+    };
+    const handleRegistrationSuccess = (email: string, notice: string) => {
+      setLoginMode('email_password');
+      setPrefilledEmail(email);
+      setRegistrationNotice(notice);
+      setPublicPage('login');
+    };
+
     if (publicPage === 'landing') {
       return (
         <LandingView
           onNavigateLogin={() => setPublicPage('login')}
-          onNavigateStudentRegister={() => setPublicPage('student-reg')}
-          onNavigateCompanyRegister={() => setPublicPage('company-reg')}
+          onNavigateStudentRegister={navigateToStudentReg}
+          onNavigateCompanyRegister={navigateToCompanyReg}
         />
       );
     }
     if (publicPage === 'student-reg') {
       return (
         <StudentRegistrationView
+          apiClient={apiClient}
           onNavigateLogin={() => setPublicPage('login')}
           onNavigateHome={() => setPublicPage('landing')}
+          onRegistrationSuccess={handleRegistrationSuccess}
         />
       );
     }
     if (publicPage === 'company-reg') {
       return (
         <CompanyRegistrationView
+          apiClient={apiClient}
           onNavigateLogin={() => setPublicPage('login')}
           onNavigateHome={() => setPublicPage('landing')}
+          onRegistrationSuccess={handleRegistrationSuccess}
         />
       );
     }
     return (
       <LoginView
         apiClient={apiClient}
+        initialMode={loginMode}
+        initialEmail={prefilledEmail}
+        registrationNotice={registrationNotice}
         onNavigateLanding={() => setPublicPage('landing')}
-        onNavigateStudentRegister={() => setPublicPage('student-reg')}
-        onNavigateCompanyRegister={() => setPublicPage('company-reg')}
+        onNavigateStudentRegister={navigateToStudentReg}
+        onNavigateCompanyRegister={navigateToCompanyReg}
       />
     );
   }

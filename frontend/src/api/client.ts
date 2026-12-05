@@ -7,13 +7,22 @@ import type {
   AllocationValidationResponse,
   AuthSession,
   CandidateExplanationResponse,
+  CandidateRegisterRequest,
+  CandidateRegisterResponse,
   CompanyInternshipCreateRequest,
   CompanyInternshipListResponse,
   CompanyInternshipUpdateRequest,
+  CompanyRegisterRequest,
+  CompanyRegisterResponse,
+  CompanyRejectRequest,
   EligibilityCheckResponse,
   HealthResponse,
   InternshipListingResponse,
+  LoginRequest,
+  LoginResponse,
   OfferVacancyListResponse,
+  OrganizationListResponse,
+  OrganizationSummaryResponse,
   ReadinessResponse,
   ReplacementProcessResponse,
   StudentCatalogResponse,
@@ -125,6 +134,16 @@ export class PmisApiClient {
         if (body?.error?.message) {
           message = String(body.error.message);
           code = String(body.error.code || code);
+        } else if (Array.isArray(body?.detail)) {
+          message = body.detail
+            .map((item: { msg?: unknown; loc?: unknown[] }) => {
+              const field = Array.isArray(item.loc)
+                ? String(item.loc[item.loc.length - 1] ?? '')
+                : '';
+              const msg = item.msg ? String(item.msg) : JSON.stringify(item);
+              return field && field !== 'body' ? `${field}: ${msg}` : msg;
+            })
+            .join('; ');
         } else if (body?.detail) {
           message = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
         }
@@ -156,6 +175,67 @@ export class PmisApiClient {
   issueToken(body: TokenIssueRequest, session: AuthSession): Promise<TokenIssueResponse> {
     return this.request<TokenIssueResponse>(
       '/api/v1/auth/token',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+      session,
+    );
+  }
+
+  registerCandidate(body: CandidateRegisterRequest): Promise<CandidateRegisterResponse> {
+    return this.request<CandidateRegisterResponse>('/api/v1/auth/register/candidate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  registerCompany(body: CompanyRegisterRequest): Promise<CompanyRegisterResponse> {
+    return this.request<CompanyRegisterResponse>('/api/v1/auth/register/company', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  login(body: LoginRequest): Promise<LoginResponse> {
+    return this.request<LoginResponse>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  listRegisteredCompanies(
+    session: AuthSession,
+    approvalStatus?: string,
+  ): Promise<OrganizationListResponse> {
+    const qs = approvalStatus
+      ? `?approval_status=${encodeURIComponent(approvalStatus)}`
+      : '';
+    return this.request<OrganizationListResponse>(
+      `/api/v1/auth/companies${qs}`,
+      {},
+      session,
+    );
+  }
+
+  approveCompany(
+    organizationId: string,
+    session: AuthSession,
+  ): Promise<OrganizationSummaryResponse> {
+    return this.request<OrganizationSummaryResponse>(
+      `/api/v1/auth/companies/${encodeURIComponent(organizationId)}/approve`,
+      { method: 'POST' },
+      session,
+    );
+  }
+
+  rejectCompany(
+    organizationId: string,
+    body: CompanyRejectRequest,
+    session: AuthSession,
+  ): Promise<OrganizationSummaryResponse> {
+    return this.request<OrganizationSummaryResponse>(
+      `/api/v1/auth/companies/${encodeURIComponent(organizationId)}/reject`,
       {
         method: 'POST',
         body: JSON.stringify(body),

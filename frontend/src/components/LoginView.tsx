@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ApiClientError, PmisApiClient } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import type { AuthMethod, AuthSession } from '../types/api';
+import type { AuthSession } from '../types/api';
+
+export type LoginMode = 'api_key' | 'bearer_jwt' | 'email_password';
 
 interface LoginViewProps {
   apiClient: PmisApiClient;
+  initialMode?: LoginMode;
+  initialEmail?: string;
+  registrationNotice?: string | null;
   onNavigateLanding?: () => void;
   onNavigateStudentRegister?: () => void;
   onNavigateCompanyRegister?: () => void;
@@ -12,21 +17,75 @@ interface LoginViewProps {
 
 export function LoginView({
   apiClient,
+  initialMode = 'api_key',
+  initialEmail = '',
+  registrationNotice = null,
   onNavigateLanding,
   onNavigateStudentRegister,
   onNavigateCompanyRegister,
 }: LoginViewProps) {
   const { signIn, sessionExpiredMessage, clearExpiredMessage } = useAuth();
-  const [authMethod, setAuthMethod] = useState<AuthMethod>('api_key');
+  const [authMethod, setAuthMethod] = useState<LoginMode>(initialMode);
   const [apiKey, setApiKey] = useState('');
   const [bearerJwt, setBearerJwt] = useState('');
+  const [email, setEmail] = useState(initialEmail);
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    setAuthMethod(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (initialEmail) {
+      setEmail(initialEmail);
+    }
+  }, [initialEmail]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     clearExpiredMessage();
+
+    if (authMethod === 'email_password') {
+      const trimmedEmail = email.trim();
+      if (!trimmedEmail || !password) {
+        setError('Email address and password are required.');
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const res = await apiClient.login({
+          email: trimmedEmail,
+          password,
+        });
+        setPassword('');
+        signIn({
+          method: 'bearer_jwt',
+          role: res.role,
+          userId: res.user_id,
+          organizationId: res.organization_id ?? undefined,
+          approvalStatus: res.approval_status ?? undefined,
+          credential: res.access_token,
+        });
+      } catch (err) {
+        setPassword('');
+        if (err instanceof ApiClientError) {
+          if (err.isUnauthorized) {
+            setError(`Authentication failed: ${err.message}`);
+            return;
+          }
+          setError(`Sign-in error (${err.status}): ${err.message}`);
+        } else {
+          setError('Unable to reach backend API to sign in.');
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
 
     let probeSession: AuthSession;
     if (authMethod === 'api_key') {
@@ -65,6 +124,7 @@ export function LoginView({
         role: verified.role,
         userId: verified.user_id,
         organizationId: verified.organization_id ?? undefined,
+        approvalStatus: verified.approval_status ?? undefined,
         credential: probeSession.credential,
       });
     } catch (err) {
@@ -84,7 +144,18 @@ export function LoginView({
 
   return (
     <div className="login-shell">
-      <div style={{ position: 'fixed', top: '1rem', left: '1rem', right: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', pointerEvents: 'auto' }}>
+      <div
+        style={{
+          position: 'fixed',
+          top: '1rem',
+          left: '1rem',
+          right: '1rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          pointerEvents: 'auto',
+        }}
+      >
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <span className="emblem-pill">GOVERNMENT OF INDIA</span>
           <span style={{ fontWeight: 700, color: 'var(--navy)' }}>PMIS Central Gateway</span>
@@ -113,10 +184,16 @@ export function LoginView({
           <span className="badge badge-info">SIH25033 • PMIS Engine</span>
           <h1 id="login-heading">Portal Gateway Sign In</h1>
           <p className="muted">
-            Authenticate with a server-verified Admin API Key or a signed HS256 Bearer JWT.
-            Credentials are stored in session memory only and never hardcoded.
+            Sign in with your registered email &amp; password, Admin API Key, or signed HS256 Bearer JWT.
+            Session tokens are kept in session memory only and never hardcoded.
           </p>
         </div>
+
+        {registrationNotice && (
+          <div className="alert alert-success" role="status">
+            {registrationNotice}
+          </div>
+        )}
 
         {sessionExpiredMessage && (
           <div className="alert alert-warning" role="alert">
@@ -133,7 +210,7 @@ export function LoginView({
         <form onSubmit={handleSubmit} noValidate>
           <fieldset className="field-group">
             <legend>Authentication Method</legend>
-            <div className="radio-row">
+            <div className="radio-row" style={{ flexWrap: 'wrap' }}>
               <label className="radio-option">
                 <input
                   type="radio"
@@ -154,10 +231,20 @@ export function LoginView({
                 />
                 <span>Signed Bearer JWT</span>
               </label>
+              <label className="radio-option">
+                <input
+                  type="radio"
+                  name="authMethod"
+                  value="email_password"
+                  checked={authMethod === 'email_password'}
+                  onChange={() => setAuthMethod('email_password')}
+                />
+                <span>Email &amp; Password</span>
+              </label>
             </div>
           </fieldset>
 
-          {authMethod === 'api_key' ? (
+          {authMethod === 'api_key' && (
             <div className="field">
               <label htmlFor="api-key-input">API Key</label>
               <input
@@ -170,7 +257,9 @@ export function LoginView({
                 required
               />
             </div>
-          ) : (
+          )}
+
+          {authMethod === 'bearer_jwt' && (
             <div className="field">
               <label htmlFor="jwt-input">Signed Bearer JWT</label>
               <textarea
@@ -183,6 +272,35 @@ export function LoginView({
                 required
               />
             </div>
+          )}
+
+          {authMethod === 'email_password' && (
+            <>
+              <div className="field">
+                <label htmlFor="login-email-input">Email Address</label>
+                <input
+                  id="login-email-input"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="Enter registered candidate or company email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="login-password-input">Password</label>
+                <input
+                  id="login-password-input"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+            </>
           )}
 
           <button type="submit" className="btn btn-primary btn-full" disabled={isSubmitting}>

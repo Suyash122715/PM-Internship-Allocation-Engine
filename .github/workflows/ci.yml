@@ -44,9 +44,11 @@ jobs:
             tests/unit/test_case_b_policy_and_quota_accounting.py \
             tests/unit/test_live_ml_feature_parity.py \
             tests/unit/test_worker_startup_and_imports.py \
+            tests/unit/test_registration_and_auth.py \
             tests/integration/test_pg_offer_lifecycle.py tests/integration/test_pg_case_c_replacement.py \
             tests/integration/test_pg_case_b_integration.py \
             tests/integration/test_pg_ml_feature_parity.py \
+            tests/integration/test_pg_registration_and_auth.py \
             --max-line-length=120 \
             --extend-ignore=E203,W503 \
             --per-file-ignores="__init__.py:F401" \
@@ -176,6 +178,7 @@ jobs:
             tests/integration/test_pg_case_c_replacement.py \
             tests/integration/test_pg_case_b_integration.py \
             tests/integration/test_pg_ml_feature_parity.py \
+            tests/integration/test_pg_registration_and_auth.py \
             -v \
             --tb=long \
             --junitxml=reports/pg-integration-results.xml \

@@ -47,6 +47,8 @@ _REQUIRED_TABLES = {
     "allocation_offers",
     "offer_audit_events",
     "offer_vacancies",
+    "organizations",
+    "user_accounts",
 }
 
 

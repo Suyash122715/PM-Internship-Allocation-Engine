@@ -276,6 +276,60 @@ class DeadLetterEvent(Base):
     failed_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
 
 
+ACCOUNT_STATUSES = ("ACTIVE", "PENDING_APPROVAL", "REJECTED", "SUSPENDED")
+ORGANIZATION_APPROVAL_STATUSES = ("PENDING_APPROVAL", "APPROVED", "REJECTED")
+
+
+class Organization(Base):
+    """
+    Registered partner employer organization participating in PMIS.
+    Requires explicit SCHEME_ADMIN approval before creating internships.
+    """
+    __tablename__ = "organizations"
+
+    organization_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    company_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    official_email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
+    contact_person: Mapped[str] = mapped_column(String(160), nullable=False)
+    phone_number: Mapped[str] = mapped_column(String(32), nullable=False)
+    industry: Mapped[str] = mapped_column(String(128), nullable=False)
+    website: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    approval_status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="PENDING_APPROVAL", index=True
+    )
+    approved_by: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    approved_at: Mapped[Optional[datetime]] = mapped_column(AwareDateTime, nullable=True)
+    rejection_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+    users: Mapped[List[UserAccount]] = relationship("UserAccount", back_populates="organization")
+
+
+class UserAccount(Base):
+    """
+    Registered portal authentication account (APPLICANT or EMPLOYER).
+    Reuses existing JWT UserPrincipal (`user_id`, `role`, `organization_id`) semantics.
+    """
+    __tablename__ = "user_accounts"
+
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    full_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    phone_number: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    role: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    organization_id: Mapped[Optional[str]] = mapped_column(
+        String(64), ForeignKey("organizations.organization_id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    account_status: Mapped[str] = mapped_column(String(32), nullable=False, default="ACTIVE", index=True)
+    created_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(AwareDateTime, nullable=False, default=utc_now)
+
+    organization: Mapped[Optional[Organization]] = relationship("Organization", back_populates="users")
+
+
 class StudentProfile(Base):
     """
     Registered student / applicant profile persisted for statutory eligibility checks
@@ -285,10 +339,16 @@ class StudentProfile(Base):
 
     student_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     full_name: Mapped[str] = mapped_column(String(160), nullable=False)
-    age: Mapped[int] = mapped_column(Integer, nullable=False)
-    annual_family_income_inr: Mapped[float] = mapped_column(Float, nullable=False)
+    email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, unique=True, index=True)
+    phone_number: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    college_university: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    branch: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    graduation_year: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    profile_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    age: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    annual_family_income_inr: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     govt_job_family_member: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    highest_education_level: Mapped[str] = mapped_column(String(64), nullable=False)
+    highest_education_level: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     institution_type: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, default="Normal")
     degree_name: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
     social_category: Mapped[str] = mapped_column(String(32), nullable=False, default="GEN")
