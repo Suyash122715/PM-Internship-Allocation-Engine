@@ -98,7 +98,7 @@ class IntegratedAllocationResult:
 class AllocationService:
     """
     Production-grade allocation service orchestrating model inference with M3.2 matching.
-    
+
     Guarantees:
     - Zero Cartesian expansion: Evaluates only stated candidate preferences.
     - Option A fidelity: Stated choices are scored prior to pruning to preserve
@@ -163,7 +163,7 @@ class AllocationService:
         2. Extracts canonical 12 features for all stated choices (eligible and ineligible).
         3. Vectorized batch scoring via EXP-09 CatBoost regressor.
         4. Applies hard statutory filter to construct clean candidate preference lists.
-        
+
         Returns:
             Tuple of (scored_choices_dict, preference_build_result, t_feat_gen, t_infer, t_filter)
         """
@@ -269,7 +269,7 @@ class AllocationService:
     ) -> IntegratedAllocationResult:
         """
         Executes the complete, certified PMIS allocation pipeline.
-        
+
         Args:
             candidates: Dict of CandidateProfile objects.
             internships: Dict of InternshipListing objects.
@@ -278,7 +278,7 @@ class AllocationService:
             generate_explanations: Whether to generate natural language explanations.
             validate_matching: Whether to run full invariant and stability validation.
             max_choices: Statutory limit on choices per candidate (default 5).
-            
+
         Returns:
             IntegratedAllocationResult containing allocations, audit logs, validation
             status, scored choices, explanations, and microsecond timing metrics.

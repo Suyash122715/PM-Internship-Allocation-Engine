@@ -75,7 +75,7 @@ class DeReservationManager:
     ) -> Tuple[MatchResult, List[DeReservationEvent]]:
         """
         Executes Case B De-reservation.
-        
+
         Args:
             current_result: Primary matching outcome.
             candidate_preferences: Candidate preference rankings.
@@ -84,7 +84,7 @@ class DeReservationManager:
             scenario: Configuration scenario.
             mode: "rematch" for full Round-2 Deferred Acceptance (stable),
                   "local_refill" for localized administrative refill (fast, non-disruptive).
-                  
+
         Returns:
             Tuple of (updated MatchResult, List of DeReservationEvent).
             The updated MatchResult includes active_internships reflecting converted quotas.
