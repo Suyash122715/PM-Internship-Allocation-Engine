@@ -14,23 +14,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from src.database.errors import APIError
+
 logger = logging.getLogger("pmis.api.errors")
-
-
-class APIError(Exception):
-    """Base application API error."""
-    def __init__(
-        self,
-        message: str,
-        status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR,
-        code: str = "INTERNAL_ERROR",
-        details: Optional[Any] = None,
-    ):
-        super().__init__(message)
-        self.message = message
-        self.status_code = status_code
-        self.code = code
-        self.details = details
 
 
 class RunNotFoundError(APIError):

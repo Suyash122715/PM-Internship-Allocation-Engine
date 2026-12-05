@@ -7,13 +7,13 @@ acceptance with capacity invariants, decline, expiry sweeps, and append-only aud
 
 from __future__ import annotations
 from datetime import datetime, timezone
+from http import HTTPStatus
 from typing import Dict, List, Optional, Tuple
 
-from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.api.errors import APIError
+from src.database.errors import APIError
 from src.database.models import (
     AllocationOffer,
     AllocationRun,
@@ -375,7 +375,7 @@ class OfferRepository:
         if internship_id is None:
             raise APIError(
                 message=f"No offer found for candidate '{candidate_id}' in run '{run_id}'.",
-                status_code=status.HTTP_404_NOT_FOUND,
+                status_code=int(HTTPStatus.NOT_FOUND),
                 code="OFFER_NOT_FOUND",
             )
 
@@ -395,7 +395,7 @@ class OfferRepository:
         if offer is None:
             raise APIError(
                 message=f"No offer found for candidate '{candidate_id}' in run '{run_id}'.",
-                status_code=status.HTTP_404_NOT_FOUND,
+                status_code=int(HTTPStatus.NOT_FOUND),
                 code="OFFER_NOT_FOUND",
             )
         return offer, internship_offers
@@ -421,7 +421,7 @@ class OfferRepository:
             exp_txt = offer.expires_at.isoformat() if offer.expires_at else "deadline"
             raise APIError(
                 message=f"Offer '{offer.offer_id}' expired at {exp_txt}.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_EXPIRED",
             )
 
@@ -430,25 +430,25 @@ class OfferRepository:
         if offer.status == "DECLINED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' was already declined and cannot be accepted.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_ALREADY_DECLINED",
             )
         if offer.status == "EXPIRED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' has expired and cannot be accepted.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_EXPIRED",
             )
         if offer.status == "REPLACED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' has been superseded/replaced and cannot be accepted.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_SUPERSEDED",
             )
         if offer.status != "OFFERED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' is in non-actionable state '{offer.status}'.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_NOT_ACTIONABLE",
             )
 
@@ -462,7 +462,7 @@ class OfferRepository:
                         f"Capacity limit reached for internship '{offer.internship_id}' "
                         f"({accepted_count}/{capacity} seats already accepted)."
                     ),
-                    status_code=status.HTTP_409_CONFLICT,
+                    status_code=int(HTTPStatus.CONFLICT),
                     code="CAPACITY_EXCEEDED",
                 )
 
@@ -506,7 +506,7 @@ class OfferRepository:
             exp_txt = offer.expires_at.isoformat() if offer.expires_at else "deadline"
             raise APIError(
                 message=f"Offer '{offer.offer_id}' expired at {exp_txt}.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_EXPIRED",
             )
 
@@ -515,25 +515,25 @@ class OfferRepository:
         if offer.status == "ACCEPTED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' was already accepted and cannot be declined.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_ALREADY_ACCEPTED",
             )
         if offer.status == "EXPIRED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' has expired and cannot be declined.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_EXPIRED",
             )
         if offer.status == "REPLACED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' has been superseded/replaced and cannot be declined.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_SUPERSEDED",
             )
         if offer.status != "OFFERED":
             raise APIError(
                 message=f"Offer '{offer.offer_id}' is in non-actionable state '{offer.status}'.",
-                status_code=status.HTTP_409_CONFLICT,
+                status_code=int(HTTPStatus.CONFLICT),
                 code="OFFER_NOT_ACTIONABLE",
             )
 

@@ -471,14 +471,30 @@ class AllocationWorker:
                         raise_if_disabled=False,
                         now=now,
                     )
+                except ImportError as exc:
+                    session.rollback()
+                    import_details: Dict[str, Any] = {
+                        "run_id": rid,
+                        "worker_id": self.worker_id,
+                        "failure_category": "WORKER_IMPORT_ERROR",
+                        "error_type": type(exc).__name__,
+                        "error_message": str(exc),
+                    }
+                    if exc.name:
+                        import_details["missing_module_or_symbol"] = exc.name
+                    if exc.path:
+                        import_details["module_path"] = exc.path
+                    _log.exception("Fatal ImportError in Case C vacancy processing", **import_details)
+                    raise
                 except Exception as exc:
                     session.rollback()
-                    _log.error(
+                    _log.exception(
                         "Case C vacancy batch processing failed for run",
                         run_id=rid,
                         worker_id=self.worker_id,
                         failure_category="CASE_C_REPLACEMENT_ERROR",
                         error_type=type(exc).__name__,
+                        error_message=str(exc),
                     )
                     if run_id is not None:
                         raise

@@ -16,9 +16,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from http import HTTPStatus
 from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -31,7 +31,7 @@ from src.allocation.schemas import (
     InternshipListing,
     SocialCategory,
 )
-from src.api.errors import APIError
+from src.database.errors import APIError
 from src.database.models import (
     AllocationOffer,
     AllocationResult,
@@ -234,13 +234,13 @@ class CaseCReplacementRepository:
         if run is None:
             raise APIError(
                 message=f"Allocation run '{run_id}' not found.",
-                status_code=status.HTTP_404_NOT_FOUND,
+                status_code=int(HTTPStatus.NOT_FOUND),
                 code="RUN_NOT_FOUND",
             )
         if run.status != "COMPLETED":
             raise APIError(
                 message=f"Allocation run '{run_id}' is in status '{run.status}'; replacement requires COMPLETED run.",
-                status_code=status.HTTP_400_BAD_REQUEST,
+                status_code=int(HTTPStatus.BAD_REQUEST),
                 code="RUN_NOT_COMPLETED",
             )
 
@@ -249,7 +249,7 @@ class CaseCReplacementRepository:
             if raise_if_disabled:
                 raise APIError(
                     message=f"Case C replacement is DISABLED for allocation run '{run_id}'.",
-                    status_code=status.HTTP_409_CONFLICT,
+                    status_code=int(HTTPStatus.CONFLICT),
                     code="CASE_C_DISABLED",
                 )
             return ReplacementBatchSummary(
@@ -340,7 +340,7 @@ class CaseCReplacementRepository:
         if snapshot is None:
             raise APIError(
                 message=f"Snapshot missing for run '{run_id}'.",
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                status_code=int(HTTPStatus.INTERNAL_SERVER_ERROR),
                 code="SNAPSHOT_MISSING",
             )
         verify_snapshot_integrity(snapshot)
@@ -543,7 +543,7 @@ class CaseCReplacementRepository:
                             f"Invariant violation: candidate '{rec.candidate_id}' already has an offer "
                             f"in run '{run_id}'."
                         ),
-                        status_code=status.HTTP_409_CONFLICT,
+                        status_code=int(HTTPStatus.CONFLICT),
                         code="DUPLICATE_CANDIDATE_OFFER",
                     )
 

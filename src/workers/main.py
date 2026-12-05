@@ -73,12 +73,26 @@ def main() -> int:
                     failure_category="STALE_FENCING_REJECTION",
                     detail=str(exc),
                 )
+            except ImportError as exc:
+                import_details: dict[str, object] = {
+                    "worker_id": worker.worker_id,
+                    "failure_category": "WORKER_IMPORT_ERROR",
+                    "error_type": type(exc).__name__,
+                    "error_message": str(exc),
+                }
+                if exc.name:
+                    import_details["missing_module_or_symbol"] = exc.name
+                if exc.path:
+                    import_details["module_path"] = exc.path
+                _log.exception("Fatal ImportError in worker loop", **import_details)
+                raise
             except Exception as exc:
-                _log.error(
+                _log.exception(
                     "Unhandled error in worker loop",
                     worker_id=worker.worker_id,
                     failure_category="WORKER_LOOP_ERROR",
                     error_type=type(exc).__name__,
+                    error_message=str(exc),
                 )
                 time.sleep(poll_interval)
     finally:
