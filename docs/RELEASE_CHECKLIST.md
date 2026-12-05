@@ -8,11 +8,11 @@
 ## 1. Automated CI & Protected Artifact Gates (Required Before Any Deploy)
 
 - [ ] CI `Lint / Type Check`: `flake8` (production packages & Batch 8/10 suites) and `mypy --explicit-package-bases` exit `0` with zero errors.
-- [ ] CI `Protected Asset Hash Verification`: All 7 EXP-09 & canonical dataset SHA-256 hashes pass untouched.
-- [ ] CI `Unit Tests (SQLite)`: Passes with `0` failures.
+- [ ] CI `Protected Asset Hash Verification`: All 7 EXP-09 & canonical dataset SHA-256 hashes pass untouched (local check verified all 7 hashes).
+- [ ] CI `Unit Tests (SQLite)`: Passes with `0` failures after fixing `LeaseWatchdog` `:memory:` cross-thread `SingletonThreadPool` race and `_DynamicStdoutHandler` stream closure (`Run #9` `47393201632` failed on `f2acbef`; raw step logs unavailable without GitHub auth; local post-fix suite `174 passed, 2 skipped` / full `219 passed, 32 skipped`).
 - [ ] CI `PostgreSQL Integration Tests (live PG 16)`: Alembic `upgrade head` applies through `c4d8e1a2b901`; all PG tests execute with `PMIS_REQUIRE_PG=1` and JUnit XML gate reports `skipped=0, failures=0, errors=0`.
 - [ ] CI `Full Regression Suite` & `End-to-End Demo Validation`: Pass cleanly against PostgreSQL 16.
-- [ ] CI `Frontend Tests & Build`: `vitest run` and `tsc -b && vite build` pass cleanly.
+- [ ] CI `Frontend Tests & Build`: `vitest run` (`8 passed | 1 skipped`) and `tsc -b && vite build` pass cleanly.
 
 ---
 

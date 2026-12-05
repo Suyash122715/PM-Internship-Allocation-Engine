@@ -165,6 +165,17 @@ class PMISConsoleFormatter(logging.Formatter):
 # Logging Setup
 # ─────────────────────────────────────────────────────────────────────────────
 
+class _DynamicStdoutHandler(logging.StreamHandler):  # type: ignore[type-arg]
+    """StreamHandler that resolves sys.stdout dynamically so swapped/closed capture streams never fail."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        current_stdout = sys.stdout
+        if current_stdout is None or getattr(current_stdout, "closed", False):
+            return
+        self.stream = current_stdout
+        super().emit(record)
+
+
 def configure_logging(
     level: Optional[str] = None,
     json_output: Optional[bool] = None,
@@ -190,19 +201,21 @@ def configure_logging(
         env == "production" or log_format.lower() == "json"
     )
 
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setLevel(log_level)
+    formatter: logging.Formatter = PMISJsonFormatter() if use_json else PMISConsoleFormatter()
 
-    if use_json:
-        handler.setFormatter(PMISJsonFormatter())
-    else:
-        handler.setFormatter(PMISConsoleFormatter())
-
-    # Configure the PMIS namespace loggers
-    for logger_name in ("pmis", "src", "alembic.runtime.migration"):
+    # Configure the PMIS namespace loggers without caching closed capture streams
+    for logger_name in ("pmis", "src"):
         lgr = logging.getLogger(logger_name)
         lgr.setLevel(log_level)
-        if not lgr.handlers:
+        dynamic_handlers = [h for h in lgr.handlers if isinstance(h, _DynamicStdoutHandler)]
+        if dynamic_handlers:
+            for existing in dynamic_handlers:
+                existing.setLevel(log_level)
+                existing.setFormatter(formatter)
+        elif not lgr.handlers:
+            handler = _DynamicStdoutHandler(sys.stdout)
+            handler.setLevel(log_level)
+            handler.setFormatter(formatter)
             lgr.addHandler(handler)
         lgr.propagate = False
 

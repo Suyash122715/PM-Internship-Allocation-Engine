@@ -13,13 +13,12 @@ from __future__ import annotations
 import json
 import logging
 
-import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from src.logging_config import PMISJsonFormatter, PMISLogger
+from src.logging_config import PMISJsonFormatter
 from src.database.models import Base
 from src.api.app import create_app
 from src.api.config import APIConfig
@@ -84,6 +83,28 @@ class TestStructuredLoggingAndRedaction:
         assert parsed["email"] == "[REDACTED]"
         assert parsed["database_url"] == "[REDACTED]"
         assert parsed["fencing_token"] == 555
+
+    def test_configure_logging_handles_swapped_and_closed_stdout(self, capsys):
+        import io
+        import sys
+        from src.logging_config import configure_logging, get_logger
+
+        old_stdout = sys.stdout
+        temp_buf = io.StringIO()
+        try:
+            sys.stdout = temp_buf
+            configure_logging(json_output=False)
+            sys.stdout = old_stdout
+            temp_buf.close()
+
+            buf2 = io.StringIO()
+            sys.stdout = buf2
+            get_logger("pmis.workers.allocation_worker").info("stream switch ok", run_id="r-log")
+            assert "stream switch ok" in buf2.getvalue()
+        finally:
+            sys.stdout = old_stdout
+            configure_logging()
+            capsys.readouterr()
 
 
 class TestHealthAndReadinessProbes:

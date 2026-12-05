@@ -41,7 +41,7 @@
 - **Fail-Closed Production Config ([config.py](file:///c:/Users/suyas/OneDrive/Desktop/pmis/src/api/config.py)):** In `production` (now normalized from `prod` as well), `APIConfig` refuses startup if `PMIS_ADMIN_API_KEY` or `PMIS_JWT_SECRET` is missing, `< 32` characters, or in `KNOWN_INSECURE_SECRETS`, disables `/docs`, `/redoc`, and `/openapi.json` by default, and rejects wildcard `*` CORS origins or missing `PMIS_CORS_ORIGINS`.
 - **Frontend Secret Hygiene:** `VITE_API_BASE_URL` contains only the backend URL. Admin/user credentials are kept in memory / `window.sessionStorage` (`AuthContext.tsx`) and cleared on logout/401/user-switch (`runHistory.ts`); zero secrets live in Vite client bundles.
 - **Database Transaction Boundaries:** All offer mutations (`OfferRepository`), replacement passes (`CaseCReplacementRepository`), and worker commits (`AllocationRepository`) execute inside explicit single DB transactions with PostgreSQL row locks (`FOR UPDATE` / `SKIP LOCKED`) and atomic rollback on exception or stale fencing token.
-- **Log Redaction ([logging_config.py](file:///c:/Users/suyas/OneDrive/Desktop/pmis/src/logging_config.py)):** `configure_logging()` is initialized by `create_app()` and `src.workers.main`, enforcing JSON redaction in production (`[REDACTED]`).
+- **Log Redaction ([logging_config.py](file:///c:/Users/suyas/OneDrive/Desktop/pmis/src/logging_config.py)):** `configure_logging()` is initialized by `create_app()` and `src.workers.main`, enforcing JSON redaction in production (`[REDACTED]`), and uses `_DynamicStdoutHandler` so swapped or closed `sys.stdout` buffers never trigger `ValueError: I/O operation on closed file` logging failures.
 
 ---
 

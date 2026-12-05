@@ -51,8 +51,8 @@ class DatabaseConfig:
             "future": True,
         }
         if self.is_sqlite:
-            # Enable SQLite multi-threading for tests and ensure foreign key constraints are enforced
-            connect_args = {"check_same_thread": False}
+            # Enable SQLite multi-threading and lock timeout for concurrent worker/test access
+            connect_args = {"check_same_thread": False, "timeout": 30}
         elif self.is_postgresql:
             connect_args = {"connect_timeout": int(os.getenv("PMIS_DB_CONNECT_TIMEOUT", "10"))}
             engine_kwargs["pool_size"] = int(os.getenv("PMIS_DB_POOL_SIZE", "5"))

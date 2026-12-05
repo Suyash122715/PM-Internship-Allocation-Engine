@@ -9,10 +9,9 @@ and deterministic failure transitions.
 
 import socket
 import pytest
-from datetime import datetime, timezone, timedelta
-from typing import Dict, Any
+from datetime import timedelta
 
-from sqlalchemy import select, update, text, create_engine
+from sqlalchemy import select, update, text
 from sqlalchemy.orm import sessionmaker
 
 from src.database.config import DatabaseConfig, normalize_database_url
@@ -22,21 +21,17 @@ from src.database.models import (
     AllocationSnapshot,
     OutboxEvent,
     DeadLetterEvent,
-    generate_uuid,
     utc_now,
 )
-from src.database.repository import AllocationRepository, OutboxRepository, StaleWorkerFencingError
+from src.database.repository import AllocationRepository
 from src.workers.allocation_worker import AllocationWorker
 from src.workers.lease_manager import LeaseWatchdog
 from src.workers.snapshot_validator import (
     attach_snapshot_immutability_guard,
-    verify_snapshot_integrity,
 )
 from src.workers.exceptions import (
     SnapshotIntegrityError,
     SnapshotImmutabilityError,
-    PayloadDeserializationError,
-    StaleWorkerError,
 )
 
 
@@ -98,7 +93,9 @@ class TestSnapshotImmutabilityBoundaries:
         run = repo.create_run_with_snapshot(1, 1, "S1", {"key": "value"})
         db_session.commit()
 
-        snap = db_session.execute(select(AllocationSnapshot).where(AllocationSnapshot.run_id == run.run_id)).scalar_one()
+        snap = db_session.execute(
+            select(AllocationSnapshot).where(AllocationSnapshot.run_id == run.run_id)
+        ).scalar_one()
         snap.input_sha256 = "corrupted"
         with pytest.raises(SnapshotImmutabilityError, match="immutable"):
             db_session.commit()
@@ -193,8 +190,16 @@ class TestDeterministicFailureHandling:
 class TestLeaseWatchdogIntegration:
     """Verifies watchdog lifecycle and stale commit prevention inside AllocationWorker."""
 
-    def test_watchdog_starts_and_stops_cleanly_during_execution(self, db_session):
-        Session = sessionmaker(bind=db_session.get_bind(), autoflush=False, autocommit=False, expire_on_commit=False)
+    def test_watchdog_starts_and_stops_cleanly_during_execution(self, tmp_path):
+        import time
+        from unittest.mock import patch
+
+        # File-backed SQLite ensures the background LeaseWatchdog thread shares the same
+        # database state as the main worker thread (unlike sqlite:///:memory: SingletonThreadPool).
+        db_url = f"sqlite:///{(tmp_path / 'watchdog.db').as_posix()}"
+        engine = DatabaseConfig(db_url).create_engine()
+        Base.metadata.create_all(engine)
+        Session = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
         worker = AllocationWorker(session_factory=Session)
 
         payload = {
@@ -219,24 +224,35 @@ class TestLeaseWatchdogIntegration:
             "preferences": [{"candidate_id": "C-1", "internship_id": "I-1", "preference_rank": 1}],
             "scenario": {"scenario_id": "S1", "scenario_name": "Test"},
         }
-        repo = AllocationRepository(db_session)
-        run = repo.create_run_with_snapshot(1, 1, "S1", payload)
-        db_session.commit()
+        try:
+            with Session() as s:
+                repo = AllocationRepository(s)
+                repo.create_run_with_snapshot(1, 1, "S1", payload)
+                s.commit()
 
-        claimed_id, token = worker.claim_next_run(lease_seconds=30)
-        # Execute with watchdog active
-        summary = worker.execute_run(
-            run_id=claimed_id,
-            fencing_token=token,
-            enable_watchdog=True,
-            heartbeat_interval_seconds=0.1,
-            lease_duration_seconds=30,
-        )
-        assert summary["status"] == "COMPLETED"
+            claimed_id, token = worker.claim_next_run(lease_seconds=30)
+            orig_pipeline = worker.allocation_service.run_allocation_pipeline
+
+            def delayed_pipeline(*args, **kwargs):
+                # Force execution past heartbeat_interval_seconds so background renewal fires >= 1 time.
+                time.sleep(0.06)
+                return orig_pipeline(*args, **kwargs)
+
+            with patch.object(worker.allocation_service, "run_allocation_pipeline", side_effect=delayed_pipeline):
+                summary = worker.execute_run(
+                    run_id=claimed_id,
+                    fencing_token=token,
+                    enable_watchdog=True,
+                    heartbeat_interval_seconds=0.02,
+                    lease_duration_seconds=30,
+                )
+            assert summary["status"] == "COMPLETED"
+        finally:
+            Base.metadata.drop_all(engine)
+            engine.dispose()
 
     def test_watchdog_detects_ownership_loss_and_prevents_commit(self, db_session):
         Session = sessionmaker(bind=db_session.get_bind(), autoflush=False, autocommit=False, expire_on_commit=False)
-        worker = AllocationWorker(session_factory=Session, worker_id="worker-superseded")
 
         t0 = utc_now()
         repo = AllocationRepository(db_session)
@@ -247,7 +263,9 @@ class TestLeaseWatchdogIntegration:
         db_session.commit()
 
         # Another worker supersedes the run after lease expires at t0 + 35s
-        superseded = repo.claim_run(run.run_id, "worker-newer", fencing_token=102, lease_seconds=30, now=t0 + timedelta(seconds=35))
+        superseded = repo.claim_run(
+            run.run_id, "worker-newer", fencing_token=102, lease_seconds=30, now=t0 + timedelta(seconds=35)
+        )
         db_session.commit()
         assert superseded is True
 
@@ -308,4 +326,6 @@ class TestFencingSequenceMigrationAndPostgreSQLCompilation:
         res = s.connect_ex(("127.0.0.1", 5432))
         s.close()
         if res != 0:
-            pytest.skip("PostgreSQL live instance unavailable on host (port 5432 closed). PostgreSQL runtime tests NOT RUN.")
+            pytest.skip(
+                "PostgreSQL live instance unavailable on host (port 5432 closed). PostgreSQL runtime tests NOT RUN."
+            )
