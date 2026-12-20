@@ -179,7 +179,21 @@ def issue_token(
     description="Validates the caller's X-API-Key or Bearer JWT and returns the verified identity.",
 )
 def whoami(
+    request: Request,
     principal: UserPrincipal = Depends(authenticate_user),
-    service: AuthApiService = Depends(get_auth_api_service),
 ) -> WhoAmIResponse:
-    return service.get_whoami(principal)
+    if principal.organization_id:
+        session_factory = getattr(request.app.state, "session_factory", None)
+        if session_factory is not None:
+            session = session_factory()
+            try:
+                cfg = getattr(request.app.state, "api_config", None)
+                jwt_secret = getattr(cfg, "jwt_secret_key", None) or ""
+                return AuthApiService(session=session, jwt_secret_key=jwt_secret).get_whoami(principal)
+            finally:
+                session.close()
+    return WhoAmIResponse(
+        user_id=principal.user_id,
+        role=principal.role.value,
+        organization_id=principal.organization_id,
+    )

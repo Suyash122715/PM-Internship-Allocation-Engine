@@ -9,6 +9,22 @@ import type {
   StudentProfileUpsertRequest,
 } from '../types/api';
 import { getTrackedRunIds } from '../utils/runHistory';
+import {
+  ActivityIcon,
+  CheckCircleIcon,
+  FileAuditIcon,
+  GraduationCapIcon,
+  NetworkNodeIcon,
+  RefreshIcon,
+} from './ui/Icons';
+import {
+  EmptyState,
+  KpiCard,
+  Modal,
+  PageHeader,
+  ProgressStepper,
+  SkeletonGrid,
+} from './ui/Primitives';
 
 interface StudentWorkspaceProps {
   apiClient: PmisApiClient;
@@ -71,6 +87,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
   const [catalogProfileComplete, setCatalogProfileComplete] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogNotice, setCatalogNotice] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState('');
   const [onlyEligible, setOnlyEligible] = useState(false);
@@ -124,14 +141,14 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
     if (!session) return;
     setProfileLoading(true);
     setProfileError(null);
+    setProfileNotFound(false);
     try {
-      const res = await apiClient.getStudentProfile(session);
-      setProfile(res);
-      setProfileNotFound(false);
-      hydrateProfileForm(res);
+      const p = await apiClient.getStudentProfile(session);
+      setProfile(p);
+      hydrateProfileForm(p);
     } catch (err) {
-      setProfile(null);
       if (err instanceof ApiClientError && err.status === 404) {
+        setProfile(null);
         setProfileNotFound(true);
       } else if (err instanceof ApiClientError) {
         setProfileError(`${err.code}: ${err.message}`);
@@ -277,24 +294,23 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
   const addPreferenceToDraft = (item: StudentCatalogItemResponse) => {
     setPrefsError(null);
     setPrefsSuccess(null);
+    setCatalogNotice(null);
     if (item.is_eligible === false) {
       setPrefsError(`Ineligible choice '${item.internship_id}' cannot be added to ranked preferences.`);
       setSelectedInternship(null);
-      setActiveTab('preferences');
       return;
     }
     if (preferences.some((p) => p.internship_id === item.internship_id)) {
-      setPrefsError(`'${item.internship_id}' is already in your preference list.`);
+      setCatalogNotice(`'${item.title}' (${item.internship_id}) is already in your preference list.`);
       setSelectedInternship(null);
-      setActiveTab('preferences');
       return;
     }
     if (preferences.length >= 5) {
       setPrefsError('Maximum 5 ranked preferences allowed.');
       setSelectedInternship(null);
-      setActiveTab('preferences');
       return;
     }
+    const nextRank = preferences.length + 1;
     setPreferences((prev) => [
       ...prev,
       {
@@ -307,6 +323,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
         duration_months: item.duration_months,
       },
     ]);
+    setCatalogNotice(`Added '${item.title}' at Rank #${nextRank}. Review & save in Ranked Preferences when ready.`);
     setSelectedInternship(null);
     setActiveTab('preferences');
   };
@@ -480,143 +497,234 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
     }
   };
 
+  const isProfileComplete = Boolean(profile) && profile?.profile_completed !== false;
+  const offerPendingDecision =
+    Boolean(explanation?.is_matched) &&
+    (explanation?.offer_status == null || explanation?.offer_status === 'OFFERED');
+
   return (
     <div className="workspace-shell">
       <nav className="workspace-sidebar" aria-label="Student Navigation">
-        <div className="sidebar-section-title">Candidate Realm</div>
+        <div className="sidebar-section-title">Candidate Workspace</div>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'overview' ? 'active' : ''}`}
           onClick={() => setActiveTab('overview')}
         >
-          📊 Dashboard Overview
+          <ActivityIcon size={16} /> Dashboard Overview
         </button>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'profile' ? 'active' : ''}`}
           onClick={() => setActiveTab('profile')}
         >
-          👤 My Profile &amp; Eligibility
+          <GraduationCapIcon size={16} /> My Profile &amp; Eligibility
         </button>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'explore' ? 'active' : ''}`}
           onClick={() => setActiveTab('explore')}
         >
-          🔍 Explore Internships
+          <NetworkNodeIcon size={16} /> Explore Internships
         </button>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'preferences' ? 'active' : ''}`}
           onClick={() => setActiveTab('preferences')}
         >
-          ⭐ Ranked Preferences ({preferences.length}/5)
+          <CheckCircleIcon size={16} /> Ranked Preferences ({preferences.length}/5)
         </button>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'allocation' ? 'active' : ''}`}
           onClick={() => setActiveTab('allocation')}
         >
-          🏆 Allocation Outcome
+          <FileAuditIcon size={16} /> Allocation Outcome
         </button>
       </nav>
 
-      <main className="workspace-main">
+      <main className="workspace-main stack">
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h1 style={{ color: 'var(--navy)', margin: '0 0 0.25rem', fontSize: '1.65rem' }}>
-                  PMIS Student Workspace — {candidateId}
-                </h1>
-                <p className="muted" style={{ margin: 0 }}>
+          <div className="stack">
+            <PageHeader
+              title={`PMIS Student Workspace — ${candidateId}`}
+              badge={<span className="badge badge-eligible">LIVE API</span>}
+              subtitle={
+                <span>
                   Server-verified Candidate ID: <code>{candidateId}</code>
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-outline" onClick={() => setActiveTab('profile')}>
-                  {profile ? 'Edit Profile' : 'Complete Profile'}
-                </button>
-                <button type="button" className="btn btn-primary" onClick={() => setActiveTab('allocation')}>
-                  Allocation Outcome →
-                </button>
-              </div>
-            </div>
-
-            <div className="kpi-grid" style={{ marginTop: '1rem' }}>
-              <div className="kpi-card teal">
-                <div className="kpi-label">
-                  Student Profile <span className="badge badge-eligible">LIVE API</span>
+                </span>
+              }
+              actions={
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-outline" onClick={() => setActiveTab('profile')}>
+                    {profile ? 'Edit Profile' : 'Complete Profile'}
+                  </button>
+                  <button type="button" className="btn btn-primary" onClick={() => setActiveTab('allocation')}>
+                    Allocation Outcome →
+                  </button>
                 </div>
-                <div className="kpi-val">
-                  {profileLoading
+              }
+            />
+
+            {/* Plain-language Action Guidance */}
+            {!profileLoading && !isProfileComplete && (
+              <div className="alert alert-warning" role="note">
+                <span>
+                  <strong>Action required — Complete your profile:</strong> Save your statutory details
+                  (age, annual family income, education tier) in <strong>My Profile &amp; Eligibility</strong>{' '}
+                  so we can verify your eligibility and include you in allocation runs.
+                </span>
+                <button type="button" className="btn btn-small btn-primary" onClick={() => setActiveTab('profile')}>
+                  Complete your profile
+                </button>
+              </div>
+            )}
+
+            {offerPendingDecision && (
+              <div className="alert alert-success" role="status">
+                <span>
+                  <strong>Offer received — Action required:</strong> You have a live internship offer for{' '}
+                  <code>{explanation?.assigned_internship_id}</code>. Review your allocation details and
+                  respond before the deadline.
+                </span>
+                <button type="button" className="btn btn-small btn-primary" onClick={() => setActiveTab('allocation')}>
+                  Review Offer
+                </button>
+              </div>
+            )}
+
+            {/* Application Progress Stepper */}
+            <section className="panel stack">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <h3 style={{ margin: 0 }}>Application Progress</h3>
+                <span className="muted" style={{ margin: 0 }}>
+                  {offerPendingDecision
+                    ? 'Offer received'
+                    : isProfileComplete
+                      ? preferences.length > 0
+                        ? 'Waiting for allocation'
+                        : 'Your profile is ready'
+                      : 'Complete your profile'}
+                </span>
+              </div>
+              <ProgressStepper
+                steps={[
+                  {
+                    id: 'step-profile',
+                    label: isProfileComplete ? 'Your profile is ready' : 'Complete your profile',
+                    description: isProfileComplete
+                      ? 'Statutory & academic fields persisted'
+                      : 'Add age, income & education tier',
+                    state: isProfileComplete ? 'done' : 'active',
+                  },
+                  {
+                    id: 'step-elig',
+                    label: 'Statutory eligibility',
+                    description: profile
+                      ? profile.statutory_eligible
+                        ? 'Rules satisfied'
+                        : 'Check statutory failure reasons'
+                      : 'Evaluated after saving profile',
+                    state: profile?.statutory_eligible ? 'done' : isProfileComplete ? 'blocked' : 'pending',
+                  },
+                  {
+                    id: 'step-prefs',
+                    label: 'Ranked preferences',
+                    description:
+                      preferences.length > 0
+                        ? `${preferences.length}/5 choice(s) saved${lockedByRunId ? ' (Locked)' : ''}`
+                        : 'Rank up to 5 eligible internships',
+                    state: preferences.length > 0 ? 'done' : isProfileComplete ? 'active' : 'pending',
+                  },
+                  {
+                    id: 'step-offer',
+                    label: explanation?.is_matched ? 'Offer received' : 'Waiting for allocation',
+                    description: explanation?.is_matched
+                      ? `Status: ${explanation.offer_status ?? 'OFFERED'}`
+                      : 'Query a completed Run ID in Allocation Outcome',
+                    state: explanation?.offer_status === 'ACCEPTED'
+                      ? 'done'
+                      : explanation?.is_matched
+                        ? 'active'
+                        : 'pending',
+                  },
+                ]}
+              />
+            </section>
+
+            <div className="kpi-grid">
+              <KpiCard
+                tone={isProfileComplete ? 'success' : 'warning'}
+                label={<span>Student Profile <span className="badge badge-eligible">LIVE API</span></span>}
+                value={
+                  profileLoading
                     ? 'Loading...'
                     : profile
                       ? profile.profile_completed === false
                         ? 'Onboarding Needed'
                         : 'Saved'
-                      : 'Not Created'}
-                </div>
-                <div className="kpi-sub">
-                  {profile
+                      : 'Not Created'
+                }
+                meta={
+                  profile
                     ? profile.profile_completed === false
                       ? 'Complete statutory profile (age, family income, education) to enter allocations'
                       : profile.statutory_eligible
                         ? 'Statutory eligibility rules satisfied'
                         : `${profile.statutory_failure_reasons.length} statutory issue(s)`
-                    : 'Save profile to check statutory eligibility'}
-                </div>
-              </div>
+                    : 'Save profile to check statutory eligibility'
+                }
+              />
 
-              <div className="kpi-card amber">
-                <div className="kpi-label">
-                  Saved Preferences <span className="badge badge-eligible">LIVE API</span>
-                </div>
-                <div className="kpi-val">{prefsLoading ? 'Loading...' : `${preferences.length} / 5`}</div>
-                <div className="kpi-sub">Persisted in backend database</div>
-              </div>
+              <KpiCard
+                tone="warning"
+                label={<span>Saved Preferences <span className="badge badge-eligible">LIVE API</span></span>}
+                value={prefsLoading ? 'Loading...' : `${preferences.length} / 5`}
+                meta={lockedByRunId ? `Locked by snapshot ${lockedByRunId}` : 'Persisted in backend database'}
+              />
 
-              <div className="kpi-card">
-                <div className="kpi-label">
-                  Active Catalog <span className="badge badge-eligible">LIVE API</span>
-                </div>
-                <div className="kpi-val">{catalogLoading ? 'Loading...' : catalog.length}</div>
-                <div className="kpi-sub">Active openings returned by API</div>
-              </div>
+              <KpiCard
+                tone="blue"
+                label={<span>Active Catalog <span className="badge badge-eligible">LIVE API</span></span>}
+                value={catalogLoading ? 'Loading...' : catalog.length}
+                meta="Active openings returned by API"
+              />
 
-              <div className="kpi-card navy">
-                <div className="kpi-label">
-                  Allocation Outcome <span className="badge badge-eligible">LIVE API</span>
-                </div>
-                <div className="kpi-val">{explanation ? (explanation.is_matched ? 'Matched' : 'Unmatched') : 'Query Run ID'}</div>
-                <div className="kpi-sub">
-                  {explanation ? `Run: ${explanation.run_id.slice(0, 8)}...` : 'Open Allocation Outcome tab to fetch'}
-                </div>
-              </div>
+              <KpiCard
+                tone="navy"
+                label={<span>Allocation Outcome <span className="badge badge-eligible">LIVE API</span></span>}
+                value={explanation ? (explanation.is_matched ? 'Matched' : 'Unmatched') : 'Query Run ID'}
+                meta={explanation ? `Run: ${explanation.run_id.slice(0, 8)}...` : 'Open Allocation Outcome tab to fetch'}
+              />
             </div>
 
             <div className="alert alert-info" role="note">
-              <strong>Policy &amp; Scope Notice:</strong> Statutory eligibility (age 21–24, family income ≤ ₹8,00,000, education tier, non-government family employment, non-premier institution) is evaluated separately from advisory ML compatibility scores. Horizontal reservations (Women, PwD) remain deferred. No Aadhaar verification is connected.
+              <span>
+                <strong>Policy &amp; Scope Notice:</strong> Statutory eligibility (age 21–24, family income ≤
+                ₹8,00,000, education tier, non-government family employment, non-premier institution) is evaluated
+                separately from advisory ML compatibility scores. Horizontal reservations (Women, PwD) remain
+                deferred. No Aadhaar verification is connected.
+              </span>
             </div>
           </div>
         )}
 
         {/* TAB 2: PROFILE & STATUTORY ELIGIBILITY */}
         {activeTab === 'profile' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h2 style={{ color: 'var(--navy)', marginBottom: '0.25rem' }}>
-                  My Profile &amp; Statutory Eligibility <span className="badge badge-eligible">LIVE API</span>
-                </h2>
-                <p className="muted">
-                  Persisted via <code>GET / PUT /api/v1/students/me/profile</code>. Evaluated server-side by <code>EligibilityEngine</code>.
-                </p>
-              </div>
-            </div>
+          <div className="stack">
+            <PageHeader
+              title="My Profile & Statutory Eligibility"
+              badge={<span className="badge badge-eligible">LIVE API</span>}
+              subtitle={
+                <span>
+                  Persisted via <code>GET / PUT /api/v1/students/me/profile</code>. Evaluated server-side by{' '}
+                  <code>EligibilityEngine</code>.
+                </span>
+              }
+            />
 
-            {profileLoading && <div className="panel" aria-busy="true">Loading student profile...</div>}
+            {profileLoading && <SkeletonGrid count={2} />}
 
             {profileNotFound && !profileLoading && (
               <div className="alert alert-warning" role="note">
@@ -638,10 +746,12 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
 
             {profile && profile.profile_completed === false && (
               <div className="alert alert-warning" role="note">
-                <strong>Complete Your Onboarding Profile:</strong> Your registration details (
-                {profile.college_university || 'college'}, {profile.degree_name || 'degree'}) are
-                saved, but statutory eligibility fields (age, annual family income, education tier)
-                must be completed below before you can be included in live allocation runs.
+                <span>
+                  <strong>Complete Your Onboarding Profile:</strong> Your registration details (
+                  {profile.college_university || 'college'}, {profile.degree_name || 'degree'}) are
+                  saved, but statutory eligibility fields (age, annual family income, education tier)
+                  must be completed below before you can be included in live allocation runs.
+                </span>
               </div>
             )}
 
@@ -663,9 +773,9 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
               </div>
             )}
 
-            <div className="card" style={{ padding: '1.5rem' }}>
-              <form onSubmit={handleSaveProfile}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+            <div className="card">
+              <form onSubmit={handleSaveProfile} className="stack">
+                <div className="form-grid">
                   <div className="form-group">
                     <label className="label" htmlFor="prof-name">Full Name</label>
                     <input
@@ -801,7 +911,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                       type="text"
                       list="pmis-role-family-options"
                       className="input"
-                      placeholder="e.g. technology, it, data, bfSI, retail"
+                      placeholder="e.g. technology, it, data, bfsi, retail"
                       value={roleFamilyPreference}
                       onChange={(e) => setRoleFamilyPreference(e.target.value)}
                     />
@@ -825,7 +935,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                   <option value="healthcare" />
                 </datalist>
 
-                <div className="form-group" style={{ marginTop: '0.75rem' }}>
+                <div className="form-group">
                   <label className="label" htmlFor="prof-skills">Primary Skills (Comma-separated)</label>
                   <input
                     id="prof-skills"
@@ -837,20 +947,22 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                   />
                 </div>
 
-                <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', margin: '0.75rem 0 1.25rem' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+                  <label className="checkbox-option">
                     <input type="checkbox" checked={govtJob} onChange={(e) => setGovtJob(e.target.checked)} />
                     <span>Permanent govt employee in family (RULE-05 check)</span>
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                  <label className="checkbox-option">
                     <input type="checkbox" checked={willingRelocate} onChange={(e) => setWillingRelocate(e.target.checked)} />
                     <span>Willing to relocate</span>
                   </label>
                 </div>
 
-                <button type="submit" className="btn btn-primary" disabled={profileSaving}>
-                  {profileSaving ? 'Saving Profile...' : 'Save Student Profile'}
-                </button>
+                <div>
+                  <button type="submit" className="btn btn-primary" disabled={profileSaving}>
+                    {profileSaving ? 'Saving Profile...' : 'Save Student Profile'}
+                  </button>
+                </div>
               </form>
             </div>
           </div>
@@ -858,30 +970,33 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
 
         {/* TAB 3: EXPLORE INTERNSHIPS */}
         {activeTab === 'explore' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h2 style={{ color: 'var(--navy)', marginBottom: '0.25rem' }}>
-                  Explore Internship Catalog <span className="badge badge-eligible">LIVE API</span>
-                </h2>
-                <p className="muted">
-                  Loaded from <code>GET /api/v1/students/me/internships</code>. Statutory eligibility is computed server-side by <code>EligibilityEngine</code>.
-                </p>
-              </div>
-              <button type="button" className="btn btn-outline btn-small" onClick={() => void loadCatalog()} disabled={catalogLoading}>
-                {catalogLoading ? 'Refreshing...' : 'Refresh Catalog'}
-              </button>
-            </div>
+          <div className="stack">
+            <PageHeader
+              title="Explore Internship Catalog"
+              badge={<span className="badge badge-eligible">LIVE API</span>}
+              subtitle={
+                <span>
+                  Loaded from <code>GET /api/v1/students/me/internships</code>. Statutory eligibility is
+                  computed server-side by <code>EligibilityEngine</code>.
+                </span>
+              }
+              actions={
+                <button type="button" className="btn btn-outline btn-small" onClick={() => void loadCatalog()} disabled={catalogLoading}>
+                  <RefreshIcon size={14} />
+                  {catalogLoading ? 'Refreshing...' : 'Refresh Catalog'}
+                </button>
+              }
+            />
 
             {!catalogProfileComplete && !catalogLoading && (
-              <div className="alert alert-warning" style={{ marginBottom: '1rem' }}>
+              <div className="alert alert-warning">
                 Save your <strong>My Profile &amp; Eligibility</strong> details first so the server can evaluate your eligibility per listing.
               </div>
             )}
 
-            <div className="panel" style={{ marginBottom: '1.25rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem', alignItems: 'end' }}>
-                <div>
+            <div className="panel">
+              <div className="filter-bar">
+                <div className="field" style={{ flex: 1, minWidth: 190 }}>
                   <label className="label" htmlFor="search-input">Search Catalog</label>
                   <input
                     id="search-input"
@@ -892,7 +1007,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
-                <div>
+                <div className="field" style={{ minWidth: 160 }}>
                   <label className="label" htmlFor="state-filter">State Filter</label>
                   <input
                     id="state-filter"
@@ -903,16 +1018,14 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                     onChange={(e) => setStateFilter(e.target.value)}
                   />
                 </div>
-                <div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={onlyEligible}
-                      onChange={(e) => setOnlyEligible(e.target.checked)}
-                    />
-                    <span style={{ fontSize: '0.9rem' }}>Eligible Only</span>
-                  </label>
-                </div>
+                <label className="checkbox-option" style={{ paddingBottom: '0.5rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={onlyEligible}
+                    onChange={(e) => setOnlyEligible(e.target.checked)}
+                  />
+                  <span style={{ fontSize: '0.9rem' }}>Eligible Only</span>
+                </label>
                 <button type="button" className="btn btn-primary" onClick={() => void loadCatalog()} disabled={catalogLoading}>
                   Apply Filters
                 </button>
@@ -925,20 +1038,35 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
               </div>
             )}
 
-            {catalogLoading && <div className="panel" aria-busy="true">Loading internship catalog...</div>}
-
-            {!catalogLoading && !catalogError && catalog.length === 0 && (
-              <div className="panel empty-state">
-                <p>No active internships matched your filters in the database.</p>
+            {catalogNotice && (
+              <div className="alert alert-success" role="status" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <span>{catalogNotice}</span>
+                <button type="button" className="btn btn-small btn-outline" onClick={() => setActiveTab('preferences')}>
+                  Go to Ranked Preferences ({preferences.length}/5)
+                </button>
               </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {catalogLoading && <SkeletonGrid count={3} />}
+
+            {!catalogLoading && !catalogError && catalog.length === 0 && (
+              <EmptyState
+                icon={<NetworkNodeIcon size={20} />}
+                title="No active internships found"
+                description="No active internships matched your filters in the database."
+              />
+            )}
+
+            <div className="stack">
               {catalog.map((item) => (
-                <div key={item.internship_id} className="card" style={{ padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-                  <div style={{ flex: '1', minWidth: '260px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
-                      <h3 style={{ color: 'var(--navy)', margin: 0 }}>{item.title}</h3>
+                <div
+                  key={item.internship_id}
+                  className="card"
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}
+                >
+                  <div style={{ flex: 1, minWidth: 260 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+                      <h3 style={{ margin: 0 }}>{item.title}</h3>
                       {item.is_eligible === true && (
                         <span className="badge badge-eligible">✓ Statutorily Eligible</span>
                       )}
@@ -949,32 +1077,45 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                         <span className="badge badge-draft">Profile Required</span>
                       )}
                     </div>
-                    <div className="muted" style={{ fontSize: '0.875rem', marginBottom: '0.5rem' }}>
+                    <div className="muted" style={{ fontSize: '0.875rem', marginBottom: '0.6rem' }}>
                       {item.organization_name} • {item.is_remote ? 'Remote' : `${item.work_location_district || '—'}, ${item.work_location_state || '—'}`} • {item.total_openings} Opening(s) • <code>{item.internship_id}</code>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.8rem' }}>
+                    <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.8rem' }}>
                       <span className="badge badge-info">₹{item.monthly_stipend_inr.toLocaleString('en-IN')}/mo</span>
                       <span className="badge badge-info">{item.duration_months} Months</span>
                       <span className="badge badge-info">Min Tier: {item.min_education_tier}</span>
                       {item.required_skills.map((s) => (
-                        <span key={s} style={{ background: 'var(--bg)', padding: '2px 8px', borderRadius: '4px', border: '1px solid var(--border)' }}>
+                        <span key={s} className="badge badge-draft">
                           {s}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <div className="action-cell">
                     <button type="button" className="btn btn-outline btn-small" onClick={() => void handleOpenDetails(item)}>
                       Details
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-small"
-                      disabled={item.is_eligible === false}
-                      onClick={() => addPreferenceToDraft(item)}
-                    >
-                      {item.is_eligible === false ? 'Ineligible' : '+ Add to Preferences'}
-                    </button>
+                    {(() => {
+                      const addedIdx = preferences.findIndex((p) => p.internship_id === item.internship_id);
+                      const isAdded = addedIdx !== -1;
+                      const atLimit = !isAdded && preferences.length >= 5;
+                      return (
+                        <button
+                          type="button"
+                          className={`btn btn-small ${isAdded ? 'btn-secondary' : 'btn-primary'}`}
+                          disabled={item.is_eligible === false || isAdded || atLimit}
+                          onClick={() => addPreferenceToDraft(item)}
+                        >
+                          {item.is_eligible === false
+                            ? 'Ineligible'
+                            : isAdded
+                              ? `Added (Rank #${addedIdx + 1})`
+                              : atLimit
+                                ? 'Max 5 Reached'
+                                : '+ Add to Preferences'}
+                        </button>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}
@@ -984,44 +1125,52 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
 
         {/* TAB 4: RANKED PREFERENCES */}
         {activeTab === 'preferences' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h2 style={{ color: 'var(--navy)', margin: '0 0 0.25rem' }}>
-                  My Ranked Preferences (1 to 5) <span className="badge badge-eligible">LIVE API</span>
-                </h2>
-                <p className="muted" style={{ margin: 0 }}>
+          <div className="stack">
+            <PageHeader
+              title="My Ranked Preferences (1 to 5)"
+              badge={<span className="badge badge-eligible">LIVE API</span>}
+              subtitle={
+                <span>
                   Persisted via <code>GET / PUT /api/v1/students/me/preferences</code>. Maximum 5 eligible internships.
-                </p>
-              </div>
-            </div>
+                </span>
+              }
+            />
 
-            {prefsLoading && <div className="panel" aria-busy="true">Loading saved preferences...</div>}
+            {prefsLoading && <SkeletonGrid count={2} />}
 
             {lockedByRunId && (
-              <div className="alert alert-info" role="status" style={{ marginTop: '0.75rem' }}>
-                <strong>Preferences Locked:</strong> Your ranked preferences were committed into allocation snapshot{' '}
-                <code>{lockedByRunId}</code> and cannot be modified while that snapshot is active/completed.
+              <div className="alert alert-info" role="status">
+                <span>
+                  <strong>Preferences Locked:</strong> Your ranked preferences were committed into allocation snapshot{' '}
+                  <code>{lockedByRunId}</code> and cannot be modified while that snapshot is active/completed.
+                </span>
               </div>
             )}
 
             {prefsError && (
-              <div className="alert alert-danger" role="alert" style={{ marginTop: '0.75rem' }}>
+              <div className="alert alert-danger" role="alert">
                 {prefsError}
               </div>
             )}
 
             {prefsSuccess && (
-              <div className="alert alert-success" role="status" style={{ marginTop: '0.75rem' }}>
+              <div className="alert alert-success" role="status">
                 {prefsSuccess}
               </div>
             )}
 
-            <div style={{ marginTop: '1rem', marginBottom: '1.5rem' }}>
+            <div>
               {preferences.length === 0 ? (
-                <div className="empty-state">
-                  No preferences saved yet. Explore active internships to add up to 5 eligible choices.
-                </div>
+                <EmptyState
+                  icon={<CheckCircleIcon size={20} />}
+                  title="No ranked preferences saved yet"
+                  description="No preferences saved yet. Explore active internships to add up to 5 eligible choices."
+                  action={
+                    <button type="button" className="btn btn-primary" onClick={() => setActiveTab('explore')}>
+                      Explore Internships
+                    </button>
+                  }
+                />
               ) : (
                 preferences.map((item, index) => (
                   <div key={item.internship_id} className="rank-row">
@@ -1036,7 +1185,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                         <span>₹{item.monthly_stipend_inr.toLocaleString('en-IN')}/mo</span>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.35rem' }}>
+                    <div className="action-cell">
                       <button
                         type="button"
                         className="btn btn-outline btn-small"
@@ -1070,20 +1219,20 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
               )}
             </div>
 
-            <div className="panel" style={{ background: '#fff' }}>
-              <h4 style={{ color: 'var(--navy)', margin: '0 0 0.5rem' }}>Save Ranked Preferences</h4>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer', fontSize: '0.875rem' }}>
+            <div className="panel stack">
+              <h4 style={{ margin: 0 }}>Save Ranked Preferences</h4>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer', fontSize: '0.88rem' }}>
                 <input
                   type="checkbox"
                   checked={confirmCheckbox}
                   onChange={(e) => setConfirmCheckbox(e.target.checked)}
-                  style={{ marginTop: '3px' }}
+                  style={{ width: 'auto', marginTop: '3px' }}
                 />
                 <span>
                   I certify that these {preferences.length} choice(s) represent my ranked preferences. Statutory eligibility and vertical quotas govern matching; compatibility scores are advisory only.
                 </span>
               </label>
-              <div style={{ marginTop: '1.25rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -1107,18 +1256,17 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
 
         {/* TAB 5: LIVE ALLOCATION OUTCOME */}
         {activeTab === 'allocation' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h2 style={{ color: 'var(--navy)', margin: '0 0 0.25rem' }}>
-                  Allocation Outcome &amp; Explanation <span className="badge badge-eligible">LIVE BACKEND API</span>
-                </h2>
-                <p className="muted" style={{ margin: 0 }}>
+          <div className="stack">
+            <PageHeader
+              title="Allocation Outcome & Explanation"
+              badge={<span className="badge badge-eligible">LIVE BACKEND API</span>}
+              subtitle={
+                <span>
                   Queries your committed personal allocation via{' '}
                   <code>GET /api/v1/allocations/runs/&#123;run_id&#125;/candidates/{candidateId}/explanation</code>.
-                </p>
-              </div>
-            </div>
+                </span>
+              }
+            />
 
             <form
               className="panel inline-form"
@@ -1126,7 +1274,6 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                 e.preventDefault();
                 void fetchLiveAllocation(runId);
               }}
-              style={{ marginTop: '1rem' }}
             >
               <div className="field" style={{ flex: 1 }}>
                 <label htmlFor="student-run-id">Completed Allocation Run ID</label>
@@ -1155,23 +1302,27 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
               </div>
             )}
 
+            {expLoading && <SkeletonGrid count={2} />}
+
             {!expLoading && !expError && !explanation && (
-              <div className="panel empty-state">
-                <p>
-                  Enter a completed Run ID above to inspect your real committed allocation outcome for candidate{' '}
-                  <code>{candidateId}</code>.
-                </p>
-              </div>
+              <EmptyState
+                icon={<FileAuditIcon size={20} />}
+                title="Waiting for allocation lookup"
+                description={`Enter a completed Run ID above to inspect your real committed allocation outcome for candidate ${candidateId}.`}
+              />
             )}
 
             {explanation && (
-              <div className="card" style={{ borderLeft: `6px solid ${explanation.is_matched ? 'var(--teal)' : 'var(--warning)'}`, padding: '1.75rem' }}>
+              <div
+                className="card stack"
+                style={{ borderLeft: `5px solid ${explanation.is_matched ? 'var(--teal)' : 'var(--warning-accent)'}` }}
+              >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
                   <div>
-                    <span className={`badge ${explanation.is_matched ? 'badge-eligible' : 'badge-draft'}`} style={{ fontSize: '0.85rem', padding: '4px 10px' }}>
+                    <span className={`badge ${explanation.is_matched ? 'badge-eligible' : 'badge-draft'}`}>
                       {explanation.is_matched ? 'LIVE BACKEND RESULT: MATCHED' : 'LIVE BACKEND RESULT: UNMATCHED'}
                     </span>
-                    <h3 style={{ color: 'var(--navy)', margin: '0.75rem 0 0.25rem', fontSize: '1.35rem' }}>
+                    <h3 style={{ margin: '0.75rem 0 0.25rem', fontSize: '1.35rem' }}>
                       {explanation.assigned_internship_id ? `Internship: ${explanation.assigned_internship_id}` : 'No Internship Assigned'}
                     </h3>
                     {explanation.assigned_organization && (
@@ -1184,7 +1335,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase' }}>
+                    <div className="muted" style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase' }}>
                       Preference Matched
                     </div>
                     <div style={{ color: 'var(--teal)', fontSize: '1.75rem', fontWeight: 800 }}>
@@ -1193,31 +1344,32 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', margin: '1.5rem 0', padding: '1rem', background: 'var(--bg)', borderRadius: '6px' }}>
-                  <div>
-                    <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>QUOTA COMPARTMENT</span>
-                    <strong>{explanation.quota_compartment ?? '—'}</strong>
-                  </div>
-                  <div>
-                    <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>ADVISORY COMPATIBILITY SCORE</span>
-                    <strong>{explanation.compatibility_score != null ? `${explanation.compatibility_score.toFixed(1)} / 100 (Advisory)` : '—'}</strong>
-                  </div>
-                  <div>
-                    <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>HORIZONTAL QUOTAS (WOMEN / PWD)</span>
-                    <strong>Deferred / Not Operationalized</strong>
-                  </div>
+                <div className="card-grid">
+                  <KpiCard tone="navy" label="Quota Compartment" value={explanation.quota_compartment ?? '—'} />
+                  <KpiCard
+                    tone="blue"
+                    label="Advisory Compatibility Score"
+                    value={explanation.compatibility_score != null ? `${explanation.compatibility_score.toFixed(1)} / 100` : '—'}
+                    meta="Prediction only — not selection probability"
+                  />
+                  <KpiCard
+                    tone="warning"
+                    label="Horizontal Quotas (Women / PwD)"
+                    value="Deferred"
+                    meta="Not operationalized in current run scope"
+                  />
                 </div>
 
-                <div className="panel" style={{ background: '#fff' }}>
-                  <h4 style={{ color: 'var(--navy)', margin: '0 0 0.5rem' }}>Backend Allocation Explanation Narrative</h4>
+                <div className="panel" style={{ background: 'var(--surface-subtle)' }}>
+                  <h4 style={{ margin: '0 0 0.45rem' }}>Backend Allocation Explanation Narrative</h4>
                   <p className="narrative-text" style={{ margin: 0 }}>{explanation.narrative}</p>
                 </div>
 
                 {explanation.is_matched && (
-                  <div className="panel" style={{ marginTop: '1rem', background: '#fff' }}>
+                  <div className="panel stack" style={{ background: 'var(--surface-subtle)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
                       <div>
-                        <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>
+                        <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 700, display: 'block' }}>
                           OFFER LIFECYCLE STATUS
                         </span>
                         <strong data-testid="offer-status-value">
@@ -1260,19 +1412,19 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                     </div>
 
                     {offerActionError && (
-                      <div className="alert alert-danger" role="alert" style={{ marginTop: '0.75rem' }}>
+                      <div className="alert alert-danger" role="alert">
                         {offerActionError}
                       </div>
                     )}
 
                     {offerActionSuccess && (
-                      <div className="alert alert-success" role="status" style={{ marginTop: '0.75rem' }}>
+                      <div className="alert alert-success" role="status">
                         {offerActionSuccess}
                       </div>
                     )}
 
                     {(explanation.offer_status == null || explanation.offer_status === 'OFFERED') ? (
-                      <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           className="btn btn-primary"
@@ -1294,7 +1446,7 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                         </button>
                       </div>
                     ) : (
-                      <div className="muted" style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
+                      <div className="muted" style={{ fontSize: '0.85rem' }}>
                         This offer is in final/non-actionable state <code>{explanation.offer_status}</code>.
                         {explanation.offer_decision_reason ? ` Reason: ${explanation.offer_decision_reason}` : ''}
                       </div>
@@ -1307,78 +1459,77 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
         )}
       </main>
 
-      {declineConfirmOpen && explanation && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="decline-offer-title">
-          <div className="modal-card">
-            <h3 id="decline-offer-title" style={{ color: 'var(--navy)', marginTop: 0 }}>
-              Confirm Decline Offer
-            </h3>
-            <p>
-              Are you sure you want to decline internship <strong>{explanation.assigned_internship_id}</strong>? Declining
-              cannot be undone once recorded.
-            </p>
-            <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="label" htmlFor="decline-reason-input">
-                Optional Reason
-              </label>
-              <input
-                id="decline-reason-input"
-                type="text"
-                className="input"
-                placeholder="e.g., Accepted another opportunity"
-                value={declineReason}
-                onChange={(e) => setDeclineReason(e.target.value)}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={offerActionLoading}
-                onClick={() => setDeclineConfirmOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger"
-                disabled={offerActionLoading}
-                onClick={() => void handleConfirmDeclineOffer()}
-              >
-                {offerActionLoading ? 'Declining...' : 'Confirm Decline'}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={declineConfirmOpen && Boolean(explanation)}
+        titleId="decline-offer-title"
+        title="Confirm Decline Offer"
+        onClose={() => setDeclineConfirmOpen(false)}
+      >
+        <p style={{ marginTop: 0 }}>
+          Are you sure you want to decline internship <strong>{explanation?.assigned_internship_id}</strong>?
+          Declining cannot be undone once recorded.
+        </p>
+        <div className="form-group" style={{ marginBottom: '1rem' }}>
+          <label className="label" htmlFor="decline-reason-input">
+            Optional Reason
+          </label>
+          <input
+            id="decline-reason-input"
+            type="text"
+            className="input"
+            placeholder="e.g., Accepted another opportunity"
+            value={declineReason}
+            onChange={(e) => setDeclineReason(e.target.value)}
+          />
         </div>
-      )}
+        <div className="modal-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={offerActionLoading}
+            onClick={() => setDeclineConfirmOpen(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={offerActionLoading}
+            onClick={() => void handleConfirmDeclineOffer()}
+          >
+            {offerActionLoading ? 'Declining...' : 'Confirm Decline'}
+          </button>
+        </div>
+      </Modal>
 
-      {/* MODAL: INTERNSHIP DETAILS + STATUTORY ELIGIBILITY */}
-      {selectedInternship && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-          <div className="modal-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
-              <div>
-                <h3 id="modal-title" style={{ color: 'var(--navy)', margin: '0 0 0.25rem' }}>{selectedInternship.title}</h3>
-                <div className="muted">{selectedInternship.organization_name} • <code>{selectedInternship.internship_id}</code></div>
-              </div>
-              <button type="button" className="btn btn-outline btn-small" onClick={() => setSelectedInternship(null)}>
-                ✕
-              </button>
-            </div>
-
-            <p style={{ fontSize: '0.875rem', marginBottom: '0.75rem' }}>
+      <Modal
+        open={Boolean(selectedInternship)}
+        titleId="modal-title"
+        title={selectedInternship?.title ?? ''}
+        subtitle={
+          selectedInternship && (
+            <>
+              {selectedInternship.organization_name} • <code>{selectedInternship.internship_id}</code>
+            </>
+          )
+        }
+        onClose={() => setSelectedInternship(null)}
+      >
+        {selectedInternship && (
+          <div className="stack">
+            <p style={{ fontSize: '0.9rem', margin: 0 }}>
               {selectedInternship.description || 'No description provided.'}
             </p>
 
-            <div style={{ padding: '0.75rem 0', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', margin: '0.75rem 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.85rem' }}>
+            <div className="auth-grid-2" style={{ padding: '0.75rem 0', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', fontSize: '0.86rem' }}>
               <div><strong>Stipend:</strong> ₹{selectedInternship.monthly_stipend_inr.toLocaleString('en-IN')}/mo</div>
               <div><strong>Tenure:</strong> {selectedInternship.duration_months} Months</div>
               <div><strong>Openings:</strong> {selectedInternship.total_openings}</div>
               <div><strong>Min Education:</strong> {selectedInternship.min_education_tier}</div>
             </div>
 
-            <div style={{ marginBottom: '1rem' }}>
-              <h4 style={{ color: 'var(--navy)', margin: '0 0 0.35rem' }}>Statutory Eligibility Check</h4>
+            <div>
+              <h4 style={{ margin: '0 0 0.45rem' }}>Statutory Eligibility Check</h4>
               {pairEligLoading && <p className="muted">Evaluating via EligibilityEngine...</p>}
               {pairEligError && <div className="alert alert-danger">{pairEligError}</div>}
               {!profile && (
@@ -1406,18 +1557,31 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
               <button type="button" className="btn btn-secondary" onClick={() => setSelectedInternship(null)}>
                 Close
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={selectedInternship.is_eligible === false}
-                onClick={() => addPreferenceToDraft(selectedInternship)}
-              >
-                + Add to Preferences
-              </button>
+              {(() => {
+                const addedIdx = preferences.findIndex((p) => p.internship_id === selectedInternship.internship_id);
+                const isAdded = addedIdx !== -1;
+                const atLimit = !isAdded && preferences.length >= 5;
+                return (
+                  <button
+                    type="button"
+                    className={`btn ${isAdded ? 'btn-secondary' : 'btn-primary'}`}
+                    disabled={selectedInternship.is_eligible === false || isAdded || atLimit}
+                    onClick={() => addPreferenceToDraft(selectedInternship)}
+                  >
+                    {selectedInternship.is_eligible === false
+                      ? 'Ineligible'
+                      : isAdded
+                        ? `Added (Rank #${addedIdx + 1})`
+                        : atLimit
+                          ? 'Max 5 Reached'
+                          : '+ Add to Preferences'}
+                  </button>
+                );
+              })()}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

@@ -5,6 +5,8 @@ import type {
   AllocationValidationResponse,
   CandidateExplanationResponse,
 } from '../types/api';
+import { FileAuditIcon, ShieldCheckIcon } from './ui/Icons';
+import { EmptyState, KpiCard, PageHeader, SkeletonGrid } from './ui/Primitives';
 
 interface ValidationAndExplanationsViewProps {
   apiClient: PmisApiClient;
@@ -97,14 +99,11 @@ export function ValidationAndExplanationsView({
 
   return (
     <div className="stack">
-      <div className="section-header">
-        <div>
-          <h2>Validation &amp; Candidate Explanations</h2>
-          <p className="muted">
-            Inspect mathematical stability, vertical quota compliance, and authorized candidate narratives.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Validation & Candidate Explanations"
+        badge={<span className="badge badge-eligible">LIVE API</span>}
+        subtitle="Inspect mathematical stability, vertical quota compliance, and authorized candidate narratives."
+      />
 
       <div className="panel inline-form">
         <div className="field" style={{ flex: 1 }}>
@@ -130,8 +129,13 @@ export function ValidationAndExplanationsView({
       </div>
 
       {/* Validation Section */}
-      <section className="panel" aria-labelledby="validation-section-heading">
-        <h3 id="validation-section-heading">Matching &amp; Quota Validation Report</h3>
+      <section className="panel stack" aria-labelledby="validation-section-heading">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <ShieldCheckIcon size={18} />
+          <h3 id="validation-section-heading" style={{ margin: 0 }}>
+            Matching &amp; Quota Validation Report
+          </h3>
+        </div>
 
         {!canViewValidation ? (
           <div className="alert alert-info">
@@ -146,53 +150,58 @@ export function ValidationAndExplanationsView({
               </div>
             )}
 
+            {valLoading && <SkeletonGrid count={3} />}
+
             {!valLoading && !valError && !validation && (
-              <div className="empty-state">
-                <p>Enter a completed Run ID above to inspect validation metrics.</p>
-              </div>
+              <EmptyState
+                icon={<ShieldCheckIcon size={20} />}
+                title="No validation report loaded"
+                description="Enter a completed Run ID above to inspect validation metrics."
+              />
             )}
 
             {validation && (
               <div className="stack">
                 <div className="alert alert-warning" role="note">
-                  <strong>Statutory Reservation Scope:</strong>{' '}
-                  {validation.statutory_reservation_scope}
+                  <span>
+                    <strong>Statutory Reservation Scope:</strong>{' '}
+                    {validation.statutory_reservation_scope}
+                  </span>
                 </div>
 
                 <div className="card-grid">
-                  <div className="card">
-                    <div className="card-label">Overall Matching Validity</div>
-                    <div className="card-value">
+                  <KpiCard
+                    tone={validation.is_valid ? 'success' : 'warning'}
+                    label="Overall Matching Validity"
+                    value={
                       <span className={`badge ${validation.is_valid ? 'badge-success' : 'badge-danger'}`}>
                         {validation.is_valid ? 'VALID' : 'INVALID'}
                       </span>
-                    </div>
-                    <div className="card-meta">
-                      Run Stability Audit: {validation.is_stable ? '0 blocking pairs in this run (within enforced vertical scope)' : `${validation.blocking_pair_count} blocking pair(s)`}
-                    </div>
-                  </div>
+                    }
+                    meta={
+                      validation.is_stable
+                        ? '0 blocking pairs in this run (within enforced vertical scope)'
+                        : `${validation.blocking_pair_count} blocking pair(s)`
+                    }
+                  />
 
-                  <div className="card">
-                    <div className="card-label">Vertical Quota Check (GEN/SC/ST/OBC_NCL/EWS)</div>
-                    <div className="card-value">
+                  <KpiCard
+                    tone={validation.is_quota_compliant ? 'success' : 'warning'}
+                    label="Vertical Quota Check (GEN/SC/ST/OBC_NCL/EWS)"
+                    value={
                       <span className={`badge ${validation.is_quota_compliant ? 'badge-success' : 'badge-danger'}`}>
                         {validation.is_quota_compliant ? 'VERTICAL QUOTAS MET' : 'VIOLATIONS DETECTED'}
                       </span>
-                    </div>
-                    <div className="card-meta">
-                      Vertical Quota Violations: {validation.quota_violations_count}
-                    </div>
-                  </div>
+                    }
+                    meta={`Vertical Quota Violations: ${validation.quota_violations_count}`}
+                  />
 
-                  <div className="card">
-                    <div className="card-label">Horizontal Reservations (Women, PwD)</div>
-                    <div className="card-value">
-                      <span className="badge badge-warning">DEFERRED / NOT ENFORCED</span>
-                    </div>
-                    <div className="card-meta">
-                      Not operationalized in current engine scope; vertical compliance does not imply full statutory compliance.
-                    </div>
-                  </div>
+                  <KpiCard
+                    tone="warning"
+                    label="Horizontal Reservations (Women, PwD)"
+                    value={<span className="badge badge-warning">DEFERRED / NOT ENFORCED</span>}
+                    meta="Not operationalized in current engine scope; vertical compliance does not imply full statutory compliance."
+                  />
                 </div>
 
                 {validation.validation_details && (
@@ -208,8 +217,13 @@ export function ValidationAndExplanationsView({
       </section>
 
       {/* Explanations Section */}
-      <section className="panel" aria-labelledby="explanation-section-heading">
-        <h3 id="explanation-section-heading">Candidate Allocation Explanation</h3>
+      <section className="panel stack" aria-labelledby="explanation-section-heading">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <FileAuditIcon size={18} />
+          <h3 id="explanation-section-heading" style={{ margin: 0 }}>
+            Candidate Allocation Explanation
+          </h3>
+        </div>
 
         {!canViewExplanation ? (
           <div className="alert alert-info">
@@ -271,7 +285,8 @@ export function ValidationAndExplanationsView({
                   </div>
                   {explanation.compatibility_score != null && (
                     <div className="stat-chip">
-                      Advisory Compatibility: <strong>{explanation.compatibility_score.toFixed(1)}</strong> (prediction only, not selection probability)
+                      Advisory Compatibility: <strong>{explanation.compatibility_score.toFixed(1)}</strong>{' '}
+                      (prediction only, not selection probability)
                     </div>
                   )}
                 </div>

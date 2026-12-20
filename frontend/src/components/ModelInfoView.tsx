@@ -1,3 +1,6 @@
+import { CpuIcon } from './ui/Icons';
+import { KpiCard, PageHeader } from './ui/Primitives';
+
 export function ModelInfoView() {
   const shapFeatures = [
     { name: 'skill_overlap_ratio', label: 'Skill Overlap Ratio (Required vs Candidate Skills)', pct: 27.6, meanAbs: '8.54' },
@@ -12,62 +15,98 @@ export function ModelInfoView() {
   ];
 
   return (
-    <div className="panel" style={{ maxWidth: '1000px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '1.5rem' }}>
-        <span className="badge badge-info">Model Governance &amp; Evaluation Artifacts</span>
-        <h2 style={{ color: 'var(--navy)', margin: '0.5rem 0 0.25rem' }}>EXP-09 CatBoost Ranker &amp; SHAP Explainability</h2>
-        <p className="muted">
-          Static benchmark report for the deployed compatibility scoring artifact (<code>EXP-09-LLM-WEIGHT-025</code>).
-        </p>
+    <div className="stack">
+      <PageHeader
+        title="EXP-09 CatBoost Ranker & SHAP Explainability"
+        badge={<span className="badge badge-info">Model Governance &amp; Evaluation Artifacts</span>}
+        subtitle={
+          <span>
+            Static benchmark report for the deployed compatibility scoring artifact (
+            <code>EXP-09-LLM-WEIGHT-025</code>).
+          </span>
+        }
+      />
+
+      <div className="alert alert-warning" role="note">
+        <span>
+          <strong>Advisory Score &amp; Weak-Supervision Caveat:</strong> The ML model acts strictly as an
+          advisory compatibility predictor evaluating the 12 approved non-demographic features. It is{' '}
+          <strong>NOT</strong> a probability of selection, does <strong>NOT</strong> promise allocation,
+          and does <strong>NOT</strong> override statutory category reservations. Evaluation data consists
+          100% of weak-supervision labels (71.7% synthetic rubric + 28.3% LLM heuristic; 0% human ground
+          truth) and must not be claimed as real-world human accuracy.
+        </span>
       </div>
 
-      <div className="alert alert-warning" style={{ marginBottom: '1.5rem' }}>
-        <strong>Advisory Score &amp; Weak-Supervision Caveat:</strong> The ML model acts strictly as an advisory compatibility predictor evaluating the 12 approved non-demographic features. It is <strong>NOT</strong> a probability of selection, does <strong>NOT</strong> promise allocation, and does <strong>NOT</strong> override statutory category reservations. Evaluation data consists 100% of weak-supervision labels (71.7% synthetic rubric + 28.3% LLM heuristic; 0% human ground truth) and must not be claimed as real-world human accuracy.
+      <div className="card-grid">
+        <KpiCard
+          tone="navy"
+          label="Model Family"
+          icon={<CpuIcon size={17} />}
+          value="CatBoost Regressor"
+          meta="EXP-09 (w_LLM = 0.25) • 12 non-demographic features"
+        />
+        <KpiCard
+          tone="blue"
+          label="Holdout Metrics (N = 5,332)"
+          value="R²: 0.9592"
+          meta="RMSE: 3.8733 • Cand NDCG@5: 0.9933 (Synthetic/LLM)"
+        />
+        <KpiCard
+          tone="success"
+          label="Model & Preprocessor Integrity"
+          value="SHA-256 Verified"
+          meta="Protected canonical training splits & artifacts unchanged"
+        />
       </div>
 
-      <div className="card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
-        <h3 style={{ color: 'var(--navy)', marginBottom: '1rem' }}>Protected Artifact Integrity &amp; Holdout Test Metrics (N = 5,332)</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', fontSize: '0.875rem' }}>
+      <div className="card">
+        <h3 style={{ marginTop: 0, marginBottom: '0.9rem' }}>Protected Artifact Checksums</h3>
+        <div className="auth-grid-2" style={{ fontSize: '0.86rem' }}>
           <div>
-            <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>MODEL FAMILY</span>
-            <strong>CatBoost Regressor (EXP-09, w_LLM = 0.25)</strong>
-          </div>
-          <div>
-            <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>MODEL SHA-256 CHECKSUM</span>
-            <code style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
+            <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 700, display: 'block' }}>
+              MODEL SHA-256 CHECKSUM
+            </span>
+            <code style={{ wordBreak: 'break-all', display: 'inline-block', marginTop: '0.25rem' }}>
               f2f3c88ff920851dbe133a60b1a48ce50b1b40744d83666fe08396bd7f94cdb9
             </code>
           </div>
           <div>
-            <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>PREPROCESSOR SHA-256 CHECKSUM</span>
-            <code style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
+            <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 700, display: 'block' }}>
+              PREPROCESSOR SHA-256 CHECKSUM
+            </span>
+            <code style={{ wordBreak: 'break-all', display: 'inline-block', marginTop: '0.25rem' }}>
               00481da4905c7151cb3535bc24bbfa3e49b78f043667a6d9881d34597e4fd32c
             </code>
-          </div>
-          <div>
-            <span className="muted" style={{ fontSize: '0.75rem', fontWeight: 600, display: 'block' }}>HOLDOUT TEST METRICS (SYNTHETIC/LLM)</span>
-            <strong>RMSE: 3.8733 • R²: 0.9592 • Cand NDCG@5: 0.9933</strong>
           </div>
         </div>
       </div>
 
-      <div className="card" style={{ padding: '1.5rem' }}>
-        <h3 style={{ color: 'var(--navy)', marginBottom: '0.5rem' }}>SHAP Global Feature Importance (Offline M5.3 Audit)</h3>
-        <p className="muted" style={{ fontSize: '0.875rem', marginBottom: '1rem' }}>
-          Values below are offline global normalized importance shares from <code>experiments/explainability/M5_3/shap_global_importance.csv</code>. SHAP values measure model feature contributions, <strong>not</strong> causal proof or legal justification for selection. Demographic attributes (social category, gender, PwD, income) are excluded from the model input contract.
+      <div className="card">
+        <h3 style={{ marginTop: 0, marginBottom: '0.45rem' }}>
+          SHAP Global Feature Importance (Offline M5.3 Audit)
+        </h3>
+        <p className="muted" style={{ fontSize: '0.875rem', marginBottom: '1.15rem' }}>
+          Values below are offline global normalized importance shares from{' '}
+          <code>experiments/explainability/M5_3/shap_global_importance.csv</code>. SHAP values measure
+          model feature contributions, <strong>not</strong> causal proof or legal justification for
+          selection. Demographic attributes (social category, gender, PwD, income) are excluded from the
+          model input contract.
         </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
           {shapFeatures.map((feat) => (
             <div key={feat.name}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.86rem' }}>
                 <span>
                   <code>{feat.name}</code> — {feat.label}
                 </span>
-                <strong>{feat.pct.toFixed(1)}% (mean |SHAP| {feat.meanAbs})</strong>
+                <strong>
+                  {feat.pct.toFixed(1)}% (mean |SHAP| {feat.meanAbs})
+                </strong>
               </div>
               <div className="progress-bar-bg">
-                <div className="progress-bar-fill" style={{ width: `${feat.pct}%` }}></div>
+                <div className="progress-bar-fill" style={{ width: `${feat.pct}%` }} />
               </div>
             </div>
           ))}

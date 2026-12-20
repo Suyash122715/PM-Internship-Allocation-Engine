@@ -7,6 +7,15 @@ import type {
   InternshipListingResponse,
 } from '../types/api';
 import { getTrackedRunIds } from '../utils/runHistory';
+import {
+  ActivityIcon,
+  BuildingIcon,
+  FileAuditIcon,
+  NetworkNodeIcon,
+  RefreshIcon,
+  SlidersIcon,
+} from './ui/Icons';
+import { EmptyState, KpiCard, PageHeader, SkeletonGrid } from './ui/Primitives';
 
 interface CompanyWorkspaceProps {
   apiClient: PmisApiClient;
@@ -35,11 +44,14 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
   const { session } = useAuth();
   const [activeTab, setActiveTab] = useState<CompanyTab>('overview');
   const orgId = session?.organizationId;
+  const approvalStatus = session?.approvalStatus;
 
   // Company Listings CRUD state (GET / POST / PUT /api/v1/companies/me/internships)
   const [listings, setListings] = useState<InternshipListingResponse[]>([]);
   const [listingsLoading, setListingsLoading] = useState(false);
   const [listingsError, setListingsError] = useState<string | null>(null);
+  const [listingSearch, setListingSearch] = useState('');
+  const [listingStatusFilter, setListingStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
 
   // Create / Edit Internship form states
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -294,6 +306,20 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
   const activeCount = listings.filter((l) => l.is_active).length;
   const orgMatchedCount = liveResults ? liveResults.pagination.total_items : null;
 
+  const filteredListings = listings.filter((item) => {
+    const matchesStatus =
+      listingStatusFilter === 'ALL' ||
+      (listingStatusFilter === 'ACTIVE' && item.is_active) ||
+      (listingStatusFilter === 'INACTIVE' && !item.is_active);
+    const q = listingSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      item.title.toLowerCase().includes(q) ||
+      item.internship_id.toLowerCase().includes(q) ||
+      (item.role_family ?? '').toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
   return (
     <div className="workspace-shell">
       <nav className="workspace-sidebar" aria-label="Company Navigation">
@@ -303,14 +329,14 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
           className={`sidebar-link ${activeTab === 'overview' ? 'active' : ''}`}
           onClick={() => setActiveTab('overview')}
         >
-          📊 Dashboard Overview
+          <ActivityIcon size={16} /> Dashboard Overview
         </button>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'internships' ? 'active' : ''}`}
           onClick={() => setActiveTab('internships')}
         >
-          💼 My Internships ({listings.length})
+          <BuildingIcon size={16} /> My Internships ({listings.length})
         </button>
         <button
           type="button"
@@ -320,38 +346,38 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
             setActiveTab('create');
           }}
         >
-          ➕ {editingId ? 'Edit Internship' : 'Create Internship'}
+          <SlidersIcon size={16} /> {editingId ? 'Edit Internship' : 'Create Internship'}
         </button>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'candidates' ? 'active' : ''}`}
           onClick={() => setActiveTab('candidates')}
         >
-          👥 Allocated Candidates
+          <NetworkNodeIcon size={16} /> Allocated Candidates
         </button>
         <button
           type="button"
           className={`sidebar-link ${activeTab === 'vacancies' ? 'active' : ''}`}
           onClick={() => setActiveTab('vacancies')}
         >
-          📈 Vacancies &amp; Reports
+          <FileAuditIcon size={16} /> Vacancies &amp; Reports
         </button>
       </nav>
 
-      <main className="workspace-main">
-        {session?.approvalStatus === 'PENDING_APPROVAL' && (
-          <div className="alert alert-warning" role="alert" style={{ marginBottom: '1rem' }}>
+      <div className="workspace-main stack">
+        {approvalStatus === 'PENDING_APPROVAL' && (
+          <div className="alert alert-warning" role="alert">
             <div>
               <strong>Organization Pending Approval:</strong> Your company registration is in{' '}
               <code>PENDING_APPROVAL</code> status awaiting Scheme Administrator verification. You
-              can inspect your organization workspace, while creating or modifying internships
-              requires admin approval.
+              can inspect your organization workspace and prepare details, while publishing or modifying
+              internships requires admin approval first.
             </div>
           </div>
         )}
 
-        {session?.approvalStatus === 'REJECTED' && (
-          <div className="alert alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
+        {approvalStatus === 'REJECTED' && (
+          <div className="alert alert-danger" role="alert">
             <div>
               <strong>Organization Rejected:</strong> This organization registration has been
               rejected by a Scheme Administrator. Contact support or an administrator for review.
@@ -359,94 +385,45 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
           </div>
         )}
 
-        <div className="alert alert-info" role="note" style={{ marginBottom: '1rem' }}>
-          <div>
-            <strong>Employer Tenant Isolation:</strong> Organization scope is enforced server-side from your verified JWT (<code>{orgId || 'Missing'}</code>). All listing reads/writes and allocated candidate queries are strictly restricted to your organization.
-          </div>
+        <div className="alert alert-info" role="note">
+          <span>
+            <strong>Employer Tenant Isolation:</strong> Organization scope is enforced server-side from
+            your verified JWT (<code>{orgId || 'Missing'}</code>). All listing reads/writes and allocated
+            candidate queries are strictly restricted to your organization.
+          </span>
         </div>
 
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h1 style={{ color: 'var(--navy)', margin: '0 0 0.25rem', fontSize: '1.65rem' }}>
-                  Employer Allocation Dashboard
-                </h1>
-                <p className="muted" style={{ margin: 0 }}>
-                  Verified Organization ID: <code>{orgId || 'Unassigned'}</code>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  resetCreateForm();
-                  setActiveTab('create');
-                }}
-              >
-                + Create Internship
-              </button>
-            </div>
-
-            {listingsError && (
-              <div className="alert alert-danger" role="alert" style={{ marginTop: '1rem' }}>
-                {listingsError}
-              </div>
-            )}
-
-            <div className="kpi-grid" style={{ marginTop: '1rem' }}>
-              <div className="kpi-card">
-                <div className="kpi-label">
-                  Active Listings <span className="badge badge-eligible">LIVE API</span>
-                </div>
-                <div className="kpi-val">{listingsLoading ? 'Loading...' : activeCount}</div>
-                <div className="kpi-sub">Total saved listings: {listings.length}</div>
-              </div>
-
-              <div className="kpi-card teal">
-                <div className="kpi-label">
-                  Declared Openings <span className="badge badge-eligible">LIVE API</span>
-                </div>
-                <div className="kpi-val">{listingsLoading ? 'Loading...' : totalDeclaredOpenings}</div>
-                <div className="kpi-sub">Configured across organization listings</div>
-              </div>
-
-              <div className="kpi-card navy">
-                <div className="kpi-label">
-                  Org Allocated Candidates{' '}
-                  <span className={liveResults ? 'badge badge-eligible' : 'badge badge-draft'}>
-                    {liveResults ? 'LIVE API' : 'QUERY RUN'}
+          <div className="stack">
+            <PageHeader
+              title="Employer Allocation Dashboard"
+              badge={
+                approvalStatus ? (
+                  <span
+                    className={`badge ${
+                      approvalStatus === 'APPROVED'
+                        ? 'badge-eligible'
+                        : approvalStatus === 'REJECTED'
+                          ? 'badge-danger'
+                          : 'badge-warning'
+                    }`}
+                  >
+                    {approvalStatus}
                   </span>
-                </div>
-                <div className="kpi-val">{orgMatchedCount != null ? orgMatchedCount : '—'}</div>
-                <div className="kpi-sub">
-                  {liveResults ? `Run ${liveResults.run_id.slice(0, 8)}...` : 'Open Allocated Candidates tab to load a run'}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 2: MY INTERNSHIPS DIRECTORY */}
-        {activeTab === 'internships' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h2 style={{ color: 'var(--navy)', margin: '0 0 0.25rem' }}>
-                  My Organization Internships <span className="badge badge-eligible">LIVE API</span>
-                </h2>
-                <p className="muted" style={{ margin: 0 }}>
-                  Persisted listings owned by <code>{orgId || 'Unknown'}</code> via <code>GET /api/v1/companies/me/internships</code>.
-                </p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button type="button" className="btn btn-outline btn-small" onClick={() => void loadListings()} disabled={listingsLoading}>
-                  Refresh
-                </button>
+                ) : (
+                  <span className="badge badge-eligible">LIVE API</span>
+                )
+              }
+              subtitle={
+                <span>
+                  Verified Organization ID: <code>{orgId || 'Unassigned'}</code>
+                </span>
+              }
+              actions={
                 <button
                   type="button"
-                  className="btn btn-primary btn-small"
+                  className="btn btn-primary"
                   onClick={() => {
                     resetCreateForm();
                     setActiveTab('create');
@@ -454,25 +431,145 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                 >
                   + Create Internship
                 </button>
-              </div>
-            </div>
+              }
+            />
 
             {listingsError && (
-              <div className="alert alert-danger" role="alert" style={{ marginTop: '1rem' }}>
+              <div className="alert alert-danger" role="alert">
                 {listingsError}
               </div>
             )}
 
-            {listingsLoading && <div className="panel" aria-busy="true" style={{ marginTop: '1rem' }}>Loading organization internships...</div>}
+            <div className="kpi-grid">
+              <KpiCard
+                tone={approvalStatus === 'PENDING_APPROVAL' ? 'warning' : 'success'}
+                label="Organization Approval"
+                value={approvalStatus ?? 'VERIFIED'}
+                meta={
+                  approvalStatus === 'PENDING_APPROVAL'
+                    ? 'Awaiting Scheme Admin approval to publish internships'
+                    : 'Authorized to create & update organization internships'
+                }
+              />
 
-            {!listingsLoading && !listingsError && listings.length === 0 && (
-              <div className="panel empty-state" style={{ marginTop: '1rem' }}>
-                <p>No internship listings created yet for organization <code>{orgId}</code>.</p>
+              <KpiCard
+                tone="blue"
+                label={<span>Active Listings <span className="badge badge-eligible">LIVE API</span></span>}
+                value={listingsLoading ? 'Loading...' : activeCount}
+                meta={`Total saved listings: ${listings.length}`}
+              />
+
+              <KpiCard
+                tone="violet"
+                label={<span>Declared Openings <span className="badge badge-eligible">LIVE API</span></span>}
+                value={listingsLoading ? 'Loading...' : totalDeclaredOpenings}
+                meta="Configured across organization listings"
+              />
+
+              <KpiCard
+                tone="navy"
+                label={<span>Org Allocated Candidates <span className="badge badge-eligible">LIVE API</span></span>}
+                value={orgMatchedCount != null ? orgMatchedCount : '—'}
+                meta={liveResults ? `Run ${liveResults.run_id.slice(0, 8)}...` : 'Open Allocated Candidates tab to load a run'}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: MY INTERNSHIPS DIRECTORY */}
+        {activeTab === 'internships' && (
+          <div className="stack">
+            <PageHeader
+              title="My Organization Internships"
+              badge={<span className="badge badge-eligible">LIVE API</span>}
+              subtitle={
+                <span>
+                  Persisted listings owned by <code>{orgId || 'Unknown'}</code> via{' '}
+                  <code>GET /api/v1/companies/me/internships</code>.
+                </span>
+              }
+              actions={
+                <div className="action-cell">
+                  <button type="button" className="btn btn-outline btn-small" onClick={() => void loadListings()} disabled={listingsLoading}>
+                    <RefreshIcon size={14} /> Refresh
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small"
+                    onClick={() => {
+                      resetCreateForm();
+                      setActiveTab('create');
+                    }}
+                  >
+                    + Create Internship
+                  </button>
+                </div>
+              }
+            />
+
+            {listingsError && (
+              <div className="alert alert-danger" role="alert">
+                {listingsError}
               </div>
             )}
 
-            {!listingsLoading && listings.length > 0 && (
-              <div className="table-wrap" style={{ marginTop: '1rem' }}>
+            {listings.length > 0 && (
+              <div className="panel filter-bar">
+                <div className="field" style={{ flex: 1, minWidth: 200 }}>
+                  <label htmlFor="company-listing-search">Search Internships</label>
+                  <input
+                    id="company-listing-search"
+                    type="text"
+                    placeholder="Filter by title, listing ID, or role family..."
+                    value={listingSearch}
+                    onChange={(e) => setListingSearch(e.target.value)}
+                  />
+                </div>
+                <div className="field" style={{ minWidth: 160 }}>
+                  <label htmlFor="company-listing-status">Status</label>
+                  <select
+                    id="company-listing-status"
+                    value={listingStatusFilter}
+                    onChange={(e) => setListingStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')}
+                  >
+                    <option value="ALL">All Listings</option>
+                    <option value="ACTIVE">Active Only</option>
+                    <option value="INACTIVE">Inactive Only</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {listingsLoading && <SkeletonGrid count={3} />}
+
+            {!listingsLoading && !listingsError && filteredListings.length === 0 && (
+              <EmptyState
+                icon={<BuildingIcon size={20} />}
+                title={listings.length === 0 ? 'No internship listings yet' : 'No matching internship listings'}
+                description={
+                  listings.length === 0
+                    ? `No internship listings created yet for organization ${orgId || ''}.`
+                    : 'Try clearing or adjusting your search filter.'
+                }
+                action={
+                  listings.length === 0 ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => {
+                        resetCreateForm();
+                        setActiveTab('create');
+                      }}
+                    >
+                      + Create Internship
+                    </button>
+                  ) : undefined
+                }
+              />
+            )}
+
+            {!listingsLoading && filteredListings.length > 0 && (
+              <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
@@ -486,7 +583,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {listings.map((item) => (
+                    {filteredListings.map((item) => (
                       <tr key={item.internship_id}>
                         <td>
                           <strong>{item.title}</strong>
@@ -517,30 +614,38 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
 
         {/* TAB 3: CREATE / EDIT INTERNSHIP */}
         {activeTab === 'create' && (
-          <div style={{ maxWidth: '760px' }}>
-            <h2 style={{ color: 'var(--navy)', marginBottom: '0.25rem' }}>
-              {editingId ? `Edit Internship (${editingId})` : 'Create Internship Listing'}{' '}
-              <span className="badge badge-eligible">LIVE API</span>
-            </h2>
-            <p className="muted" style={{ marginBottom: '1.25rem' }}>
-              Saved via <code>{editingId ? `PUT /api/v1/companies/me/internships/${editingId}` : 'POST /api/v1/companies/me/internships'}</code>. Organization ownership is derived server-side.
-            </p>
+          <div className="stack" style={{ maxWidth: 820 }}>
+            <PageHeader
+              title={editingId ? `Edit Internship (${editingId})` : 'Create Internship Listing'}
+              badge={<span className="badge badge-eligible">LIVE API</span>}
+              subtitle={
+                <span>
+                  Saved via{' '}
+                  <code>
+                    {editingId
+                      ? `PUT /api/v1/companies/me/internships/${editingId}`
+                      : 'POST /api/v1/companies/me/internships'}
+                  </code>
+                  . Organization ownership is derived server-side.
+                </span>
+              }
+            />
 
             {formError && (
-              <div className="alert alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
+              <div className="alert alert-danger" role="alert">
                 {formError}
               </div>
             )}
 
             {formSuccess && (
-              <div className="alert alert-success" role="status" style={{ marginBottom: '1rem' }}>
+              <div className="alert alert-success" role="status">
                 {formSuccess}
               </div>
             )}
 
-            <div className="card" style={{ padding: '1.75rem' }}>
-              <form onSubmit={handleListingSubmit}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+            <div className="card">
+              <form onSubmit={handleListingSubmit} className="stack">
+                <div className="form-grid">
                   <div className="form-group">
                     <label className="label" htmlFor="comp-title">Internship Title</label>
                     <input
@@ -660,7 +765,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                   </div>
                 </div>
 
-                <div className="form-group" style={{ marginTop: '0.75rem' }}>
+                <div className="form-group">
                   <label className="label" htmlFor="comp-skills">Required Skills (Comma-separated)</label>
                   <input
                     id="comp-skills"
@@ -683,7 +788,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                   />
                 </div>
 
-                <fieldset className="field-group" style={{ marginTop: '1rem' }}>
+                <fieldset className="field-group">
                   <legend>Vertical Social Category Quotas (Sum ≤ Total Openings; Horizontal Reservations Deferred)</legend>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: '0.5rem' }}>
                     <div>
@@ -709,18 +814,18 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                   </div>
                 </fieldset>
 
-                <div style={{ display: 'flex', gap: '1.5rem', margin: '1rem 0' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+                  <label className="checkbox-option">
                     <input type="checkbox" checked={isRemote} onChange={(e) => setIsRemote(e.target.checked)} />
                     <span>Remote Internship</span>
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                  <label className="checkbox-option">
                     <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
                     <span>Active in Catalog</span>
                   </label>
                 </div>
 
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <button type="submit" className="btn btn-primary" disabled={formSaving}>
                     {formSaving ? 'Saving...' : editingId ? 'Update Internship' : 'Publish Internship'}
                   </button>
@@ -735,26 +840,27 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
 
         {/* TAB 4: LIVE ALLOCATED CANDIDATES */}
         {activeTab === 'candidates' && (
-          <div>
-            <div className="page-title-row">
-              <div>
-                <h2 style={{ color: 'var(--navy)', margin: '0 0 0.25rem' }}>
-                  Allocated Candidates Roster <span className="badge badge-eligible">LIVE BACKEND API</span>
-                </h2>
-                <p className="muted" style={{ margin: 0 }}>
+          <div className="stack">
+            <PageHeader
+              title="Allocated Candidates Roster"
+              badge={<span className="badge badge-eligible">LIVE BACKEND API</span>}
+              subtitle={
+                <span>
                   Live records scoped to organization <code>{orgId || 'Unknown'}</code> via{' '}
                   <code>GET /api/v1/allocations/runs/&#123;run_id&#125;/results</code>.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-outline btn-small"
-                disabled={!liveResults || liveResults.results.length === 0}
-                onClick={handleExportCsv}
-              >
-                Export Live Roster (CSV)
-              </button>
-            </div>
+                </span>
+              }
+              actions={
+                <button
+                  type="button"
+                  className="btn btn-outline btn-small"
+                  disabled={!liveResults || liveResults.results.length === 0}
+                  onClick={handleExportCsv}
+                >
+                  Export Live Roster (CSV)
+                </button>
+              }
+            />
 
             <form
               className="panel inline-form"
@@ -763,7 +869,6 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                 setPage(1);
                 void fetchLiveOrganizationResults(runId, 1);
               }}
-              style={{ marginTop: '1rem' }}
             >
               <div className="field" style={{ flex: 1 }}>
                 <label htmlFor="company-run-id">Live Allocation Run ID</label>
@@ -781,7 +886,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                   </span>
                 )}
               </div>
-              <div className="field" style={{ minWidth: '220px' }}>
+              <div className="field" style={{ minWidth: 220 }}>
                 <label htmlFor="company-listing-filter">Filter by Listing (Optional)</label>
                 <select
                   id="company-listing-filter"
@@ -807,76 +912,85 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
               </div>
             )}
 
+            {resultsLoading && <SkeletonGrid count={3} />}
+
             {!resultsLoading && !resultsError && !liveResults && (
-              <div className="panel empty-state" style={{ marginTop: '1rem' }}>
-                <p>Enter a completed Run ID above to inspect candidates allocated to <code>{orgId || 'your organization'}</code>.</p>
-              </div>
+              <EmptyState
+                icon={<NetworkNodeIcon size={20} />}
+                title="No run selected"
+                description={`Enter a completed Run ID above to inspect candidates allocated to ${orgId || 'your organization'}.`}
+              />
             )}
 
             {liveResults && (
-              <div className="panel" style={{ marginTop: '1rem' }}>
+              <div className="panel stack">
                 {liveResults.results.length === 0 ? (
-                  <div className="empty-state">
-                    <p>No candidates were allocated to organization <code>{orgId}</code> in run <code>{liveResults.run_id}</code>.</p>
-                  </div>
+                  <EmptyState
+                    title="No candidates allocated"
+                    description={`No candidates were allocated to organization ${orgId} in run ${liveResults.run_id}.`}
+                  />
                 ) : (
-                  <div className="table-wrap">
+                  <>
                     {liveResults.offer_summary && (
-                      <div className="alert alert-info" style={{ marginBottom: '0.75rem' }}>
-                        <strong>Organization Offer Lifecycle Summary:</strong>{' '}
-                        Offered: {liveResults.offer_summary.OFFERED ?? 0} • Accepted: {liveResults.offer_summary.ACCEPTED ?? 0} • Declined: {liveResults.offer_summary.DECLINED ?? 0} • Expired: {liveResults.offer_summary.EXPIRED ?? 0}
+                      <div className="alert alert-info">
+                        <span>
+                          <strong>Organization Offer Lifecycle Summary:</strong>{' '}
+                          Offered: {liveResults.offer_summary.OFFERED ?? 0} • Accepted: {liveResults.offer_summary.ACCEPTED ?? 0} • Declined: {liveResults.offer_summary.DECLINED ?? 0} • Expired: {liveResults.offer_summary.EXPIRED ?? 0}
+                        </span>
                       </div>
                     )}
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Candidate Ref ID</th>
-                          <th>Allocated Internship ID</th>
-                          <th>Quota Compartment</th>
-                          <th>Offer Status</th>
-                          <th>Compatibility (Advisory)</th>
-                          <th>Reassigned</th>
-                          <th>Allocated At</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {liveResults.results.map((item) => (
-                          <tr key={`${item.candidate_id}-${item.internship_id ?? 'none'}`}>
-                            <td><code>{item.candidate_id}</code></td>
-                            <td><code>{item.internship_id ?? '—'}</code></td>
-                            <td>{item.quota_compartment ?? '—'}</td>
-                            <td>
-                              <span
-                                className={`badge ${
-                                  item.offer_status === 'ACCEPTED'
-                                    ? 'badge-eligible'
-                                    : item.offer_status === 'DECLINED' ||
-                                      item.offer_status === 'EXPIRED' ||
-                                      item.offer_status === 'REPLACED'
-                                      ? 'badge-ineligible'
-                                      : 'badge-fit'
-                                }`}
-                              >
-                                {item.offer_status ?? 'OFFERED'}
-                              </span>
-                              <span className="badge badge-draft" style={{ marginLeft: '0.35rem' }}>
-                                Wave #{item.offer_wave_number ?? 1}
-                              </span>
-                            </td>
-                            <td>
-                              {item.compatibility_score != null ? (
-                                <span className="badge badge-fit">{item.compatibility_score.toFixed(1)} (Advisory)</span>
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-                            <td>{item.is_reassigned ? 'Yes' : 'No'}</td>
-                            <td>{item.allocated_at ? new Date(item.allocated_at).toLocaleString() : '—'}</td>
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Candidate Ref ID</th>
+                            <th>Allocated Internship ID</th>
+                            <th>Quota Compartment</th>
+                            <th>Offer Status</th>
+                            <th>Compatibility (Advisory)</th>
+                            <th>Reassigned</th>
+                            <th>Allocated At</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {liveResults.results.map((item) => (
+                            <tr key={`${item.candidate_id}-${item.internship_id ?? 'none'}`}>
+                              <td><code>{item.candidate_id}</code></td>
+                              <td><code>{item.internship_id ?? '—'}</code></td>
+                              <td>{item.quota_compartment ?? '—'}</td>
+                              <td>
+                                <span
+                                  className={`badge ${
+                                    item.offer_status === 'ACCEPTED'
+                                      ? 'badge-eligible'
+                                      : item.offer_status === 'DECLINED' ||
+                                        item.offer_status === 'EXPIRED' ||
+                                        item.offer_status === 'REPLACED'
+                                        ? 'badge-ineligible'
+                                        : 'badge-fit'
+                                  }`}
+                                >
+                                  {item.offer_status ?? 'OFFERED'}
+                                </span>
+                                <span className="badge badge-draft" style={{ marginLeft: '0.35rem' }}>
+                                  Wave #{item.offer_wave_number ?? 1}
+                                </span>
+                              </td>
+                              <td>
+                                {item.compatibility_score != null ? (
+                                  <span className="badge badge-fit">{item.compatibility_score.toFixed(1)} (Advisory)</span>
+                                ) : (
+                                  '—'
+                                )}
+                              </td>
+                              <td>{item.is_reassigned ? 'Yes' : 'No'}</td>
+                              <td>{item.allocated_at ? new Date(item.allocated_at).toLocaleString() : '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
 
                 <div className="pagination-bar">
@@ -909,42 +1023,58 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
 
         {/* TAB 5: VACANCIES & REPORTS */}
         {activeTab === 'vacancies' && (
-          <div>
-            <h2 style={{ color: 'var(--navy)', marginBottom: '0.25rem' }}>Vacancies &amp; Run Summary Reports</h2>
-            <p className="muted" style={{ marginBottom: '1.25rem' }}>
-              Displays declared openings and run-level vacancy statistics when a completed Run ID is loaded.
-            </p>
+          <div className="stack">
+            <PageHeader
+              title="Vacancies & Run Summary Reports"
+              subtitle="Displays declared openings and run-level vacancy statistics when a completed Run ID is loaded."
+            />
 
             <div className="kpi-grid">
-              <div className="kpi-card">
-                <div className="kpi-label">Organization Declared Openings</div>
-                <div className="kpi-val">{totalDeclaredOpenings}</div>
-                <div className="kpi-sub">{activeCount} active listing(s)</div>
-              </div>
-              <div className="kpi-card teal">
-                <div className="kpi-label">Run Matched Candidates</div>
-                <div className="kpi-val">{liveResults ? `${liveResults.matched_candidates} / ${liveResults.total_candidates}` : '—'}</div>
-                <div className="kpi-sub">{liveResults ? `Run: ${liveResults.run_id.slice(0, 8)}...` : 'Load a Run ID in Allocated Candidates'}</div>
-              </div>
-              <div className="kpi-card amber">
-                <div className="kpi-label">Run Vacant Seats (Global)</div>
-                <div className="kpi-val">{liveResults ? `${liveResults.vacant_seats} Seats` : '—'}</div>
-                <div className="kpi-sub">Total openings: {liveResults ? liveResults.total_openings : '—'}</div>
-              </div>
+              <KpiCard
+                tone="blue"
+                label="Organization Declared Openings"
+                value={totalDeclaredOpenings}
+                meta={`${activeCount} active listing(s)`}
+              />
+              <KpiCard
+                tone="success"
+                label="Run Matched Candidates"
+                value={liveResults ? `${liveResults.matched_candidates} / ${liveResults.total_candidates}` : '—'}
+                meta={liveResults ? `Run: ${liveResults.run_id.slice(0, 8)}...` : 'Load a Run ID in Allocated Candidates'}
+              />
+              <KpiCard
+                tone="warning"
+                label="Run Vacant Seats (Global)"
+                value={liveResults ? `${liveResults.vacant_seats} Seats` : '—'}
+                meta={`Total openings: ${liveResults ? liveResults.total_openings : '—'}`}
+              />
             </div>
 
-            <div className="panel" style={{ marginTop: '1.5rem' }}>
-              <span className="badge badge-simulated" style={{ marginBottom: '0.5rem' }}>
-                PLANNED FEATURE
-              </span>
-              <h4 style={{ color: 'var(--navy)', margin: '0 0 0.5rem' }}>Automated Reallocation &amp; Candidate Decline Handling</h4>
-              <p className="muted" style={{ fontSize: '0.875rem', margin: 0 }}>
-                Candidate offer acceptance/decline workflows and Case C replacement backfilling are excluded from this batch and remain planned future features.
-              </p>
-            </div>
+            {liveResults?.offer_summary ? (
+              <div className="card">
+                <h3 style={{ marginTop: 0 }}>Organization Offer Lifecycle Breakdown</h3>
+                <div className="stat-strip">
+                  <div className="stat-chip">Offered: <strong>{liveResults.offer_summary.OFFERED ?? 0}</strong></div>
+                  <div className="stat-chip">Accepted: <strong>{liveResults.offer_summary.ACCEPTED ?? 0}</strong></div>
+                  <div className="stat-chip">Declined: <strong>{liveResults.offer_summary.DECLINED ?? 0}</strong></div>
+                  <div className="stat-chip">Expired: <strong>{liveResults.offer_summary.EXPIRED ?? 0}</strong></div>
+                </div>
+              </div>
+            ) : (
+              <EmptyState
+                icon={<FileAuditIcon size={20} />}
+                title="Load a Run ID to view offer breakdown"
+                description="Open Allocated Candidates and load a completed Run ID to view offer lifecycle status counts for your organization."
+                action={
+                  <button type="button" className="btn btn-primary" onClick={() => setActiveTab('candidates')}>
+                    Go to Allocated Candidates
+                  </button>
+                }
+              />
+            )}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

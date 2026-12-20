@@ -397,8 +397,10 @@ describe('PMIS Batch 6 Integrated Frontend & Session Safety', () => {
     // Explore catalog & add second internship to preferences
     await user.click(screen.getByRole('button', { name: /explore internships/i }));
     await waitFor(() => expect(screen.getByText('Cloud Operations Intern')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /added \(rank #1\)/i })).toBeDisabled();
     const addButtons = screen.getAllByRole('button', { name: /\+ add to preferences/i });
-    await user.click(addButtons[1]);
+    expect(addButtons).toHaveLength(1);
+    await user.click(addButtons[0]);
 
     // Move newly added INT-LIVE-02 up to rank #1 and save to backend
     const moveUpButtons = screen.getAllByRole('button', { name: /move up/i });

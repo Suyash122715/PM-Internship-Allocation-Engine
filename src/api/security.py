@@ -206,7 +206,8 @@ def authenticate_user(
 
     # 1. X-API-Key authentication (constant-time)
     if x_api_key:
-        if expected_api_key and secrets.compare_digest(x_api_key, expected_api_key):
+        cleaned_api_key = x_api_key.strip()
+        if cleaned_api_key and expected_api_key and secrets.compare_digest(cleaned_api_key, expected_api_key):
             return UserPrincipal(
                 user_id="admin-service",
                 role=Role.SCHEME_ADMIN,

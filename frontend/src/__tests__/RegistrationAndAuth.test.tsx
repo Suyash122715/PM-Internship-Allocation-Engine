@@ -277,4 +277,110 @@ describe('PMIS Batch 12B.1 — Real Registration, Password Login & Approval UI',
     });
     expect(screen.getByRole('status')).toHaveTextContent(/approved acme robotics/i);
   });
+
+  it('renders flagship LandingView and routes cleanly to Student Registration, Company Registration, and Login', async () => {
+    const user = userEvent.setup();
+    render(
+      <AuthProvider>
+        <DashboardShell initialPublicPage="landing" apiClient={{} as unknown as PmisApiClient} />
+      </AuthProvider>,
+    );
+
+    expect(screen.getByText(/connecting india's talent/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^platform$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^how it works$/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /explore opportunities/i }));
+    expect(screen.getByText(/candidate account & profile registration/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /back to overview/i }));
+    await user.click(screen.getByRole('button', { name: /register as an organization/i }));
+    expect(screen.getByText(/organization & employer account registration/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+    expect(screen.getByText(/portal gateway sign in/i)).toBeInTheDocument();
+  });
+
+  it('supports student email/password login with visibility toggle and plain-language onboarding guidance', async () => {
+    const user = userEvent.setup();
+    const login = vi.fn().mockResolvedValue({
+      access_token: 'jwt-student-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      user_id: 'STU-ONBOARD-1',
+      email: 'student@example.edu.in',
+      full_name: 'Riya Kapoor',
+      role: 'APPLICANT',
+      organization_id: null,
+      approval_status: null,
+    });
+
+    const mockClient = {
+      login,
+      getStudentProfile: vi.fn().mockResolvedValue({
+        student_id: 'STU-ONBOARD-1',
+        full_name: 'Riya Kapoor',
+        age: null,
+        annual_family_income_inr: null,
+        govt_job_family_member: false,
+        highest_education_level: null,
+        institution_type: 'Normal',
+        degree_name: 'B.Tech',
+        social_category: 'GEN',
+        home_state: null,
+        home_district: null,
+        willing_to_relocate: true,
+        primary_skills: [],
+        experience_months: 0,
+        gpa_or_percentage: null,
+        profile_completed: false,
+        statutory_eligible: false,
+        statutory_failure_reasons: ['PROFILE_INCOMPLETE'],
+        updated_at: '2026-12-06T00:00:00Z',
+      }),
+      getStudentPreferences: vi.fn().mockResolvedValue({
+        student_id: 'STU-ONBOARD-1',
+        max_preferences: 5,
+        preferences: [],
+      }),
+      getStudentCatalog: vi.fn().mockResolvedValue({
+        profile_complete: false,
+        internships: [],
+        pagination: {
+          total_items: 0,
+          total_pages: 1,
+          current_page: 1,
+          page_size: 50,
+          has_next: false,
+          has_previous: false,
+        },
+      }),
+    } as unknown as PmisApiClient;
+
+    render(
+      <AuthProvider>
+        <DashboardShell apiClient={mockClient} />
+      </AuthProvider>,
+    );
+
+    await user.click(screen.getByRole('radio', { name: /email & password/i }));
+    await user.type(screen.getByLabelText(/email address/i), 'student@example.edu.in');
+    const pwdInput = screen.getByLabelText(/^password$/i) as HTMLInputElement;
+    await user.type(pwdInput, 'SecretPass1');
+    expect(pwdInput.type).toBe('password');
+
+    await user.click(screen.getByRole('button', { name: /toggle visibility/i }));
+    expect(pwdInput.type).toBe('text');
+
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => {
+      expect(login).toHaveBeenCalledWith({
+        email: 'student@example.edu.in',
+        password: 'SecretPass1',
+      });
+      expect(screen.getByText(/application progress/i)).toBeInTheDocument();
+      expect(screen.getByText(/action required — complete your profile/i)).toBeInTheDocument();
+    });
+  });
 });

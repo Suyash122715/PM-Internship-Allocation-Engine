@@ -113,8 +113,12 @@ class APIConfig:
         self.api_version = api_version
 
         # In production, require strong explicitly configured secrets
-        raw_admin_key = admin_api_key or os.getenv("PMIS_ADMIN_API_KEY")
-        raw_jwt_secret = jwt_secret_key or os.getenv("PMIS_JWT_SECRET")
+        raw_admin_key = admin_api_key if admin_api_key is not None else os.getenv("PMIS_ADMIN_API_KEY")
+        if raw_admin_key is not None:
+            raw_admin_key = raw_admin_key.strip() or None
+        raw_jwt_secret = jwt_secret_key if jwt_secret_key is not None else os.getenv("PMIS_JWT_SECRET")
+        if raw_jwt_secret is not None:
+            raw_jwt_secret = raw_jwt_secret.strip() or None
 
         if self.env == "production":
             if not raw_admin_key or raw_admin_key in KNOWN_INSECURE_SECRETS or len(raw_admin_key) < 32:

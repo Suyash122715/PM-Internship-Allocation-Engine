@@ -13,6 +13,7 @@ import { StudentWorkspace } from './components/StudentWorkspace';
 import { CompanyWorkspace } from './components/CompanyWorkspace';
 import { ModelInfoView } from './components/ModelInfoView';
 import { AuditLogsView } from './components/AuditLogsView';
+import { BrandMarkIcon } from './components/ui/Icons';
 import type { UserRole } from './types/api';
 
 export type DashboardTab =
@@ -29,6 +30,7 @@ export type PublicPage = 'login' | 'landing' | 'student-reg' | 'company-reg';
 
 interface DashboardShellProps {
   apiClient?: PmisApiClient;
+  initialPublicPage?: PublicPage;
 }
 
 function getAllowedTabsForRole(role: UserRole): DashboardTab[] {
@@ -48,9 +50,12 @@ function getDefaultTabForRole(role: UserRole): DashboardTab {
   return role === 'APPLICANT' ? 'student-workspace' : 'overview';
 }
 
-export function DashboardShell({ apiClient: injectedClient }: DashboardShellProps) {
+export function DashboardShell({
+  apiClient: injectedClient,
+  initialPublicPage = 'login',
+}: DashboardShellProps) {
   const { session, signOut, markSessionExpired } = useAuth();
-  const [publicPage, setPublicPage] = useState<PublicPage>('login');
+  const [publicPage, setPublicPage] = useState<PublicPage>(initialPublicPage);
   const [loginMode, setLoginMode] = useState<LoginMode>('api_key');
   const [prefilledEmail, setPrefilledEmail] = useState('');
   const [registrationNotice, setRegistrationNotice] = useState<string | null>(null);
@@ -63,6 +68,9 @@ export function DashboardShell({ apiClient: injectedClient }: DashboardShellProp
     if (session) {
       const allowed = getAllowedTabsForRole(session.role);
       setActiveTab((prev) => (allowed.includes(prev) ? prev : getDefaultTabForRole(session.role)));
+      setLoginMode('api_key');
+      setPrefilledEmail('');
+      setRegistrationNotice(null);
     } else {
       setSelectedRunId('');
     }
@@ -155,9 +163,9 @@ export function DashboardShell({ apiClient: injectedClient }: DashboardShellProp
 
       <header className="topbar">
         <div className="topbar-brand">
-          <span className="emblem-pill">PMIS ENGINE</span>
+          <BrandMarkIcon size={28} />
           <strong>PMIS Allocation Console</strong>
-          <span className="muted" style={{ fontSize: '0.8rem' }}>
+          <span className="topbar-api-chip">
             API: {getApiBaseUrl() || 'same-origin / proxy'}
           </span>
         </div>
@@ -167,7 +175,7 @@ export function DashboardShell({ apiClient: injectedClient }: DashboardShellProp
             {session.userId}
             {session.organizationId ? ` (${session.organizationId})` : ''}
           </span>
-          <button type="button" className="btn btn-small btn-secondary" onClick={signOut}>
+          <button type="button" className="btn btn-small topbar-signout" onClick={signOut}>
             Sign Out
           </button>
         </div>
@@ -286,10 +294,10 @@ export function DashboardShell({ apiClient: injectedClient }: DashboardShellProp
   );
 }
 
-export default function App() {
+export default function App({ initialPublicPage = 'login' }: { initialPublicPage?: PublicPage } = {}) {
   return (
     <AuthProvider>
-      <DashboardShell />
+      <DashboardShell initialPublicPage={initialPublicPage} />
     </AuthProvider>
   );
 }

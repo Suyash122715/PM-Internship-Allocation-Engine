@@ -1,3 +1,6 @@
+import { FileAuditIcon } from './ui/Icons';
+import { PageHeader } from './ui/Primitives';
+
 export function AuditLogsView() {
   const placeholderAuditEntries = [
     {
@@ -31,49 +34,61 @@ export function AuditLogsView() {
   ];
 
   return (
-    <div className="panel" style={{ maxWidth: '1000px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '1.25rem' }}>
-        <span className="badge badge-simulated">DEMO / PLACEHOLDER TELEMETRY • NO LIVE AUDIT LOG API</span>
-        <h2 style={{ color: 'var(--navy)', margin: '0.5rem 0 0.25rem' }}>System Audit Logs (Placeholder View)</h2>
-        <p className="muted">
-          Illustrative telemetry preview for fencing sequence and worker lifecycle events.
-        </p>
+    <div className="stack">
+      <PageHeader
+        title="System Audit Logs (Placeholder View)"
+        badge={<span className="badge badge-simulated">DEMO / PLACEHOLDER TELEMETRY • NO LIVE AUDIT LOG API</span>}
+        subtitle="Illustrative telemetry preview for fencing sequence and worker lifecycle events."
+      />
+
+      <div className="alert alert-warning" role="note">
+        <span>
+          <strong>Backend Contract Gap:</strong> The FastAPI backend does not currently expose a live
+          audit-log query endpoint (e.g. <code>GET /api/v1/audit/logs</code>). Rows below are{' '}
+          <strong>DEMO DATA</strong> placeholders. For live run status and validation reports, use{' '}
+          <strong>Overview</strong> and <strong>Validation &amp; Explanations</strong>.
+        </span>
       </div>
 
-      <div className="alert alert-warning" role="note" style={{ marginBottom: '1.25rem' }}>
-        <strong>Backend Contract Gap:</strong> The FastAPI backend does not currently expose a live audit-log query endpoint (e.g. <code>GET /api/v1/audit/logs</code>). Rows below are <strong>DEMO DATA</strong> placeholders. For live run status and validation reports, use <strong>Overview</strong> and <strong>Validation &amp; Explanations</strong>.
-      </div>
+      <section className="card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.9rem' }}>
+          <FileAuditIcon size={18} />
+          <h3 style={{ margin: 0 }}>Illustrative Event Stream</h3>
+        </div>
 
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Sample Marker</th>
-              <th>Audit Event Type</th>
-              <th>Sample Token</th>
-              <th>Component</th>
-              <th>Illustrative Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            {placeholderAuditEntries.map((entry, idx) => (
-              <tr key={idx}>
-                <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}><code>{entry.time}</code></td>
-                <td>
-                  <span className="badge badge-draft">{entry.event}</span>
-                </td>
-                <td>
-                  <code>{entry.token}</code>
-                </td>
-                <td>
-                  <strong>{entry.operator}</strong>
-                </td>
-                <td style={{ fontSize: '0.85rem' }}>{entry.details}</td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sample Marker</th>
+                <th>Audit Event Type</th>
+                <th>Sample Token</th>
+                <th>Component</th>
+                <th>Illustrative Description</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {placeholderAuditEntries.map((entry, idx) => (
+                <tr key={idx}>
+                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                    <code>{entry.time}</code>
+                  </td>
+                  <td>
+                    <span className="badge badge-draft">{entry.event}</span>
+                  </td>
+                  <td>
+                    <code>{entry.token}</code>
+                  </td>
+                  <td>
+                    <strong>{entry.operator}</strong>
+                  </td>
+                  <td style={{ fontSize: '0.85rem' }}>{entry.details}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

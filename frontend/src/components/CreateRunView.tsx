@@ -8,6 +8,8 @@ import type {
 } from '../types/api';
 import { addTrackedRunId } from '../utils/runHistory';
 import { buildSyntheticDemoSubmitPayload } from '../utils/syntheticDemo';
+import { SlidersIcon } from './ui/Icons';
+import { Modal, PageHeader } from './ui/Primitives';
 
 interface CreateRunViewProps {
   apiClient: PmisApiClient;
@@ -262,8 +264,8 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
 
   if (!isAdmin) {
     return (
-      <section className="panel">
-        <h2>Create Allocation Run</h2>
+      <section className="panel stack">
+        <PageHeader title="Create Allocation Run" />
         <div className="alert alert-warning" role="alert">
           Only <strong>SCHEME_ADMIN</strong> principals are authorized to submit new allocation runs
           (current role: <code>{session?.role}</code>).
@@ -274,22 +276,29 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
 
   return (
     <div className="stack">
-      <div className="section-header">
-        <div>
-          <h2>Create Allocation Run</h2>
-          <p className="muted">
-            Submit an immutable allocation snapshot to the backend queue using <code>POST /api/v1/allocations/runs</code>.
-          </p>
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={handleLoadSyntheticDemo}>
-          Load Synthetic Demo Payload
-        </button>
-      </div>
+      <PageHeader
+        title="Create Allocation Run"
+        badge={<span className="badge badge-info">SCHEME_ADMIN</span>}
+        subtitle={
+          <span>
+            Submit an immutable allocation snapshot to the backend queue using{' '}
+            <code>POST /api/v1/allocations/runs</code>.
+          </span>
+        }
+        actions={
+          <button type="button" className="btn btn-secondary" onClick={handleLoadSyntheticDemo}>
+            <SlidersIcon size={15} />
+            Load Synthetic Demo Payload
+          </button>
+        }
+      />
 
       <div className="alert alert-info">
-        <strong>Synthetic Demo &amp; Engine Policy Notice:</strong> When using the demo preset, all records use{' '}
-        <code>DEMO-SYNTHETIC-*</code> identifiers. Objective weight fields satisfy the backend{' '}
-        <code>AllocationRunSubmitRequest</code> schema (sum = 1.0); inside the allocation engine, candidate preference rank never alters employer priority (<code>w_pref = 0</code>) to preserve strategy-proof Deferred Acceptance, and horizontal reservations (Women, PwD) remain deferred.
+        <span>
+          <strong>Synthetic Demo &amp; Engine Policy Notice:</strong> When using the demo preset, all records use{' '}
+          <code>DEMO-SYNTHETIC-*</code> identifiers. Objective weight fields satisfy the backend{' '}
+          <code>AllocationRunSubmitRequest</code> schema (sum = 1.0); inside the allocation engine, candidate preference rank never alters employer priority (<code>w_pref = 0</code>) to preserve strategy-proof Deferred Acceptance, and horizontal reservations (Women, PwD) remain deferred.
+        </span>
       </div>
 
       {validationError && (
@@ -308,9 +317,10 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
         <section className="panel panel-highlight" aria-live="polite">
           <div className="section-header">
             <div>
-              <h3>Run Accepted (202 Accepted)</h3>
+              <h3 style={{ margin: 0 }}>Run Accepted (202 Accepted)</h3>
               <p className="muted">
-                Run ID: <code>{submission.run_id}</code> • Idempotency Key: <code>{submission.idempotency_key ?? idempotencyKey}</code>
+                Run ID: <code>{submission.run_id}</code> • Idempotency Key:{' '}
+                <code>{submission.idempotency_key ?? idempotencyKey}</code>
               </p>
             </div>
             <button type="button" className="btn btn-small btn-secondary" onClick={handleStartNewDraft}>
@@ -319,13 +329,13 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
           </div>
 
           {pollError && (
-            <div className="alert alert-warning" role="alert">
+            <div className="alert alert-warning" role="alert" style={{ marginTop: '0.75rem' }}>
               {pollError}
             </div>
           )}
 
           {liveStatus && (
-            <div className="status-box">
+            <div className="status-box" style={{ marginTop: '0.75rem' }}>
               <div>
                 <strong>Current Status:</strong>{' '}
                 <span className={`badge status-${liveStatus.status.toLowerCase()}`}>
@@ -334,6 +344,9 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
                 ({liveStatus.progress_percent}%) • Mode:{' '}
                 <code>{liveStatus.dereservation_mode ?? submission.dereservation_mode ?? dereservationMode}</code>{' '}
                 (Case B {(liveStatus.enable_case_b_dereservation ?? submission.enable_case_b_dereservation ?? enableCaseBDereservation) ? 'Enabled' : 'Disabled'})
+              </div>
+              <div className="progress-bar-bg">
+                <div className="progress-bar-fill" style={{ width: `${liveStatus.progress_percent}%` }} />
               </div>
               {liveStatus.error_message && (
                 <div className="alert alert-danger">{liveStatus.error_message}</div>
@@ -535,33 +548,33 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
         </div>
       </form>
 
-      {confirmOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
-          <div className="modal-card">
-            <h3 id="confirm-dialog-title">Confirm Allocation Run Submission</h3>
-            <p>
-              You are about to queue an immutable allocation snapshot for scenario{' '}
-              <strong>{scenarioId}</strong> using mode <code>{dereservationMode}</code>.
-            </p>
-            <p className="muted">
-              Idempotency-Key <code>{idempotencyKey}</code> prevents duplicate runs if retried.
-            </p>
-            <div className="modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => setConfirmOpen(false)}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void handleConfirmSubmit()}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? 'Submitting...' : 'Confirm & Submit'}
-              </button>
-            </div>
-          </div>
+      <Modal
+        open={confirmOpen}
+        titleId="confirm-dialog-title"
+        title="Confirm Allocation Run Submission"
+        onClose={() => setConfirmOpen(false)}
+      >
+        <p style={{ marginTop: 0 }}>
+          You are about to queue an immutable allocation snapshot for scenario{' '}
+          <strong>{scenarioId}</strong> using mode <code>{dereservationMode}</code>.
+        </p>
+        <p className="muted">
+          Idempotency-Key <code>{idempotencyKey}</code> prevents duplicate runs if retried.
+        </p>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-secondary" onClick={() => setConfirmOpen(false)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => void handleConfirmSubmit()}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Submitting...' : 'Confirm & Submit'}
+          </button>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

@@ -8,6 +8,8 @@ import type {
   ReadinessResponse,
 } from '../types/api';
 import { addTrackedRunId, clearTrackedRunIds, getTrackedRunIds } from '../utils/runHistory';
+import { ActivityIcon, BuildingIcon, CheckCircleIcon, RefreshIcon, ShieldCheckIcon } from './ui/Icons';
+import { EmptyState, KpiCard, Modal, SkeletonGrid } from './ui/Primitives';
 
 interface OverviewViewProps {
   apiClient: PmisApiClient;
@@ -24,11 +26,16 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const [companies, setCompanies] = useState<OrganizationSummaryResponse[]>([]);
   const [companiesLoading, setCompaniesLoading] = useState(false);
   const [companiesError, setCompaniesError] = useState<string | null>(null);
   const [companyActionId, setCompanyActionId] = useState<string | null>(null);
   const [companyActionNotice, setCompanyActionNotice] = useState<string | null>(null);
+  const [companyStatusFilter, setCompanyStatusFilter] = useState<string>('ALL');
+  const [companySearch, setCompanySearch] = useState<string>('');
+  const [rejectTarget, setRejectTarget] = useState<OrganizationSummaryResponse | null>(null);
+  const [rejectReason, setRejectReason] = useState<string>('');
 
   const loadDashboard = useCallback(async () => {
     if (!session) return;
@@ -153,21 +160,24 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
     }
   };
 
-  const handleRejectCompany = async (organizationId: string) => {
+  const handleRejectCompany = async (organizationId: string, reasonText: string) => {
     if (!session || typeof apiClient.rejectCompany !== 'function') return;
     setCompanyActionId(organizationId);
     setCompaniesError(null);
     setCompanyActionNotice(null);
     try {
+      const reason = reasonText.trim() || 'Rejected during admin verification review.';
       const updated = await apiClient.rejectCompany(
         organizationId,
-        { reason: 'Rejected during admin verification review.' },
+        { reason },
         session,
       );
       setCompanies((prev) =>
         prev.map((org) => (org.organization_id === organizationId ? updated : org)),
       );
       setCompanyActionNotice(`Rejected ${updated.company_name} (${updated.organization_id}).`);
+      setRejectTarget(null);
+      setRejectReason('');
     } catch (err) {
       if (err instanceof ApiClientError) {
         setCompaniesError(`${err.code}: ${err.message}`);
@@ -187,11 +197,31 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
     failed: runs.filter((r) => r.status === 'FAILED').length,
   };
 
+  const pendingCompaniesCount = companies.filter((c) => c.approval_status === 'PENDING_APPROVAL').length;
+  const filteredCompanies = companies.filter((org) => {
+    const matchesStatus =
+      companyStatusFilter === 'ALL' || org.approval_status === companyStatusFilter;
+    const q = companySearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      org.company_name.toLowerCase().includes(q) ||
+      org.official_email.toLowerCase().includes(q) ||
+      org.industry.toLowerCase().includes(q) ||
+      org.organization_id.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
   if (loading && !health) {
     return (
-      <section className="panel" aria-busy="true">
-        <p>Loading system health and tracked allocation runs...</p>
-      </section>
+      <div className="stack" aria-busy="true">
+        <div className="section-header">
+          <div>
+            <h2>System Overview</h2>
+            <p className="muted">Loading system health, readiness, and session telemetry...</p>
+          </div>
+        </div>
+        <SkeletonGrid count={3} />
+      </div>
     );
   }
 
@@ -200,9 +230,10 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
       <div className="section-header">
         <div>
           <h2>System Overview</h2>
-          <p className="muted">Live API liveness, database readiness, and session-tracked allocation runs.</p>
+          <p className="muted">Live API liveness, database readiness, company approvals, and session-tracked allocation runs.</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => void loadDashboard()} disabled={loading}>
+          <RefreshIcon size={15} />
           {loading ? 'Refreshing...' : 'Refresh'}
         </button>
       </div>
@@ -218,53 +249,62 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
 
       {/* Health & Readiness Cards */}
       <div className="card-grid">
-        <div className="card">
-          <div className="card-label">API Liveness (<code>/health</code>)</div>
-          <div className="card-value">
+        <KpiCard
+          tone="success"
+          label={<span>API Liveness (<code>/health</code>)</span>}
+          icon={<ActivityIcon size={17} />}
+          value={
             <span className={`badge ${health?.status === 'HEALTHY' ? 'badge-success' : 'badge-warning'}`}>
               {health?.status ?? 'UNKNOWN'}
             </span>
-          </div>
-          <div className="card-meta">
-            DB Connected: {health?.database_connected ? 'Yes' : 'No'} • Dialect: {health?.dialect ?? 'n/a'} • v{health?.version ?? '—'}
-          </div>
-        </div>
+          }
+          meta={`DB Connected: ${health?.database_connected ? 'Yes' : 'No'} • Dialect: ${health?.dialect ?? 'n/a'} • v${health?.version ?? '—'}`}
+        />
 
-        <div className="card">
-          <div className="card-label">Service Readiness (<code>/ready</code>)</div>
-          <div className="card-value">
+        <KpiCard
+          tone="blue"
+          label={<span>Service Readiness (<code>/ready</code>)</span>}
+          icon={<CheckCircleIcon size={17} />}
+          value={
             <span className={`badge ${readiness?.ready ? 'badge-success' : 'badge-danger'}`}>
               {readiness?.ready ? 'READY' : 'NOT READY'}
             </span>
-          </div>
-          <div className="card-meta">
-            Schema OK: {readiness?.components?.database?.schema_ok ? 'Yes' : 'No'}
-            {readiness?.reason ? ` • ${readiness.reason}` : ''}
-          </div>
-        </div>
+          }
+          meta={`Schema OK: ${readiness?.components?.database?.schema_ok ? 'Yes' : 'No'}${readiness?.reason ? ` • ${readiness.reason}` : ''}`}
+        />
 
-        <div className="card">
-          <div className="card-label">Outbox Queue</div>
-          <div className="card-value">
-            {readiness?.components?.outbox_queue?.pending_events ?? '—'} pending
-          </div>
-          <div className="card-meta">
-            Status: {readiness?.components.outbox_queue.status ?? 'UNKNOWN'}
-            {readiness?.components.outbox_queue.oldest_pending_seconds != null
+        <KpiCard
+          tone="violet"
+          label="Outbox Queue"
+          icon={<ShieldCheckIcon size={17} />}
+          value={`${readiness?.components?.outbox_queue?.pending_events ?? '—'} pending`}
+          meta={
+            `Status: ${readiness?.components.outbox_queue.status ?? 'UNKNOWN'}` +
+            (readiness?.components.outbox_queue.oldest_pending_seconds != null
               ? ` • Oldest: ${readiness.components.outbox_queue.oldest_pending_seconds}s`
-              : ''}
-          </div>
-        </div>
+              : '')
+          }
+        />
+
+        {session?.role === 'SCHEME_ADMIN' &&
+          typeof apiClient.listRegisteredCompanies === 'function' && (
+            <KpiCard
+              tone={pendingCompaniesCount > 0 ? 'warning' : 'navy'}
+              label="Registered Companies"
+              icon={<BuildingIcon size={17} />}
+              value={companiesLoading ? '...' : `${companies.length} total`}
+              meta={`${pendingCompaniesCount} pending admin approval`}
+            />
+          )}
       </div>
 
       {/* Session-Tracked Run Status Counts */}
       <section className="panel" aria-labelledby="tracked-runs-heading">
         <div className="section-header">
           <div>
-            <h3 id="tracked-runs-heading">Session-Tracked Allocation Runs</h3>
+            <h3 id="tracked-runs-heading" style={{ margin: 0 }}>Session-Tracked Allocation Runs</h3>
             <p className="muted">
-              Note: The backend API exposes single-run status lookup (<code>GET /api/v1/allocations/runs/&#123;run_id&#125;</code>)
-              rather than a global run-list endpoint. Counts below reflect runs submitted or looked up in this browser.
+              Tracks runs submitted or looked up via <code>GET /api/v1/allocations/runs/&#123;run_id&#125;</code> during this browser session.
             </p>
           </div>
           {runs.length > 0 && (
@@ -274,7 +314,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
           )}
         </div>
 
-        <div className="stat-strip">
+        <div className="stat-strip" style={{ margin: '1rem 0' }}>
           <div className="stat-chip">Total Tracked: <strong>{counts.total}</strong></div>
           <div className="stat-chip">Queued/Pending: <strong>{counts.queued}</strong></div>
           <div className="stat-chip">Running: <strong>{counts.running}</strong></div>
@@ -282,7 +322,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
           <div className="stat-chip">Failed: <strong>{counts.failed}</strong></div>
         </div>
 
-        <form className="inline-form" onSubmit={handleLookupSubmit}>
+        <form className="inline-form" onSubmit={handleLookupSubmit} style={{ marginBottom: '1rem' }}>
           <label htmlFor="run-lookup-input" className="sr-only">Track existing Run ID</label>
           <input
             id="run-lookup-input"
@@ -295,21 +335,23 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
         </form>
 
         {lookupError && (
-          <div className="alert alert-danger" role="alert">
+          <div className="alert alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
             {lookupError}
           </div>
         )}
 
         {missingRunIds.length > 0 && (
-          <div className="alert alert-info">
+          <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
             {missingRunIds.length} previously tracked run ID(s) were not found in the current database.
           </div>
         )}
 
         {runs.length === 0 ? (
-          <div className="empty-state">
-            <p>No allocation runs tracked yet. Submit a new run or paste an existing Run ID above.</p>
-          </div>
+          <EmptyState
+            icon={<ActivityIcon size={20} />}
+            title="Run History Empty"
+            description="No allocation runs tracked yet. Submit a new run or paste an existing Run ID above."
+          />
         ) : (
           <div className="table-wrap">
             <table>
@@ -353,7 +395,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
                         onClick={() => onSelectRun(run.run_id, 'validation')}
                         disabled={run.status !== 'COMPLETED'}
                       >
-                        Validation & Explanations
+                        Validation &amp; Explanations
                       </button>
                     </td>
                   </tr>
@@ -366,10 +408,10 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
 
       {session?.role === 'SCHEME_ADMIN' &&
         typeof apiClient.listRegisteredCompanies === 'function' && (
-          <section className="card section" aria-label="Registered Company Approvals">
-            <div className="section-header">
+          <section className="card" aria-label="Registered Company Approvals">
+            <div className="section-header" style={{ marginBottom: '1rem' }}>
               <div>
-                <h2>Registered Company Approvals</h2>
+                <h2 style={{ margin: 0, fontSize: '1.22rem' }}>Registered Company Approvals</h2>
                 <p className="muted" style={{ margin: '0.25rem 0 0' }}>
                   Approve or reject self-registered industry organizations via{' '}
                   <code>/api/v1/auth/companies</code>.
@@ -381,26 +423,61 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
                 onClick={() => void loadDashboard()}
                 disabled={companiesLoading}
               >
+                <RefreshIcon size={14} />
                 {companiesLoading ? 'Refreshing...' : 'Refresh Companies'}
               </button>
             </div>
 
+            {companies.length > 0 && (
+              <div className="filter-bar" style={{ marginBottom: '1rem' }}>
+                <div className="field" style={{ flex: 1, minWidth: 200 }}>
+                  <label htmlFor="company-approval-search">Search Companies</label>
+                  <input
+                    id="company-approval-search"
+                    type="text"
+                    placeholder="Filter by name, email, industry, or org ID..."
+                    value={companySearch}
+                    onChange={(e) => setCompanySearch(e.target.value)}
+                  />
+                </div>
+                <div className="field" style={{ minWidth: 190 }}>
+                  <label htmlFor="company-approval-status-filter">Approval Status</label>
+                  <select
+                    id="company-approval-status-filter"
+                    value={companyStatusFilter}
+                    onChange={(e) => setCompanyStatusFilter(e.target.value)}
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="PENDING_APPROVAL">Pending Approval</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
             {companyActionNotice && (
-              <div className="alert alert-success" role="status">
+              <div className="alert alert-success" role="status" style={{ marginBottom: '1rem' }}>
                 {companyActionNotice}
               </div>
             )}
 
             {companiesError && (
-              <div className="alert alert-danger" role="alert">
+              <div className="alert alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
                 {companiesError}
               </div>
             )}
 
-            {companies.length === 0 ? (
-              <div className="empty-state">
-                <p>No self-registered companies in the approval queue yet.</p>
-              </div>
+            {filteredCompanies.length === 0 ? (
+              <EmptyState
+                icon={<BuildingIcon size={20} />}
+                title="No companies match the current view"
+                description={
+                  companies.length === 0
+                    ? 'No self-registered companies in the approval queue yet.'
+                    : 'Clear or adjust your search or status filter to view registered companies.'
+                }
+              />
             ) : (
               <div className="table-wrap">
                 <table>
@@ -414,7 +491,7 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {companies.map((org) => (
+                    {filteredCompanies.map((org) => (
                       <tr key={org.organization_id}>
                         <td>
                           <strong>{org.company_name}</strong>
@@ -453,7 +530,10 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
                               type="button"
                               className="btn btn-small btn-secondary"
                               disabled={companyActionId === org.organization_id}
-                              onClick={() => void handleRejectCompany(org.organization_id)}
+                              onClick={() => {
+                                setRejectReason('');
+                                setRejectTarget(org);
+                              }}
                             >
                               Reject
                             </button>
@@ -467,6 +547,59 @@ export function OverviewView({ apiClient, onSelectRun }: OverviewViewProps) {
             )}
           </section>
         )}
+
+      <Modal
+        open={Boolean(rejectTarget)}
+        titleId="reject-company-modal-title"
+        title="Reject Organization Registration"
+        onClose={() => {
+          if (!companyActionId) {
+            setRejectTarget(null);
+            setRejectReason('');
+          }
+        }}
+      >
+        {rejectTarget && (
+          <div className="stack">
+            <p className="muted" style={{ margin: 0 }}>
+              Provide an optional verification reason for rejecting{' '}
+              <strong>{rejectTarget.company_name}</strong> (<code>{rejectTarget.organization_id}</code>).
+            </p>
+            <div className="field">
+              <label htmlFor="company-reject-reason">Rejection Reason</label>
+              <textarea
+                id="company-reject-reason"
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Rejected during admin verification review."
+                disabled={Boolean(companyActionId)}
+              />
+            </div>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={Boolean(companyActionId)}
+                onClick={() => {
+                  setRejectTarget(null);
+                  setRejectReason('');
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={Boolean(companyActionId)}
+                onClick={() => void handleRejectCompany(rejectTarget.organization_id, rejectReason)}
+              >
+                {companyActionId === rejectTarget.organization_id ? 'Rejecting...' : 'Confirm Rejection'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

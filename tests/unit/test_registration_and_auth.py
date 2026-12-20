@@ -438,3 +438,120 @@ class TestCompanyRegistrationApprovalAndIsolation:
         with auth_app["Session"]() as db:
             org_c = db.execute(select(Organization).where(Organization.organization_id == org_c_id)).scalar_one()
             assert org_c.rejection_reason == "Invalid GST registration"
+
+
+class TestAdminApiKeyRegression:
+    """Covers PMIS_ADMIN_API_KEY and X-API-Key regression scenarios alongside Batch 12B.1 auth."""
+
+    def test_valid_env_api_key_grants_admin_access_even_without_db_for_whoami(self, monkeypatch):
+        monkeypatch.setenv("PMIS_ENV", "development")
+        monkeypatch.setenv("PMIS_ADMIN_API_KEY", "env-admin-key-998877665544332211  ")
+
+        engine = create_engine(
+            "sqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+            future=True,
+        )
+        Base.metadata.create_all(engine)
+        Session = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+
+        app = create_app(api_config=APIConfig(database_url="sqlite:///:memory:", env="development"),
+                         session_factory=Session)
+        client = TestClient(app)
+
+        # Correct key via lowercase x-api-key grants admin access across admin endpoints
+        headers = {"x-api-key": "env-admin-key-998877665544332211"}
+        me_resp = client.get("/api/v1/auth/me", headers=headers)
+        assert me_resp.status_code == 200
+        assert me_resp.json() == {
+            "user_id": "admin-service",
+            "role": "SCHEME_ADMIN",
+            "organization_id": None,
+        }
+
+        assert client.get("/api/v1/auth/companies", headers=headers).status_code == 200
+        tok_resp = client.post(
+            "/api/v1/auth/token",
+            headers=headers,
+            json={"user_id": "admin-jwt-user", "role": "SCHEME_ADMIN"},
+        )
+        assert tok_resp.status_code == 200
+        assert client.post("/api/v1/allocations/runs", headers=headers, json={}).status_code == 202
+
+        # /api/v1/auth/me stays stateless for X-API-Key even if session_factory is absent
+        saved_sf = app.state.session_factory
+        app.state.session_factory = None
+        try:
+            stateless_me = client.get("/api/v1/auth/me", headers=headers)
+            assert stateless_me.status_code == 200
+            assert stateless_me.json()["role"] == "SCHEME_ADMIN"
+        finally:
+            app.state.session_factory = saved_sf
+
+        Base.metadata.drop_all(engine)
+        engine.dispose()
+
+    def test_wrong_and_missing_api_key_rejected_and_rbac_preserved(self, auth_app):
+        client = auth_app["client"]
+        api_key = auth_app["api_key"]
+        secret = auth_app["secret"]
+
+        # Incorrect and whitespace-only API keys -> 401
+        assert client.get("/api/v1/auth/me", headers={"x-api-key": "wrong-key"}).status_code == 401
+        assert client.get("/api/v1/auth/me", headers={"x-api-key": "   "}).status_code == 401
+        assert client.get("/api/v1/auth/companies", headers={"x-api-key": "wrong-key"}).status_code == 401
+        assert client.post("/api/v1/allocations/runs", headers={"x-api-key": "wrong-key"}, json={}).status_code == 401
+
+        # Missing credentials -> 401
+        assert client.get("/api/v1/auth/me").status_code == 401
+        assert client.get("/api/v1/auth/companies").status_code == 401
+        assert client.post("/api/v1/allocations/runs", json={}).status_code == 401
+
+        # Register real candidate and company, verify X-API-Key coexists cleanly without interfering
+        cand_reg = client.post("/api/v1/auth/register/candidate", json=_candidate_payload())
+        assert cand_reg.status_code == 201
+        comp_reg = client.post("/api/v1/auth/register/company", json=_company_payload())
+        assert comp_reg.status_code == 201
+        org_id = comp_reg.json()["organization_id"]
+
+        cand_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "aarav.verma@example.edu.in", "password": "Password123"},
+        )
+        assert cand_login.status_code == 200
+        stu_headers = {"Authorization": f"Bearer {cand_login.json()['access_token']}"}
+
+        comp_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "hr@acmerobotics.in", "password": "Password123"},
+        )
+        assert comp_login.status_code == 200
+        emp_headers = {"Authorization": f"Bearer {comp_login.json()['access_token']}"}
+
+        # Student & Employer JWTs cannot access admin endpoints -> 403
+        for non_admin in (stu_headers, emp_headers):
+            assert client.get("/api/v1/auth/companies", headers=non_admin).status_code == 403
+            assert client.post(f"/api/v1/auth/companies/{org_id}/approve", headers=non_admin).status_code == 403
+            assert client.post(f"/api/v1/auth/companies/{org_id}/reject", headers=non_admin).status_code == 403
+            assert (
+                client.post(
+                    "/api/v1/auth/token",
+                    headers=non_admin,
+                    json={"user_id": "esc", "role": "SCHEME_ADMIN"},
+                ).status_code
+                == 403
+            )
+            assert client.post("/api/v1/allocations/runs", headers=non_admin, json={}).status_code == 403
+
+        # Admin X-API-Key approves company cleanly and does not leak key in response
+        api_key_headers = {"x-api-key": api_key}
+        approve_res = client.post(f"/api/v1/auth/companies/{org_id}/approve", headers=api_key_headers)
+        assert approve_res.status_code == 200
+        assert approve_res.json()["approval_status"] == "APPROVED"
+        assert api_key not in approve_res.text
+
+        # Valid SCHEME_ADMIN JWT also grants admin access according to existing policy
+        admin_jwt_headers = _auth_header(secret, Role.SCHEME_ADMIN, "scheme-admin-01")
+        assert client.get("/api/v1/auth/companies", headers=admin_jwt_headers).status_code == 200
+        assert client.post("/api/v1/allocations/runs", headers=admin_jwt_headers, json={}).status_code == 202

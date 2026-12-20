@@ -6,6 +6,8 @@ import type {
   OfferVacancyListResponse,
   ReplacementProcessResponse,
 } from '../types/api';
+import { ActivityIcon } from './ui/Icons';
+import { EmptyState, PageHeader, SkeletonGrid } from './ui/Primitives';
 
 interface ResultsViewProps {
   apiClient: PmisApiClient;
@@ -96,8 +98,8 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
 
   if (isApplicant) {
     return (
-      <section className="panel">
-        <h2>Allocation Results</h2>
+      <section className="panel stack">
+        <PageHeader title="Allocation Results" />
         <div className="alert alert-warning" role="alert">
           <strong>Access Restricted (403 Policy):</strong> Applicants cannot view aggregate allocation
           results. Please use the <strong>Validation &amp; Explanations</strong> tab to view your
@@ -109,17 +111,18 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
 
   return (
     <div className="stack">
-      <div className="section-header">
-        <div>
-          <h2>Allocation Results</h2>
-          <p className="muted">
+      <PageHeader
+        title="Allocation Results"
+        badge={<span className="badge badge-eligible">LIVE API</span>}
+        subtitle={
+          <span>
             Committed assignments from <code>GET /api/v1/allocations/runs/&#123;run_id&#125;/results</code>.
             {isEmployer && session?.organizationId && (
               <> Multi-tenant isolation active for organization <code>{session.organizationId}</code>.</>
             )}
-          </p>
-        </div>
-      </div>
+          </span>
+        }
+      />
 
       <form
         className="panel filter-bar"
@@ -129,7 +132,7 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
           void fetchResults();
         }}
       >
-        <div className="field">
+        <div className="field" style={{ flex: 1, minWidth: 200 }}>
           <label htmlFor="results-run-id">Run ID</label>
           <input
             id="results-run-id"
@@ -141,7 +144,7 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
           />
         </div>
 
-        <div className="field">
+        <div className="field" style={{ minWidth: 200 }}>
           <label htmlFor="results-internship-filter">Internship ID</label>
           <input
             id="results-internship-filter"
@@ -153,7 +156,7 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
           />
         </div>
 
-        <div className="field">
+        <div className="field" style={{ minWidth: 180 }}>
           <label htmlFor="results-compartment-filter">Quota Compartment</label>
           <select
             id="results-compartment-filter"
@@ -188,10 +191,14 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
         </div>
       )}
 
+      {loading && <SkeletonGrid count={3} />}
+
       {!loading && !error && !data && (
-        <div className="panel empty-state">
-          <p>Enter a completed Run ID above to inspect committed allocation results.</p>
-        </div>
+        <EmptyState
+          icon={<ActivityIcon size={20} />}
+          title="No run selected"
+          description="Enter a completed Run ID above to inspect committed allocation results."
+        />
       )}
 
       {data && (
@@ -206,9 +213,10 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
 
           <section className="panel">
             {data.results.length === 0 ? (
-              <div className="empty-state">
-                <p>No allocation result records matched the current filters.</p>
-              </div>
+              <EmptyState
+                title="No matching results"
+                description="No allocation result records matched the current filters."
+              />
             ) : (
               <div className="table-wrap">
                 <table>
@@ -272,10 +280,10 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
           </section>
 
           {isAdminOrAuditor && vacancies && (
-            <section className="panel" style={{ marginTop: '1rem' }}>
-              <div className="section-header">
+            <section className="panel">
+              <div className="section-header" style={{ marginBottom: '0.85rem' }}>
                 <div>
-                  <h3>Case C Vacancy &amp; Replacement Ledger</h3>
+                  <h3 style={{ margin: 0 }}>Case C Vacancy &amp; Replacement Ledger</h3>
                   <p className="muted">
                     Mode: <code>{vacancies.replacement_mode}</code> • Max Waves: {vacancies.max_replacement_waves} •
                     TTL: {vacancies.replacement_ttl_hours}h •
@@ -295,8 +303,9 @@ export function ResultsView({ apiClient, initialRunId }: ResultsViewProps) {
               </div>
               {vacError && <div className="alert alert-danger">{vacError}</div>}
               {repSummary && (
-                <div className="alert alert-success">
-                  Processed {repSummary.processed_vacancies} vacanc(y/ies): {repSummary.filled_count} filled, {repSummary.exhausted_count} exhausted.
+                <div className="alert alert-success" style={{ marginBottom: '0.85rem' }}>
+                  Processed {repSummary.processed_vacancies} vacanc(y/ies): {repSummary.filled_count} filled,{' '}
+                  {repSummary.exhausted_count} exhausted.
                 </div>
               )}
               {vacancies.vacancies.length === 0 ? (

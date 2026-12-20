@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ApiClientError, PmisApiClient } from '../api/client';
 import type { CompanyRegisterResponse } from '../types/api';
+import { AuthSplitShell } from './ui/AuthSplitShell';
+import { ArrowRightIcon, BuildingIcon, EyeIcon, EyeOffIcon } from './ui/Icons';
 
 interface CompanyRegistrationViewProps {
   apiClient?: PmisApiClient;
@@ -26,6 +28,8 @@ export function CompanyRegistrationView({
   const [description, setDescription] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,158 +92,183 @@ export function CompanyRegistrationView({
   };
 
   return (
-    <div className="login-page">
-      <div className="card" style={{ width: '100%', maxWidth: 700, padding: '1.75rem' }}>
-        <div className="brand" style={{ justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span className="emblem-pill">PMIS EMPLOYER REGISTRATION</span>
-            <h1 style={{ fontSize: '1.3rem', margin: 0, color: 'var(--navy)' }}>
-              Organization &amp; Employer Account Registration
-            </h1>
+    <AuthSplitShell
+      badgeText="Employer Onboarding"
+      asideTitle="Partner With Verified Talent"
+      asideSubtitle="Register your industry organization to publish quota-configured internship openings and receive matched candidate rosters."
+      wide
+      highlights={[
+        {
+          title: 'Admin Approval Governance',
+          detail: 'New company accounts start in PENDING_APPROVAL until approved by a Scheme Administrator.',
+        },
+        {
+          title: 'Multi-Tenant Isolation',
+          detail: 'Organization ID scoping guarantees strict isolation of listings and allocated rosters.',
+        },
+        {
+          title: 'Live Allocation Visibility',
+          detail: 'Inspect offer status waves and export your matched cohort in CSV format.',
+        },
+      ]}
+      topActions={
+        <>
+          <span className="emblem-pill">
+            <BuildingIcon size={14} /> Employer Portal
+          </span>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button type="button" className="btn btn-outline btn-small" onClick={onNavigateHome}>
+              Back to Overview
+            </button>
+            <button type="button" className="btn btn-secondary btn-small" onClick={onNavigateLogin}>
+              Sign In
+            </button>
           </div>
-          <span className="badge badge-eligible">LIVE API</span>
-        </div>
-
-        <p className="muted" style={{ marginTop: 0 }}>
-          Registers your organization with an <strong>EMPLOYER</strong> account via{' '}
-          <code>POST /api/v1/auth/register/company</code>. New organizations start in{' '}
-          <strong>PENDING_APPROVAL</strong> status until verified by a Scheme Administrator.
+        </>
+      }
+    >
+      <div className="login-header">
+        <span className="badge badge-info">LIVE API • EMPLOYER ROLE</span>
+        <h1>Organization &amp; Employer Account Registration</h1>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Persisted via <code>POST /api/v1/auth/register/company</code>. New organizations begin in{' '}
+          <strong>PENDING_APPROVAL</strong> status prior to publishing internships.
         </p>
+      </div>
 
-        {error && (
-          <div className="alert alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
-            {error}
-          </div>
-        )}
+      {error && (
+        <div className="alert alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
+          {error}
+        </div>
+      )}
 
-        {registered ? (
-          <div>
-            <div className="alert alert-warning" role="status" style={{ marginBottom: '1rem' }}>
+      {registered ? (
+        <div className="stack">
+          <div className="alert alert-warning" role="status">
+            <div>
               <strong>Company Account Registered — Pending Admin Approval</strong>
               <p style={{ margin: '0.35rem 0 0' }}>{registered.message}</p>
             </div>
-            <div className="panel" style={{ padding: '1rem', marginBottom: '1rem' }}>
-              <div><strong>Organization ID:</strong> <code>{registered.organization_id}</code></div>
-              <div><strong>Company Name:</strong> {registered.company_name}</div>
-              <div><strong>Official Email:</strong> {registered.official_email}</div>
-              <div><strong>Contact Person:</strong> {registered.contact_person}</div>
-              <div><strong>Industry:</strong> {registered.industry}</div>
-              <div><strong>Approval Status:</strong> <span className="badge badge-warning">{registered.approval_status}</span></div>
-            </div>
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  if (onRegistrationSuccess) {
-                    onRegistrationSuccess(
-                      registered.official_email,
-                      'Company registered in PENDING_APPROVAL state. You can sign in now, while posting internships requires Scheme Admin approval.',
-                    );
-                  } else {
-                    onNavigateLogin();
-                  }
-                }}
-              >
-                Continue to Sign In
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={onNavigateHome}>
-                Back to Overview
-              </button>
+          </div>
+
+          <div className="panel" style={{ background: 'var(--surface-subtle)' }}>
+            <div className="auth-grid-2" style={{ fontSize: '0.88rem' }}>
+              <div><span className="muted" style={{ display: 'block', fontSize: '0.75rem' }}>ORGANIZATION ID</span><code>{registered.organization_id}</code></div>
+              <div><span className="muted" style={{ display: 'block', fontSize: '0.75rem' }}>COMPANY NAME</span><strong>{registered.company_name}</strong></div>
+              <div><span className="muted" style={{ display: 'block', fontSize: '0.75rem' }}>OFFICIAL EMAIL</span><strong>{registered.official_email}</strong></div>
+              <div><span className="muted" style={{ display: 'block', fontSize: '0.75rem' }}>APPROVAL STATUS</span><span className="badge badge-warning">{registered.approval_status}</span></div>
             </div>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '0.85rem',
+
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary btn-lg"
+              onClick={() => {
+                if (onRegistrationSuccess) {
+                  onRegistrationSuccess(
+                    registered.official_email,
+                    'Company registered in PENDING_APPROVAL state. You can sign in now, while posting internships requires Scheme Admin approval.',
+                  );
+                } else {
+                  onNavigateLogin();
+                }
               }}
             >
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-name">Company Name</label>
-                <input
-                  id="comp-reg-name"
-                  type="text"
-                  className="input"
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="e.g. Acme Robotics Pvt Ltd"
-                  required
-                />
-              </div>
+              Continue to Sign In <ArrowRightIcon size={15} />
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onNavigateHome}>
+              Back to Overview
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="stack">
+          <div className="auth-grid-2">
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-name">Company Name</label>
+              <input
+                id="comp-reg-name"
+                type="text"
+                className="input"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="e.g. Acme Robotics Pvt Ltd"
+                required
+              />
+            </div>
 
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-email">Official Company Email</label>
-                <input
-                  id="comp-reg-email"
-                  type="email"
-                  className="input"
-                  value={officialEmail}
-                  onChange={(e) => setOfficialEmail(e.target.value)}
-                  placeholder="e.g. hr@acmerobotics.in"
-                  required
-                />
-              </div>
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-email">Official Company Email</label>
+              <input
+                id="comp-reg-email"
+                type="email"
+                className="input"
+                value={officialEmail}
+                onChange={(e) => setOfficialEmail(e.target.value)}
+                placeholder="e.g. hr@acmerobotics.in"
+                required
+              />
+            </div>
 
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-contact">Contact Person</label>
-                <input
-                  id="comp-reg-contact"
-                  type="text"
-                  className="input"
-                  value={contactPerson}
-                  onChange={(e) => setContactPerson(e.target.value)}
-                  placeholder="e.g. Priya Sharma"
-                  required
-                />
-              </div>
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-contact">Contact Person</label>
+              <input
+                id="comp-reg-contact"
+                type="text"
+                className="input"
+                value={contactPerson}
+                onChange={(e) => setContactPerson(e.target.value)}
+                placeholder="e.g. Priya Sharma"
+                required
+              />
+            </div>
 
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-phone">Phone Number</label>
-                <input
-                  id="comp-reg-phone"
-                  type="tel"
-                  className="input"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="+91 9811122233"
-                  required
-                />
-              </div>
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-phone">Phone Number</label>
+              <input
+                id="comp-reg-phone"
+                type="tel"
+                className="input"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="+91 9811122233"
+                required
+              />
+            </div>
 
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-industry">Industry</label>
-                <input
-                  id="comp-reg-industry"
-                  type="text"
-                  className="input"
-                  value={industry}
-                  onChange={(e) => setIndustry(e.target.value)}
-                  placeholder="e.g. Industrial Automation"
-                  required
-                />
-              </div>
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-industry">Industry</label>
+              <input
+                id="comp-reg-industry"
+                type="text"
+                className="input"
+                value={industry}
+                onChange={(e) => setIndustry(e.target.value)}
+                placeholder="e.g. Industrial Automation"
+                required
+              />
+            </div>
 
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-website">Website</label>
-                <input
-                  id="comp-reg-website"
-                  type="url"
-                  className="input"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  placeholder="https://acmerobotics.in"
-                  required
-                />
-              </div>
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-website">Website</label>
+              <input
+                id="comp-reg-website"
+                type="url"
+                className="input"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://acmerobotics.in"
+                required
+              />
+            </div>
 
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-password">Password</label>
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-password">Password</label>
+              <div className="password-input-wrap">
                 <input
                   id="comp-reg-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   className="input"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -247,13 +276,25 @@ export function CompanyRegistrationView({
                   autoComplete="new-password"
                   required
                 />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  aria-label="Toggle input visibility"
+                  aria-pressed={showPassword}
+                  title={showPassword ? 'Hide secret' : 'Show secret'}
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                </button>
               </div>
+            </div>
 
-              <div className="form-group">
-                <label className="label" htmlFor="comp-reg-confirm-password">Confirm Password</label>
+            <div className="form-group">
+              <label className="label" htmlFor="comp-reg-confirm-password">Confirm Password</label>
+              <div className="password-input-wrap">
                 <input
                   id="comp-reg-confirm-password"
-                  type="password"
+                  type={showConfirmPassword ? 'text' : 'password'}
                   className="input"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -261,36 +302,43 @@ export function CompanyRegistrationView({
                   autoComplete="new-password"
                   required
                 />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  aria-label="Toggle confirmation visibility"
+                  aria-pressed={showConfirmPassword}
+                  title={showConfirmPassword ? 'Hide confirmation' : 'Show confirmation'}
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                >
+                  {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
+                </button>
               </div>
             </div>
+          </div>
 
-            <div className="form-group" style={{ marginTop: '0.85rem' }}>
-              <label className="label" htmlFor="comp-reg-description">Company Description</label>
-              <textarea
-                id="comp-reg-description"
-                className="input"
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Brief overview of your organization and internship domains..."
-                required
-              />
-            </div>
+          <div className="form-group">
+            <label className="label" htmlFor="comp-reg-description">Company Description</label>
+            <textarea
+              id="comp-reg-description"
+              className="input"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Brief overview of your organization and internship domains..."
+              required
+            />
+          </div>
 
-            <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting ? 'Registering Company...' : 'Register Company Account'}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={onNavigateLogin} disabled={submitting}>
-                Already Registered? Sign In
-              </button>
-              <button type="button" className="btn btn-outline" onClick={onNavigateHome} disabled={submitting}>
-                Back to Overview
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', paddingTop: '0.4rem' }}>
+            <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+              {submitting ? 'Registering Company...' : 'Register Company Account'}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onNavigateLogin} disabled={submitting}>
+              Already Registered? Sign In
+            </button>
+          </div>
+        </form>
+      )}
+    </AuthSplitShell>
   );
 }
