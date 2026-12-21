@@ -9,14 +9,18 @@ and automated recovery sweeper for abandoned or crashed allocation runs.
 from __future__ import annotations
 import threading
 from datetime import datetime, timedelta
-from typing import List, Optional
+from typing import Any, List, Optional, cast
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import sessionmaker
 
+from src.logging_config import get_logger
 from src.database.models import AllocationRun, OutboxEvent, DeadLetterEvent, generate_uuid, utc_now
 from src.database.repository import AllocationRepository
 from src.workers.exceptions import LeaseRenewalError
+
+_log = get_logger("pmis.workers.lease_manager")
 
 
 class LeaseWatchdog:
@@ -109,57 +113,120 @@ class RecoverySweeper:
     def sweep_expired_runs(self, now: Optional[datetime] = None) -> List[str]:
         """
         Scans for runs in RUNNING state whose lease has expired.
-        Re-queues them if retry_count < max_retries; otherwise marks them FAILED.
+        Re-queues them if retry_count < max_retries; otherwise marks them FAILED
+        and records a DeadLetterEvent.
+        Uses FOR UPDATE SKIP LOCKED on PostgreSQL and guarded conditional updates
+        so concurrent sweeps remain idempotent and never double-retry a run.
         Returns the list of swept run_ids.
         """
         current_time = now or utc_now()
         swept_ids: List[str] = []
 
         with self.session_factory() as session:
-            # Query expired runs
+            bind = session.get_bind()
+            is_pg = (
+                bind is not None
+                and getattr(getattr(bind, "dialect", None), "name", None) == "postgresql"
+            )
+
+            if is_pg and now is None:
+                if self.grace_seconds > 0:
+                    expiry_cutoff: Any = func.clock_timestamp() - text(
+                        f"INTERVAL '{int(self.grace_seconds)} SECONDS'"
+                    )
+                else:
+                    expiry_cutoff = func.clock_timestamp()
+            else:
+                expiry_cutoff = current_time - timedelta(seconds=self.grace_seconds)
+
             stmt = (
                 select(AllocationRun)
                 .where(
                     AllocationRun.status == "RUNNING",
-                    AllocationRun.leased_until < current_time - timedelta(seconds=self.grace_seconds),
+                    AllocationRun.leased_until < expiry_cutoff,
                 )
                 .order_by(AllocationRun.created_at.asc())
             )
+            if is_pg:
+                stmt = stmt.with_for_update(skip_locked=True)
+
             expired_runs = list(session.execute(stmt).scalars().all())
 
             for run in expired_runs:
-                swept_ids.append(run.run_id)
-                if run.retry_count < self.max_retries:
-                    # Re-queue for another worker
-                    run.status = "QUEUED"
-                    run.retry_count += 1
-                    run.worker_id = None
-                    run.leased_until = None
-                    run.error_message = f"Reclaimed by sweeper at {current_time.isoformat()} (retry {run.retry_count})"
+                expected_retry = run.retry_count
+                expected_token = run.fencing_token
+                guard = [
+                    AllocationRun.run_id == run.run_id,
+                    AllocationRun.status == "RUNNING",
+                    AllocationRun.retry_count == expected_retry,
+                    AllocationRun.fencing_token == expected_token,
+                ]
 
-                    # Insert retry outbox event
+                if expected_retry < self.max_retries:
+                    next_retry = expected_retry + 1
+                    retry_msg = (
+                        f"Reclaimed by sweeper at {current_time.isoformat()} (retry {next_retry})"
+                    )
+                    upd = (
+                        update(AllocationRun)
+                        .where(*guard)
+                        .values(
+                            status="QUEUED",
+                            retry_count=next_retry,
+                            worker_id=None,
+                            leased_until=None,
+                            error_message=retry_msg,
+                        )
+                        .execution_options(synchronize_session=False)
+                    )
+                    res = cast(CursorResult[Any], session.execute(upd))
+                    if res.rowcount != 1:
+                        continue
+
+                    swept_ids.append(run.run_id)
                     session.add(
                         OutboxEvent(
                             event_id=generate_uuid(),
                             run_id=run.run_id,
                             event_type="ALLOCATION_RETRY_REQUESTED",
-                            payload={"run_id": run.run_id, "retry_count": run.retry_count},
+                            payload={"run_id": run.run_id, "retry_count": next_retry},
                             status="PENDING",
                             created_at=current_time,
                         )
                     )
-                else:
-                    # Retries exhausted: mark FAILED and log to DeadLetterEvent
-                    run.status = "FAILED"
-                    run.error_message = (
-                        f"Execution aborted: run lease expired {run.retry_count} consecutive times without heartbeat."
+                    _log.warning(
+                        "RecoverySweeper re-queued expired-lease run",
+                        run_id=run.run_id,
+                        retry_count=next_retry,
+                        max_retries=self.max_retries,
+                        failure_category="LEASE_EXPIRY_RECOVERY",
                     )
+                else:
+                    dlq_msg = (
+                        f"Execution aborted: run lease expired {expected_retry} consecutive times without heartbeat."
+                    )
+                    upd = (
+                        update(AllocationRun)
+                        .where(*guard)
+                        .values(
+                            status="FAILED",
+                            worker_id=None,
+                            leased_until=None,
+                            error_message=dlq_msg,
+                        )
+                        .execution_options(synchronize_session=False)
+                    )
+                    res = cast(CursorResult[Any], session.execute(upd))
+                    if res.rowcount != 1:
+                        continue
+
+                    swept_ids.append(run.run_id)
                     session.add(
                         DeadLetterEvent(
                             event_id=None,
                             run_id=run.run_id,
-                            failure_reason=run.error_message,
-                            retry_attempts=run.retry_count,
+                            failure_reason=dlq_msg,
+                            retry_attempts=expected_retry,
                             payload={"run_id": run.run_id},
                             failed_at=current_time,
                         )
@@ -169,12 +236,21 @@ class RecoverySweeper:
                             event_id=generate_uuid(),
                             run_id=run.run_id,
                             event_type="ALLOCATION_FAILED",
-                            payload={"run_id": run.run_id, "error": run.error_message},
+                            payload={"run_id": run.run_id, "error": dlq_msg},
                             status="PENDING",
                             created_at=current_time,
                         )
                     )
+                    _log.error(
+                        "RecoverySweeper moved run to dead-letter queue after exhausting retries",
+                        run_id=run.run_id,
+                        retry_attempts=expected_retry,
+                        max_retries=self.max_retries,
+                        failure_category="LEASE_EXPIRY_DLQ",
+                    )
 
             session.commit()
+            if swept_ids:
+                session.expire_all()
 
         return swept_ids

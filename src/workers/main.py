@@ -16,7 +16,8 @@ import time
 
 from src.logging_config import configure_logging, get_logger
 from src.database.config import DatabaseConfig, get_session_factory
-from src.workers.allocation_worker import AllocationWorker, RecoverySweeper
+from src.workers.allocation_worker import AllocationWorker
+from src.workers.lease_manager import RecoverySweeper
 from src.workers.exceptions import StaleWorkerError
 
 _log = get_logger("pmis.workers.main")
@@ -27,12 +28,14 @@ def main() -> int:
     poll_interval = float(os.getenv("PMIS_WORKER_POLL_SECONDS", "2.0"))
     lease_seconds = int(os.getenv("PMIS_WORKER_LEASE_SECONDS", "60"))
 
+    max_retries = int(os.getenv("PMIS_WORKER_MAX_RETRIES", "3"))
+
     cfg = DatabaseConfig()
     engine = cfg.create_engine()
     session_factory = get_session_factory(engine)
 
     worker = AllocationWorker(session_factory=session_factory)
-    sweeper = RecoverySweeper(session_factory=session_factory)
+    sweeper = RecoverySweeper(session_factory=session_factory, max_retries=max_retries)
 
     running = True
 
@@ -54,7 +57,7 @@ def main() -> int:
     try:
         while running:
             try:
-                sweeper.sweep_expired_leases()
+                sweeper.sweep_expired_runs()
                 worker.process_case_c_vacancies()
                 claimed = worker.claim_next_run(lease_seconds=lease_seconds)
                 if claimed:
