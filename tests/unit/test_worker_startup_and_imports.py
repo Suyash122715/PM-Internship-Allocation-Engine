@@ -447,8 +447,15 @@ class TestWorkerLeaseExpiryRecoveryAndDLQ:
             assert len(dlq_rows) == 1
         engine.dispose()
 
-    def test_concurrent_recovery_attempts_are_single_winner(self):
-        engine, sf = _make_memory_sf()
+    def test_concurrent_recovery_attempts_are_single_winner(self, tmp_path):
+        db_file = tmp_path / "concurrent_recovery.db"
+        engine = create_engine(
+            f"sqlite:///{db_file.as_posix()}",
+            connect_args={"check_same_thread": False, "timeout": 30},
+            future=True,
+        )
+        Base.metadata.create_all(engine)
+        sf = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
         t0 = datetime(2026, 12, 21, 12, 0, 0, tzinfo=timezone.utc)
 
         with sf() as db:
@@ -460,21 +467,27 @@ class TestWorkerLeaseExpiryRecoveryAndDLQ:
 
         barrier = threading.Barrier(4)
         results: list[list[str]] = []
+        errors: list[Exception] = []
         lock = threading.Lock()
 
         def _sweep():
             sweeper = LeaseManagerRecoverySweeper(session_factory=sf, max_retries=3)
-            barrier.wait()
-            swept = sweeper.sweep_expired_runs(now=t0 + timedelta(seconds=35))
-            with lock:
-                results.append(swept)
+            try:
+                barrier.wait(timeout=5)
+                swept = sweeper.sweep_expired_runs(now=t0 + timedelta(seconds=35))
+                with lock:
+                    results.append(swept)
+            except Exception as exc:
+                with lock:
+                    errors.append(exc)
 
         threads = [threading.Thread(target=_sweep) for _ in range(4)]
         for t in threads:
             t.start()
         for t in threads:
-            t.join(timeout=10)
+            t.join(timeout=15)
 
+        assert errors == []
         winners = [r for r in results if r]
         assert winners == [[run_id]]
 
