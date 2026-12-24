@@ -1,4 +1,4 @@
-
+from slack_bot.commands import handle_pmis_command
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
@@ -9,6 +9,7 @@ from slack_bot.config import (
 
 app = App(token=SLACK_BOT_TOKEN)
 
+app.command("/pmis")(handle_pmis_command)
 
 @app.event("app_mention")
 def handle_mention(event, say):
@@ -16,6 +17,7 @@ def handle_mention(event, say):
         "Hello! I am PMIS Bot. "
         "Type /pmis help to get started."
     )
+
 
 
 if __name__ == "__main__":
