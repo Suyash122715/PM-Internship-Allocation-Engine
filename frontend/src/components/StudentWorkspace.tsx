@@ -81,6 +81,11 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
   const [experienceMonths, setExperienceMonths] = useState('0');
   const [gpa, setGpa] = useState('70');
   const [roleFamilyPreference, setRoleFamilyPreference] = useState('');
+  const [priorNatsNaps, setPriorNatsNaps] = useState<string>('');
+  const [activeGovtSkillTraining, setActiveGovtSkillTraining] = useState<string>('');
+  const [gender, setGender] = useState<string>('');
+  const [pwdStatus, setPwdStatus] = useState<boolean>(false);
+  const [pwdType, setPwdType] = useState<string>('');
 
   // Catalog state (GET /api/v1/students/me/internships)
   const [catalog, setCatalog] = useState<StudentCatalogItemResponse[]>([]);
@@ -135,6 +140,13 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
     setExperienceMonths(String(p.experience_months));
     setGpa(p.gpa_or_percentage != null ? String(p.gpa_or_percentage) : '');
     setRoleFamilyPreference(p.role_family_preference || '');
+    setPriorNatsNaps(p.prior_nats_naps === true ? 'yes' : p.prior_nats_naps === false ? 'no' : '');
+    setActiveGovtSkillTraining(
+      p.active_govt_skill_training === true ? 'yes' : p.active_govt_skill_training === false ? 'no' : '',
+    );
+    setGender(p.gender || '');
+    setPwdStatus(Boolean(p.pwd_status));
+    setPwdType(p.pwd_type || '');
   };
 
   const loadProfile = useCallback(async () => {
@@ -233,6 +245,17 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
     setProfileError(null);
     setProfileSuccess(null);
 
+    if (priorNatsNaps !== 'yes' && priorNatsNaps !== 'no') {
+      setProfileSaving(false);
+      setProfileError('RULE-07 declaration required: Please answer whether you completed a prior NATS/NAPS apprenticeship.');
+      return;
+    }
+    if (activeGovtSkillTraining !== 'yes' && activeGovtSkillTraining !== 'no') {
+      setProfileSaving(false);
+      setProfileError('RULE-07 declaration required: Please answer whether you are currently enrolled in government skill training.');
+      return;
+    }
+
     const payload: StudentProfileUpsertRequest = {
       full_name: fullName.trim(),
       age: Number(age),
@@ -252,6 +275,11 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
       experience_months: Number(experienceMonths) || 0,
       gpa_or_percentage: gpa.trim() === '' ? null : Number(gpa),
       role_family_preference: roleFamilyPreference.trim() || null,
+      prior_nats_naps: priorNatsNaps === 'yes',
+      active_govt_skill_training: activeGovtSkillTraining === 'yes',
+      gender: gender.trim() || null,
+      pwd_status: pwdStatus,
+      pwd_type: pwdStatus ? pwdType.trim() || null : null,
     };
 
     try {
@@ -947,10 +975,72 @@ export function StudentWorkspace({ apiClient }: StudentWorkspaceProps) {
                   />
                 </div>
 
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label className="label" htmlFor="prof-prior-nats">Prior NATS/NAPS Apprenticeship (RULE-07) *</label>
+                    <select
+                      id="prof-prior-nats"
+                      className="select"
+                      value={priorNatsNaps}
+                      onChange={(e) => setPriorNatsNaps(e.target.value)}
+                      required
+                    >
+                      <option value="">Select Yes or No</option>
+                      <option value="no">No — I have not completed NATS/NAPS</option>
+                      <option value="yes">Yes — I have completed NATS/NAPS</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="label" htmlFor="prof-active-skilling">Active Govt Skill Training (RULE-07) *</label>
+                    <select
+                      id="prof-active-skilling"
+                      className="select"
+                      value={activeGovtSkillTraining}
+                      onChange={(e) => setActiveGovtSkillTraining(e.target.value)}
+                      required
+                    >
+                      <option value="">Select Yes or No</option>
+                      <option value="no">No — Not currently enrolled</option>
+                      <option value="yes">Yes — Currently enrolled</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="label" htmlFor="prof-gender">Gender (for Horizontal Reservation Policy)</label>
+                    <select
+                      id="prof-gender"
+                      className="select"
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                    >
+                      <option value="">Prefer not to specify</option>
+                      <option value="Female">Female</option>
+                      <option value="Male">Male</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  {pwdStatus && (
+                    <div className="form-group">
+                      <label className="label" htmlFor="prof-pwd-type">PwD Category / Type (Optional)</label>
+                      <input
+                        id="prof-pwd-type"
+                        type="text"
+                        className="input"
+                        placeholder="e.g., Locomotor, Visual"
+                        value={pwdType}
+                        onChange={(e) => setPwdType(e.target.value)}
+                      />
+                    </div>
+                  )}
+                </div>
+
                 <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
                   <label className="checkbox-option">
                     <input type="checkbox" checked={govtJob} onChange={(e) => setGovtJob(e.target.checked)} />
                     <span>Permanent govt employee in family (RULE-05 check)</span>
+                  </label>
+                  <label className="checkbox-option">
+                    <input type="checkbox" checked={pwdStatus} onChange={(e) => setPwdStatus(e.target.checked)} />
+                    <span>Person with Disability (PwD)</span>
                   </label>
                   <label className="checkbox-option">
                     <input type="checkbox" checked={willingRelocate} onChange={(e) => setWillingRelocate(e.target.checked)} />

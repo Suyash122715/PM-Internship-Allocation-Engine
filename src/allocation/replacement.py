@@ -242,6 +242,7 @@ class DeReservationManager:
                 total_proposals=current_result.total_proposals + rematch_res.total_proposals,
                 category_counts=rematch_res.category_counts,
                 active_internships=active_internships,
+                horizontal_quota_audit=rematch_res.horizontal_quota_audit,
             )
             return final_result, events
 

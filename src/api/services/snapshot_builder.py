@@ -103,8 +103,17 @@ def _validate_and_serialize_candidate(
         experience_months=int(profile.experience_months or 0),
         gpa_or_percentage=gpa_val,
         role_family_preference=rf_pref,
+        gender=profile.gender,
+        pwd_status=bool(profile.pwd_status),
+        pwd_type=profile.pwd_type,
+        prior_nats_naps=profile.prior_nats_naps,
+        active_govt_skill_training=profile.active_govt_skill_training,
+        rule07_declaration_source=profile.rule07_declaration_source,
     )
-    if not eligibility_engine.check_candidate_statutory_eligibility(cand_dc).is_eligible:
+    if not eligibility_engine.check_candidate_statutory_eligibility(
+        cand_dc,
+        require_rule07_declaration=True,
+    ).is_eligible:
         return None
 
     return {
@@ -120,9 +129,12 @@ def _validate_and_serialize_candidate(
         "willing_to_relocate": bool(profile.willing_to_relocate),
         "home_state": profile.home_state,
         "home_district": profile.home_district,
-        "gender": "Male",
-        "pwd_status": False,
-        "pwd_type": None,
+        "gender": profile.gender,
+        "pwd_status": bool(profile.pwd_status),
+        "pwd_type": profile.pwd_type,
+        "prior_nats_naps": profile.prior_nats_naps,
+        "active_govt_skill_training": profile.active_govt_skill_training,
+        "rule07_declaration_source": profile.rule07_declaration_source,
         "primary_skills": list(profile.primary_skills or []),
         "experience_months": int(profile.experience_months or 0),
         "gpa_or_percentage": gpa_val,
@@ -180,8 +192,12 @@ def _validate_and_serialize_listing(rec: InternshipListingRecord) -> Dict[str, A
         "is_remote": bool(rec.is_remote),
         "required_skills": list(rec.required_skills or []),
         "social_category_quotas": quotas,
-        "women_reservation_pct": 33.0,
-        "pwd_reservation_pct": 4.0,
+        "women_reservation_pct": float(
+            33.0 if rec.women_reservation_pct is None else rec.women_reservation_pct
+        ),
+        "pwd_reservation_pct": float(
+            4.0 if rec.pwd_reservation_pct is None else rec.pwd_reservation_pct
+        ),
         "monthly_stipend_inr": float(rec.monthly_stipend_inr),
         "role_family": _normalize_optional_role_family(rec.role_family),
     }

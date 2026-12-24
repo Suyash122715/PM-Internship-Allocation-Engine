@@ -6,7 +6,7 @@ Verifies uniqueness, capacity, eligibility invariants, and checks for blocking p
 """
 
 from __future__ import annotations
-from typing import Dict, List, Optional, Set, Tuple, Sequence
+from typing import Any, Dict, List, Optional, Set, Tuple, Sequence
 from dataclasses import dataclass, field
 
 from src.allocation.schemas import (
@@ -38,6 +38,7 @@ class AllocationValidationReport:
     is_stable: bool
     violations: List[str] = field(default_factory=list)
     blocking_pairs: List[BlockingPair] = field(default_factory=list)
+    horizontal_quota_report: Optional[Dict[str, Any]] = None
 
     @property
     def summary(self) -> str:
@@ -286,7 +287,12 @@ class AllocationValidator:
                     p = self.priority_engine.compute_priority_score(held_cand, listing, held_rank, scenario)
                     test_pool[held_id] = p
 
-                choice = QuotaChoiceFunction.select_cohort(test_pool, candidates, listing)
+                choice = QuotaChoiceFunction.select_cohort(
+                    test_pool,
+                    candidates,
+                    listing,
+                    enforce_horizontal=scenario.enforce_horizontal_reservations,
+                )
                 if cand_id in choice.selected_candidates:
                     blocking_pairs.append(
                         BlockingPair(
@@ -335,4 +341,5 @@ class AllocationValidator:
             is_stable=is_stable,
             violations=violations,
             blocking_pairs=blocking,
+            horizontal_quota_report=result.horizontal_quota_audit or None,
         )

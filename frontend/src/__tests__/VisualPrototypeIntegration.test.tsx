@@ -386,8 +386,10 @@ describe('PMIS Batch 6 Integrated Frontend & Session Safety', () => {
       expect(mockClient.getStudentPreferences).toHaveBeenCalled();
     });
 
-    // Save profile via live API
+    // Save profile via live API (explicitly provide required RULE-07 declarations)
     await user.click(screen.getByRole('button', { name: /my profile & eligibility/i }));
+    await user.selectOptions(screen.getByLabelText(/prior nats\/naps apprenticeship/i), 'no');
+    await user.selectOptions(screen.getByLabelText(/active govt skill training/i), 'no');
     await user.click(screen.getByRole('button', { name: /save student profile/i }));
     await waitFor(() => {
       expect(mockClient.upsertStudentProfile).toHaveBeenCalledTimes(1);

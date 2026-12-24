@@ -263,6 +263,12 @@ class AllocationWorker:
                 if val
                 else 0
             )
+            details_payload: Dict[str, Any] = {}
+            if val and hasattr(val, "violations"):
+                details_payload["violations"] = val.violations
+            horiz_report = getattr(val, "horizontal_quota_report", None) if val else None
+            if horiz_report is not None:
+                details_payload["horizontal_quota_report"] = horiz_report
             validation_data = {
                 "is_valid": val.is_valid if val else True,
                 "is_quota_compliant": is_quota_ok,
@@ -270,7 +276,7 @@ class AllocationWorker:
                 "has_blocking_pairs": has_bp,
                 "blocking_pair_count": len(val.blocking_pairs) if val and val.blocking_pairs else 0,
                 "quota_violations_count": quota_violations_cnt,
-                "validation_details": {"violations": val.violations} if val and hasattr(val, "violations") else None,
+                "validation_details": details_payload if details_payload else None,
             }
 
             explanations_data = []

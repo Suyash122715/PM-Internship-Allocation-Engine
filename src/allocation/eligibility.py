@@ -46,8 +46,13 @@ class EligibilityEngine:
     def __init__(self, vetoes: Optional[Sequence[CompanyVeto]] = None):
         self.vetoes: List[CompanyVeto] = list(vetoes) if vetoes is not None else []
 
-    def check_candidate_statutory_eligibility(self, candidate: CandidateProfile) -> EligibilityResult:
-        """Evaluates scheme-level statutory eligibility (Rules 1, 3, 4, 5, 6)."""
+    def check_candidate_statutory_eligibility(
+        self,
+        candidate: CandidateProfile,
+        *,
+        require_rule07_declaration: bool = False,
+    ) -> EligibilityResult:
+        """Evaluates scheme-level statutory eligibility (Rules 1, 3, 4, 5, 6, 7)."""
         reasons: List[str] = []
 
         # RULE-01: Age 21 to 24 years
@@ -78,16 +83,38 @@ class EligibilityEngine:
                     reasons.append(f"Possesses excluded higher/professional degree '{candidate.degree_name}' (RULE-04)")
                     break
 
+        # RULE-07: Prior NATS/NAPS apprenticeship and active government skill training
+        if candidate.prior_nats_naps is True:
+            reasons.append("Completed prior NATS/NAPS apprenticeship or training (RULE-07)")
+        elif require_rule07_declaration and candidate.prior_nats_naps is None:
+            reasons.append(
+                "RULE-07 declaration required: prior NATS/NAPS apprenticeship status is unknown"
+            )
+
+        if candidate.active_govt_skill_training is True:
+            reasons.append("Currently enrolled in government skill training scheme (RULE-07)")
+        elif require_rule07_declaration and candidate.active_govt_skill_training is None:
+            reasons.append(
+                "RULE-07 declaration required: active government skill training status is unknown"
+            )
+
         return EligibilityResult(is_eligible=len(reasons) == 0, failure_reasons=tuple(reasons))
 
     def check_pair_eligibility(
-        self, candidate: CandidateProfile, internship: InternshipListing
+        self,
+        candidate: CandidateProfile,
+        internship: InternshipListing,
+        *,
+        require_rule07_declaration: bool = False,
     ) -> EligibilityResult:
         """Evaluates pair-specific eligibility including education tier floor and company vetoes."""
         reasons: List[str] = []
 
         # 1. Scheme-level statutory checks first
-        cand_statutory = self.check_candidate_statutory_eligibility(candidate)
+        cand_statutory = self.check_candidate_statutory_eligibility(
+            candidate,
+            require_rule07_declaration=require_rule07_declaration,
+        )
         if not cand_statutory.is_eligible:
             reasons.extend(cand_statutory.failure_reasons)
 

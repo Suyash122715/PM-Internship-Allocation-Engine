@@ -179,6 +179,8 @@ describe.runIf(Boolean(LIVE_URL))('Frontend <-> Live FastAPI + Worker Full-Stack
         age: 22,
         annual_family_income_inr: 250000,
         govt_job_family_member: false,
+        prior_nats_naps: false,
+        active_govt_skill_training: false,
         highest_education_level: 'Graduate_Technical',
         institution_type: 'Normal',
         degree_name: 'B.Tech Computer Science',

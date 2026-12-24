@@ -128,6 +128,8 @@ class TestPostgresRegistrationAndAuth:
                     "age": 22,
                     "annual_family_income_inr": 250000,
                     "govt_job_family_member": False,
+                    "prior_nats_naps": False,
+                    "active_govt_skill_training": False,
                     "highest_education_level": "Graduate_Technical",
                     "institution_type": "Normal",
                     "degree_name": "B.Tech",

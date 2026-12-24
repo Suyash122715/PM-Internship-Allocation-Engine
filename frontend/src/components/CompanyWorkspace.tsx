@@ -71,6 +71,8 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
   const [quotaSc, setQuotaSc] = useState('1');
   const [quotaSt, setQuotaSt] = useState('0');
   const [quotaEws, setQuotaEws] = useState('1');
+  const [womenReservationPct, setWomenReservationPct] = useState('33');
+  const [pwdReservationPct, setPwdReservationPct] = useState('4');
   const [stipend, setStipend] = useState('5000');
   const [durationMonths, setDurationMonths] = useState('6');
   const [isActive, setIsActive] = useState(true);
@@ -158,6 +160,8 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
     setQuotaSc('1');
     setQuotaSt('0');
     setQuotaEws('1');
+    setWomenReservationPct('33');
+    setPwdReservationPct('4');
     setStipend('5000');
     setDurationMonths('6');
     setIsActive(true);
@@ -183,6 +187,8 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
     setQuotaSc(String(item.social_category_quotas?.SC ?? 0));
     setQuotaSt(String(item.social_category_quotas?.ST ?? 0));
     setQuotaEws(String(item.social_category_quotas?.EWS ?? 0));
+    setWomenReservationPct(String(item.women_reservation_pct ?? 33));
+    setPwdReservationPct(String(item.pwd_reservation_pct ?? 4));
     setStipend(String(item.monthly_stipend_inr));
     setDurationMonths(String(item.duration_months));
     setIsActive(item.is_active);
@@ -233,6 +239,8 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
             is_remote: isRemote,
             required_skills: skills,
             social_category_quotas: quotas,
+            women_reservation_pct: Math.min(100, Math.max(0, Number(womenReservationPct) || 0)),
+            pwd_reservation_pct: Math.min(100, Math.max(0, Number(pwdReservationPct) || 0)),
             monthly_stipend_inr: Number(stipend) || 0,
             duration_months: Number(durationMonths) || 6,
             is_active: isActive,
@@ -254,6 +262,8 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
           is_remote: isRemote,
           required_skills: skills,
           social_category_quotas: quotas,
+          women_reservation_pct: Math.min(100, Math.max(0, Number(womenReservationPct) || 0)),
+          pwd_reservation_pct: Math.min(100, Math.max(0, Number(pwdReservationPct) || 0)),
           monthly_stipend_inr: Number(stipend) || 0,
           duration_months: Number(durationMonths) || 6,
           is_active: isActive,
@@ -789,7 +799,7 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                 </div>
 
                 <fieldset className="field-group">
-                  <legend>Vertical Social Category Quotas (Sum ≤ Total Openings; Horizontal Reservations Deferred)</legend>
+                  <legend>Vertical Social Category Quotas (Sum ≤ Total Openings)</legend>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: '0.5rem' }}>
                     <div>
                       <label className="label" htmlFor="q-gen">GEN</label>
@@ -810,6 +820,16 @@ export function CompanyWorkspace({ apiClient }: CompanyWorkspaceProps) {
                     <div>
                       <label className="label" htmlFor="q-ews">EWS</label>
                       <input id="q-ews" type="number" className="input" min="0" value={quotaEws} onChange={(e) => setQuotaEws(e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="form-grid" style={{ marginTop: '0.75rem' }}>
+                    <div className="form-group">
+                      <label className="label" htmlFor="q-women-pct">Women Horizontal Target (%) — Optional per Run</label>
+                      <input id="q-women-pct" type="number" className="input" min="0" max="100" step="0.5" value={womenReservationPct} onChange={(e) => setWomenReservationPct(e.target.value)} />
+                    </div>
+                    <div className="form-group">
+                      <label className="label" htmlFor="q-pwd-pct">PwD Horizontal Target (%) — Optional per Run</label>
+                      <input id="q-pwd-pct" type="number" className="input" min="0" max="100" step="0.5" value={pwdReservationPct} onChange={(e) => setPwdReservationPct(e.target.value)} />
                     </div>
                   </div>
                 </fieldset>
