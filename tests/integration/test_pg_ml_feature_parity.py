@@ -208,6 +208,8 @@ def test_pg16_live_ml_feature_parity_role_family_and_gpa(pg_parity_env):
             "age": 22,
             "annual_family_income_inr": 250000.0,
             "govt_job_family_member": False,
+            "prior_nats_naps": False,
+            "active_govt_skill_training": False,
             "highest_education_level": "Graduate_Technical",
             "social_category": "GEN",
             "home_state": "Maharashtra",

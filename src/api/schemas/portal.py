@@ -71,6 +71,17 @@ class StudentProfileUpsertRequest(BaseModel):
     experience_months: int = Field(default=0, ge=0, le=240)
     gpa_or_percentage: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     role_family_preference: Optional[str] = Field(default=None, max_length=64)
+    prior_nats_naps: bool = Field(
+        ...,
+        description="RULE-07: Explicit declaration whether candidate completed prior NATS/NAPS apprenticeship",
+    )
+    active_govt_skill_training: bool = Field(
+        ...,
+        description="RULE-07: Explicit declaration whether candidate is currently enrolled in govt skill training",
+    )
+    gender: Optional[str] = Field(default=None, max_length=16)
+    pwd_status: bool = Field(default=False)
+    pwd_type: Optional[str] = Field(default=None, max_length=64)
 
     @field_validator("full_name")
     @classmethod
@@ -126,6 +137,13 @@ class StudentProfileResponse(BaseModel):
     experience_months: int
     gpa_or_percentage: Optional[float] = None
     role_family_preference: Optional[str] = None
+    prior_nats_naps: Optional[bool] = None
+    active_govt_skill_training: Optional[bool] = None
+    rule07_declaration_source: Optional[str] = None
+    rule07_requires_declaration: bool = False
+    gender: Optional[str] = None
+    pwd_status: bool = False
+    pwd_type: Optional[str] = None
     statutory_eligible: bool
     statutory_failure_reasons: List[str] = Field(default_factory=list)
     updated_at: str
@@ -146,6 +164,8 @@ class CompanyInternshipCreateRequest(BaseModel):
     is_remote: bool = Field(default=False)
     required_skills: List[str] = Field(default_factory=list, max_length=30)
     social_category_quotas: Dict[str, int] = Field(default_factory=dict)
+    women_reservation_pct: float = Field(default=33.0, ge=0.0, le=100.0)
+    pwd_reservation_pct: float = Field(default=4.0, ge=0.0, le=100.0)
     monthly_stipend_inr: float = Field(default=5000.0, ge=0.0)
     duration_months: int = Field(default=6, ge=1, le=36)
     is_active: bool = Field(default=True)
@@ -208,6 +228,8 @@ class CompanyInternshipUpdateRequest(BaseModel):
     is_remote: Optional[bool] = Field(default=None)
     required_skills: Optional[List[str]] = Field(default=None, max_length=30)
     social_category_quotas: Optional[Dict[str, int]] = Field(default=None)
+    women_reservation_pct: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    pwd_reservation_pct: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     monthly_stipend_inr: Optional[float] = Field(default=None, ge=0.0)
     duration_months: Optional[int] = Field(default=None, ge=1, le=36)
     is_active: Optional[bool] = Field(default=None)
@@ -257,6 +279,8 @@ class InternshipListingResponse(BaseModel):
     is_remote: bool
     required_skills: List[str]
     social_category_quotas: Dict[str, int]
+    women_reservation_pct: float = 33.0
+    pwd_reservation_pct: float = 4.0
     monthly_stipend_inr: float
     duration_months: int
     is_active: bool

@@ -24,7 +24,13 @@ from sqlalchemy.orm import Session
 
 from src.allocation.eligibility import EligibilityEngine
 from src.allocation.internship_priority import InternshipPriorityEngine
-from src.allocation.quota_policy import QuotaChoiceFunction, QuotaDeferredAcceptanceEngine
+from src.allocation.quota_policy import (
+    QuotaChoiceFunction,
+    QuotaDeferredAcceptanceEngine,
+    compute_horizontal_targets,
+    is_pwd_candidate,
+    is_woman_candidate,
+)
 from src.allocation.schemas import (
     AllocationScenario,
     CandidateProfile,
@@ -41,6 +47,7 @@ from src.database.models import (
     OfferVacancy,
     OutboxEvent,
     StudentProfile,
+    ValidationReportRecord,
     generate_uuid,
     utc_now,
 )
@@ -505,6 +512,7 @@ class CaseCReplacementRepository:
             scenario_name=scenario.scenario_name,
             enforce_social_reservations=True if has_reserved_slot or scenario.enforce_social_reservations else False,
             enforce_gender_reservations=scenario.enforce_gender_reservations,
+            enforce_horizontal_reservations=scenario.enforce_horizontal_reservations,
             enforce_district_priority=scenario.enforce_district_priority,
             min_compatibility_cutoff=scenario.min_compatibility_cutoff,
             objective_weight_compatibility=scenario.objective_weight_compatibility,
@@ -649,6 +657,85 @@ class CaseCReplacementRepository:
                     now=current_time,
                 )
                 exhausted_ids.append(leftover_vac.vacancy_id)
+
+        # Preserve Wave-1 horizontal_quota_report untouched; append distinct post-replacement
+        # wave horizontal deficit metadata when horizontal enforcement is enabled (D6).
+        if scenario.enforce_horizontal_reservations:
+            self.session.flush()
+            val_rep = self.session.execute(
+                select(ValidationReportRecord).where(ValidationReportRecord.run_id == run_id)
+            ).scalar_one_or_none()
+            if val_rep is not None:
+                active_offers = list(
+                    self.session.execute(
+                        select(AllocationOffer).where(
+                            AllocationOffer.run_id == run_id,
+                            AllocationOffer.status.in_(("OFFERED", "ACCEPTED")),
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                post_internships: Dict[str, Any] = {}
+                for int_id in sorted(sub_internships.keys()):
+                    base = internships[int_id]
+                    qi = QuotaChoiceFunction.extract_quotas(base)
+                    comp_seats_map: Dict[str, int] = {SocialCategory.GEN.value: qi.open_merit}
+                    for cat, seats in qi.category_quotas.items():
+                        if seats > 0:
+                            comp_seats_map[cat] = seats
+                    int_audit: Dict[str, Any] = {}
+                    for comp_name, seats in comp_seats_map.items():
+                        w_tgt, d_tgt = compute_horizontal_targets(
+                            seats, base.women_reservation_pct, base.pwd_reservation_pct
+                        )
+                        comp_cands = [
+                            candidates[off.candidate_id]
+                            for off in active_offers
+                            if off.internship_id == int_id
+                            and SocialCategory.normalize(off.allocated_category) == comp_name
+                            and off.candidate_id in candidates
+                        ]
+                        w_held = sum(1 for c in comp_cands if is_woman_candidate(c))
+                        d_held = sum(1 for c in comp_cands if is_pwd_candidate(c))
+                        overlap_held = sum(
+                            1 for c in comp_cands if is_woman_candidate(c) and is_pwd_candidate(c)
+                        )
+                        int_audit[comp_name] = {
+                            "compartment_seats": seats,
+                            "active_offer_count": len(comp_cands),
+                            "women_target": w_tgt,
+                            "women_held": w_held,
+                            "women_shortfall": max(0, w_tgt - w_held),
+                            "pwd_target": d_tgt,
+                            "pwd_held": d_held,
+                            "pwd_shortfall": max(0, d_tgt - d_held),
+                            "dual_eligible_overlap_held": overlap_held,
+                        }
+                    post_internships[int_id] = int_audit
+
+                existing_details = (
+                    dict(val_rep.validation_details)
+                    if isinstance(val_rep.validation_details, dict)
+                    else {}
+                )
+                wave_audits = list(existing_details.get("replacement_wave_horizontal_audits") or [])
+                wave_audits.append(
+                    {
+                        "recorded_at": current_time.isoformat(),
+                        "wave_numbers": sorted({int(v.wave_number) for v in pending_vacancies}),
+                        "enforced": True,
+                        "rounding_policy": "floor(compartment_seats * pct / 100)",
+                        "overlap_policy": "overlapping_woman_and_pwd_count_for_both",
+                        "shortfall_policy": "same_compartment_merit_fallback_no_spillover",
+                        "filled_vacancy_ids": list(filled_vacancy_ids),
+                        "exhausted_vacancy_ids": list(exhausted_ids),
+                        "submarket_horizontal_audit": sub_result.horizontal_quota_audit,
+                        "post_replacement_internships": post_internships,
+                    }
+                )
+                existing_details["replacement_wave_horizontal_audits"] = wave_audits
+                val_rep.validation_details = existing_details
 
         if auto_commit:
             self.session.commit()

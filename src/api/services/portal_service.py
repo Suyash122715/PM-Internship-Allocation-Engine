@@ -62,6 +62,12 @@ def _to_candidate_dataclass(profile: StudentProfile) -> CandidateProfile:
         experience_months=profile.experience_months,
         gpa_or_percentage=profile.gpa_or_percentage,
         role_family_preference=profile.role_family_preference,
+        gender=profile.gender,
+        pwd_status=bool(profile.pwd_status),
+        pwd_type=profile.pwd_type,
+        prior_nats_naps=profile.prior_nats_naps,
+        active_govt_skill_training=profile.active_govt_skill_training,
+        rule07_declaration_source=profile.rule07_declaration_source,
     )
 
 
@@ -76,6 +82,12 @@ def _to_internship_dataclass(rec: InternshipListingRecord) -> InternshipListing:
         is_remote=rec.is_remote,
         required_skills=tuple(rec.required_skills or []),
         social_category_quotas=dict(rec.social_category_quotas or {}),
+        women_reservation_pct=float(
+            33.0 if rec.women_reservation_pct is None else rec.women_reservation_pct
+        ),
+        pwd_reservation_pct=float(
+            4.0 if rec.pwd_reservation_pct is None else rec.pwd_reservation_pct
+        ),
         monthly_stipend_inr=rec.monthly_stipend_inr,
         role_family=rec.role_family,
     )
@@ -96,6 +108,12 @@ def _to_listing_response(rec: InternshipListingRecord) -> InternshipListingRespo
         is_remote=rec.is_remote,
         required_skills=list(rec.required_skills or []),
         social_category_quotas=dict(rec.social_category_quotas or {}),
+        women_reservation_pct=float(
+            33.0 if rec.women_reservation_pct is None else rec.women_reservation_pct
+        ),
+        pwd_reservation_pct=float(
+            4.0 if rec.pwd_reservation_pct is None else rec.pwd_reservation_pct
+        ),
         monthly_stipend_inr=rec.monthly_stipend_inr,
         duration_months=rec.duration_months,
         is_active=rec.is_active,
@@ -149,6 +167,12 @@ class PortalApiService:
                 "experience_months": request.experience_months,
                 "gpa_or_percentage": request.gpa_or_percentage,
                 "role_family_preference": request.role_family_preference,
+                "prior_nats_naps": request.prior_nats_naps,
+                "active_govt_skill_training": request.active_govt_skill_training,
+                "rule07_declaration_source": "SELF_DECLARED",
+                "gender": request.gender.strip() if request.gender else None,
+                "pwd_status": bool(request.pwd_status),
+                "pwd_type": request.pwd_type.strip() if request.pwd_type else None,
                 "profile_completed": True,
             },
         )
@@ -156,9 +180,15 @@ class PortalApiService:
         return self._build_profile_response(profile)
 
     def _build_profile_response(self, profile: StudentProfile) -> StudentProfileResponse:
+        rule07_unknown = (
+            profile.prior_nats_naps is None or profile.active_govt_skill_training is None
+        )
         if _is_statutory_profile_complete(profile):
             cand = _to_candidate_dataclass(profile)
-            stat = self.eligibility_engine.check_candidate_statutory_eligibility(cand)
+            stat = self.eligibility_engine.check_candidate_statutory_eligibility(
+                cand,
+                require_rule07_declaration=True,
+            )
             stat_eligible = stat.is_eligible
             stat_reasons = list(stat.failure_reasons)
             completed = True
@@ -170,6 +200,11 @@ class PortalApiService:
                     "and highest education tier to evaluate eligibility."
                 )
             ]
+            if rule07_unknown:
+                stat_reasons.append(
+                    "RULE-07 declaration required: prior NATS/NAPS apprenticeship and active "
+                    "government skill training declarations are unknown."
+                )
             completed = False
 
         return StudentProfileResponse(
@@ -195,6 +230,13 @@ class PortalApiService:
             experience_months=profile.experience_months,
             gpa_or_percentage=profile.gpa_or_percentage,
             role_family_preference=profile.role_family_preference,
+            prior_nats_naps=profile.prior_nats_naps,
+            active_govt_skill_training=profile.active_govt_skill_training,
+            rule07_declaration_source=profile.rule07_declaration_source,
+            rule07_requires_declaration=rule07_unknown,
+            gender=profile.gender,
+            pwd_status=bool(profile.pwd_status),
+            pwd_type=profile.pwd_type,
             statutory_eligible=stat_eligible,
             statutory_failure_reasons=stat_reasons,
             updated_at=profile.updated_at.isoformat(),
@@ -229,7 +271,11 @@ class PortalApiService:
             is_elig: Optional[bool] = None
             reasons: List[str] = []
             if cand is not None:
-                res = self.eligibility_engine.check_pair_eligibility(cand, _to_internship_dataclass(rec))
+                res = self.eligibility_engine.check_pair_eligibility(
+                    cand,
+                    _to_internship_dataclass(rec),
+                    require_rule07_declaration=True,
+                )
                 is_elig = res.is_eligible
                 reasons = list(res.failure_reasons)
             if eligible_only and cand is not None and not is_elig:
@@ -398,7 +444,9 @@ class PortalApiService:
                     code="INTERNSHIP_NOT_FOUND",
                 )
             elig = self.eligibility_engine.check_pair_eligibility(
-                cand, _to_internship_dataclass(listing)
+                cand,
+                _to_internship_dataclass(listing),
+                require_rule07_declaration=True,
             )
             if not elig.is_eligible:
                 ineligible_details.append(f"{iid}: {'; '.join(elig.failure_reasons)}")
@@ -504,6 +552,8 @@ class PortalApiService:
                 "is_remote": request.is_remote,
                 "required_skills": list(request.required_skills),
                 "social_category_quotas": dict(request.social_category_quotas),
+                "women_reservation_pct": float(request.women_reservation_pct),
+                "pwd_reservation_pct": float(request.pwd_reservation_pct),
                 "monthly_stipend_inr": request.monthly_stipend_inr,
                 "duration_months": request.duration_months,
                 "is_active": request.is_active,

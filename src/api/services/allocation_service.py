@@ -188,6 +188,7 @@ class AllocationApiService:
             "objective_weight_preference": request.objective_weight_preference,
             "dereservation_mode": request.dereservation_mode,
             "enable_case_b_dereservation": request.enable_case_b_dereservation,
+            "enforce_horizontal_reservations": request.enforce_horizontal_reservations,
             "master_seed": request.master_seed,
             "generate_explanations": request.generate_explanations,
             "validate_matching": request.validate_matching,
@@ -835,6 +836,20 @@ class AllocationApiService:
                 detail=f"Validation report for run '{run_id}' not found.",
             )
 
+        details = rep.validation_details if isinstance(rep.validation_details, dict) else None
+        horiz_report = details.get("horizontal_quota_report") if details else None
+        if isinstance(horiz_report, dict) and horiz_report.get("enforced"):
+            scope_text = (
+                "Vertical Social Category Quotas (GEN/SC/ST/OBC_NCL/EWS) and "
+                "compartmentalized Horizontal Reservations (Women/PwD; floor rounding, "
+                "overlapping eligibility, same-compartment merit fallback on shortfall)."
+            )
+        else:
+            scope_text = (
+                "Vertical Social Category Quotas (GEN/SC/ST/OBC_NCL/EWS) only. "
+                "Horizontal reservations (Women, PwD) are deferred and not yet operationalized."
+            )
+
         return AllocationValidationResponse(
             run_id=run.run_id,
             is_valid=rep.is_valid,
@@ -843,5 +858,6 @@ class AllocationApiService:
             has_blocking_pairs=rep.has_blocking_pairs,
             blocking_pair_count=rep.blocking_pair_count,
             quota_violations_count=rep.quota_violations_count,
+            statutory_reservation_scope=scope_text,
             validation_details=rep.validation_details,
         )

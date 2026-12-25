@@ -155,10 +155,16 @@ def deserialize_snapshot(
                 willing_to_relocate=bool(c.get("willing_to_relocate", True)),
                 home_state=c.get("home_state"),
                 home_district=c.get("home_district"),
+                gender=c.get("gender"),
+                pwd_status=bool(c.get("pwd_status", False)),
+                pwd_type=c.get("pwd_type"),
                 primary_skills=skills,
                 experience_months=int(c.get("experience_months", 0)),
                 gpa_or_percentage=gpa_val,
                 role_family_preference=rf_pref,
+                prior_nats_naps=c.get("prior_nats_naps"),
+                active_govt_skill_training=c.get("active_govt_skill_training"),
+                rule07_declaration_source=c.get("rule07_declaration_source"),
             )
             candidates[profile.candidate_id] = profile
 
@@ -192,6 +198,12 @@ def deserialize_snapshot(
                 is_remote=bool(i.get("is_remote", False)),
                 required_skills=req_skills,
                 social_category_quotas=dict(i.get("social_category_quotas") or i.get("category_quotas", {})),
+                women_reservation_pct=float(
+                    33.0 if i.get("women_reservation_pct") is None else i["women_reservation_pct"]
+                ),
+                pwd_reservation_pct=float(
+                    4.0 if i.get("pwd_reservation_pct") is None else i["pwd_reservation_pct"]
+                ),
                 monthly_stipend_inr=float(i.get("monthly_stipend_inr", 5000.0)),
                 role_family=int_rf,
             )
@@ -219,10 +231,13 @@ def deserialize_snapshot(
             )
         raw_enable_case_b = scen_raw.get("enable_case_b_dereservation")
         enable_case_b = True if raw_enable_case_b is None else bool(raw_enable_case_b)
+        raw_enforce_horiz = scen_raw.get("enforce_horizontal_reservations")
+        enforce_horiz = False if raw_enforce_horiz is None else bool(raw_enforce_horiz)
         scenario = AllocationScenario(
             scenario_id=str(scen_raw.get("scenario_id", "DEFAULT_SCENARIO")),
             scenario_name=str(scen_raw.get("scenario_name", "Default Scenario")),
             enforce_social_reservations=bool(scen_raw.get("enforce_social_reservations", True)),
+            enforce_horizontal_reservations=enforce_horiz,
             min_compatibility_cutoff=float(scen_raw.get("min_compatibility_cutoff", 0.0)),
             max_allocations_per_candidate=int(scen_raw.get("max_allocations_per_candidate", 1)),
             dereservation_mode=deres_mode,

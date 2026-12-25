@@ -196,13 +196,129 @@ export function ValidationAndExplanationsView({
                     meta={`Vertical Quota Violations: ${validation.quota_violations_count}`}
                   />
 
-                  <KpiCard
-                    tone="warning"
-                    label="Horizontal Reservations (Women, PwD)"
-                    value={<span className="badge badge-warning">DEFERRED / NOT ENFORCED</span>}
-                    meta="Not operationalized in current engine scope; vertical compliance does not imply full statutory compliance."
-                  />
+                  {(() => {
+                    const horizReport = (validation.validation_details as {
+                      horizontal_quota_report?: {
+                        enforced?: boolean;
+                        internships?: Record<
+                          string,
+                          Record<
+                            string,
+                            {
+                              compartment_seats: number;
+                              women_target: number;
+                              women_held: number;
+                              women_shortfall: number;
+                              pwd_target: number;
+                              pwd_held: number;
+                              pwd_shortfall: number;
+                              dual_eligible_overlap_held: number;
+                            }
+                          >
+                        >;
+                      };
+                    } | null)?.horizontal_quota_report;
+                    const horizEnforced = Boolean(horizReport?.enforced);
+                    const totalShortfall = horizEnforced && horizReport?.internships
+                      ? Object.values(horizReport.internships).reduce(
+                          (acc, comps) =>
+                            acc +
+                            Object.values(comps).reduce(
+                              (cAcc, row) => cAcc + (row.women_shortfall || 0) + (row.pwd_shortfall || 0),
+                              0,
+                            ),
+                          0,
+                        )
+                      : 0;
+                    return (
+                      <KpiCard
+                        tone={!horizEnforced ? 'warning' : totalShortfall > 0 ? 'warning' : 'success'}
+                        label="Horizontal Reservations (Women, PwD)"
+                        value={
+                          horizEnforced ? (
+                            <span className={`badge ${totalShortfall > 0 ? 'badge-warning' : 'badge-success'}`}>
+                              {totalShortfall > 0 ? `ENFORCED (${totalShortfall} SHORTFALL)` : 'ENFORCED & MET'}
+                            </span>
+                          ) : (
+                            <span className="badge badge-warning">DEFERRED / NOT ENFORCED</span>
+                          )
+                        }
+                        meta={
+                          horizEnforced
+                            ? 'Floor rounding inside each vertical compartment; overlapping eligibility; same-compartment merit fallback.'
+                            : 'Not operationalized in current run scope; enable toggle on Create Allocation Run to enforce.'
+                        }
+                      />
+                    );
+                  })()}
                 </div>
+
+                {(() => {
+                  const horizReport = (validation.validation_details as {
+                    horizontal_quota_report?: {
+                      enforced?: boolean;
+                      internships?: Record<
+                        string,
+                        Record<
+                          string,
+                          {
+                            compartment_seats: number;
+                            women_target: number;
+                            women_held: number;
+                            women_shortfall: number;
+                            pwd_target: number;
+                            pwd_held: number;
+                            pwd_shortfall: number;
+                            dual_eligible_overlap_held: number;
+                          }
+                        >
+                      >;
+                    };
+                  } | null)?.horizontal_quota_report;
+                  if (!horizReport?.enforced || !horizReport.internships) return null;
+                  const rows = Object.entries(horizReport.internships).flatMap(([iid, comps]) =>
+                    Object.entries(comps).map(([comp, stats]) => ({ iid, comp, ...stats })),
+                  );
+                  if (rows.length === 0) return null;
+                  return (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Internship ID</th>
+                            <th>Compartment</th>
+                            <th>Seats</th>
+                            <th>Women (Held / Target)</th>
+                            <th>PwD (Held / Target)</th>
+                            <th>Overlap</th>
+                            <th>Shortfall</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((r) => (
+                            <tr key={`${r.iid}-${r.comp}`}>
+                              <td><code>{r.iid}</code></td>
+                              <td>{r.comp}</td>
+                              <td>{r.compartment_seats}</td>
+                              <td>{r.women_held} / {r.women_target}</td>
+                              <td>{r.pwd_held} / {r.pwd_target}</td>
+                              <td>{r.dual_eligible_overlap_held}</td>
+                              <td>
+                                {r.women_shortfall + r.pwd_shortfall > 0 ? (
+                                  <span className="badge badge-warning">
+                                    W:{r.women_shortfall} / P:{r.pwd_shortfall}
+                                  </span>
+                                ) : (
+                                  <span className="badge badge-success">Met</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()}
 
                 {validation.validation_details && (
                   <details className="details-box">

@@ -140,6 +140,8 @@ def _seed_completed_two_student_run(env) -> dict:
                 "age": 22,
                 "annual_family_income_inr": 250000.0,
                 "govt_job_family_member": False,
+                "prior_nats_naps": False,
+                "active_govt_skill_training": False,
                 "highest_education_level": "Graduate_Technical",
                 "institution_type": "Normal",
                 "social_category": "GEN",

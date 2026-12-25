@@ -90,6 +90,9 @@ class CandidateProfile:
     experience_months: int = 0
     gpa_or_percentage: Optional[float] = None
     role_family_preference: Optional[str] = None
+    prior_nats_naps: Optional[bool] = None
+    active_govt_skill_training: Optional[bool] = None
+    rule07_declaration_source: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,7 @@ class AllocationScenario:
     scenario_name: str
     enforce_social_reservations: bool = True
     enforce_gender_reservations: bool = False
+    enforce_horizontal_reservations: bool = False
     enforce_district_priority: bool = True
     min_compatibility_cutoff: float = 0.0
     objective_weight_compatibility: float = 0.5
@@ -178,3 +182,4 @@ class MatchResult:
     total_proposals: int
     category_counts: Dict[str, int] = field(default_factory=dict)
     active_internships: Dict[str, InternshipListing] = field(default_factory=dict)
+    horizontal_quota_audit: Dict[str, Any] = field(default_factory=dict)

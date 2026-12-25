@@ -161,6 +161,7 @@ export interface AllocationRunSubmitRequest {
   scenario_overrides?: Record<string, unknown> | null;
   dereservation_mode: 'rematch';
   enable_case_b_dereservation?: boolean;
+  enforce_horizontal_reservations?: boolean;
   generate_explanations: boolean;
   validate_matching: boolean;
   master_seed?: number | null;
@@ -343,17 +344,26 @@ export interface StudentProfileUpsertRequest {
   experience_months: number;
   gpa_or_percentage?: number | null;
   role_family_preference?: string | null;
+  prior_nats_naps: boolean;
+  active_govt_skill_training: boolean;
+  gender?: string | null;
+  pwd_status?: boolean;
+  pwd_type?: string | null;
 }
 
 export interface StudentProfileResponse
   extends Omit<
     StudentProfileUpsertRequest,
-    'age' | 'annual_family_income_inr' | 'highest_education_level'
+    'age' | 'annual_family_income_inr' | 'highest_education_level' | 'prior_nats_naps' | 'active_govt_skill_training'
   > {
   student_id: string;
   age: number | null;
   annual_family_income_inr: number | null;
   highest_education_level: string | null;
+  prior_nats_naps?: boolean | null;
+  active_govt_skill_training?: boolean | null;
+  rule07_declaration_source?: string | null;
+  rule07_requires_declaration?: boolean;
   email?: string | null;
   phone_number?: string | null;
   college_university?: string | null;
@@ -439,6 +449,8 @@ export interface CompanyInternshipCreateRequest {
   is_remote: boolean;
   required_skills: string[];
   social_category_quotas: Record<string, number>;
+  women_reservation_pct?: number;
+  pwd_reservation_pct?: number;
   monthly_stipend_inr: number;
   duration_months: number;
   is_active: boolean;
@@ -456,6 +468,8 @@ export interface CompanyInternshipUpdateRequest {
   is_remote?: boolean;
   required_skills?: string[];
   social_category_quotas?: Record<string, number>;
+  women_reservation_pct?: number;
+  pwd_reservation_pct?: number;
   monthly_stipend_inr?: number;
   duration_months?: number;
   is_active?: boolean;
@@ -475,6 +489,8 @@ export interface InternshipListingResponse {
   is_remote: boolean;
   required_skills: string[];
   social_category_quotas: Record<string, number>;
+  women_reservation_pct?: number;
+  pwd_reservation_pct?: number;
   monthly_stipend_inr: number;
   duration_months: number;
   is_active: boolean;

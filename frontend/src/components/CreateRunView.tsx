@@ -29,6 +29,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
   const [dataSource, setDataSource] = useState<'auto' | 'database' | 'payload'>('auto');
   const [dereservationMode, setDereservationMode] = useState<'rematch'>('rematch');
   const [enableCaseBDereservation, setEnableCaseBDereservation] = useState(true);
+  const [enforceHorizontalReservations, setEnforceHorizontalReservations] = useState(false);
   const [weightCompat, setWeightCompat] = useState('0.5');
   const [weightDiv, setWeightDiv] = useState('0.3');
   const [weightPref, setWeightPref] = useState('0.2');
@@ -192,6 +193,7 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
       data_source: dataSource,
       dereservation_mode: dereservationMode,
       enable_case_b_dereservation: enableCaseBDereservation,
+      enforce_horizontal_reservations: enforceHorizontalReservations,
       generate_explanations: generateExplanations,
       validate_matching: validateMatching,
       master_seed: seed,
@@ -506,6 +508,14 @@ export function CreateRunView({ apiClient, onNavigateRun }: CreateRunViewProps) 
               onChange={(e) => setEnableCaseBDereservation(e.target.checked)}
             />
             <span>Enable Immediate Case B De-reservation (POL-B-02)</span>
+          </label>
+          <label className="checkbox-option">
+            <input
+              type="checkbox"
+              checked={enforceHorizontalReservations}
+              onChange={(e) => setEnforceHorizontalReservations(e.target.checked)}
+            />
+            <span>Enforce Horizontal Reservations (Women &amp; PwD — floor rounding)</span>
           </label>
           <label className="checkbox-option">
             <input

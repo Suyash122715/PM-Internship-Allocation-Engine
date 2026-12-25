@@ -28,6 +28,13 @@ class AllocationRunSubmitRequest(BaseModel):
             "reserved compartments remain (POL-B-02)."
         ),
     )
+    enforce_horizontal_reservations: bool = Field(
+        default=False,
+        description=(
+            "Whether compartmentalized Women & PwD horizontal reservations are enforced "
+            "inside each vertical compartment (disabled by default for backward compatibility)."
+        ),
+    )
     generate_explanations: bool = Field(default=True, description="Whether to generate candidate-facing explanations")
     validate_matching: bool = Field(default=True, description="Whether to run post-matching validation checks")
     candidate_ids_filter: Optional[List[str]] = Field(default=None, description="Optional candidate filter subset")
@@ -104,6 +111,9 @@ class AllocationRunSubmitRequest(BaseModel):
         if "enable_case_b_dereservation" in cleaned and cleaned["enable_case_b_dereservation"] is not None:
             if not isinstance(cleaned["enable_case_b_dereservation"], bool):
                 raise ValueError("scenario_overrides.enable_case_b_dereservation must be a boolean.")
+        if "enforce_horizontal_reservations" in cleaned and cleaned["enforce_horizontal_reservations"] is not None:
+            if not isinstance(cleaned["enforce_horizontal_reservations"], bool):
+                raise ValueError("scenario_overrides.enforce_horizontal_reservations must be a boolean.")
         return cleaned
 
     @field_validator("replacement_mode")
