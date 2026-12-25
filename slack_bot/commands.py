@@ -60,13 +60,11 @@ def get_command_response(text):
     )
 
 def handle_pmis_command(ack, command):
-    ack()
-
     response = get_command_response(
         command.get("text", "")
     )
 
-    return {
-        "response_type": "ephemeral",
-        "text": response,
-    }
+    ack(
+        response_type="ephemeral",
+        text=response,
+    )

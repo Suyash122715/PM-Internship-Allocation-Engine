@@ -65,7 +65,7 @@ def test_extra_arguments_are_rejected():
     response = get_command_response("help extra")
     assert "Unknown command" in response
 
-def test_slash_handler_acknowledges_before_response():
+def test_slash_handler_sends_ephemeral_response():
     from slack_bot.commands import handle_pmis_command
 
     ack = Mock()
@@ -77,5 +77,6 @@ def test_slash_handler_acknowledges_before_response():
 
     ack.assert_called_once()
 
-    assert result["response_type"] == "ephemeral"
-    assert "PMIS Bot Commands" in result["text"]
+    assert ack.call_args.kwargs["response_type"] == "ephemeral"
+    assert "PMIS Bot Commands" in ack.call_args.kwargs["text"]
+    assert result is None
